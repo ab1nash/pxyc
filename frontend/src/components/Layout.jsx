@@ -30,11 +30,7 @@ const menuItems = [
   { text: 'Claims', icon: <ClaimsIcon />, path: '/claims' },
 ];
 
-interface LayoutProps {
-  children: React.ReactNode;
-}
-
-const Layout: React.FC<LayoutProps> = ({ children }) => {
+const Layout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
 

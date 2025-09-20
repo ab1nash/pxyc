@@ -139,14 +139,14 @@ async def list_medical_codes(
 ):
     """List medical codes with optional filtering"""
     medical_code_service = MedicalCodeService(db)
-    
+
     if search:
         codes = medical_code_service.search_codes(clinic_id, search, code_type)
     elif code_type:
         codes = medical_code_service.get_codes_by_type(clinic_id, code_type, state)
     else:
-        codes = medical_code_service.get_multi(clinic_id, skip, limit)
-    
+        codes = medical_code_service.medical_code_repo.get_multi(clinic_id, skip, limit)
+
     return [
         MedicalCodeResponse(
             id=code.id,

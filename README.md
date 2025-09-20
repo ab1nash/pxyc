@@ -114,7 +114,7 @@ cp env.example .env
 python main.py
 ```
 
-The API will be available at `http://localhost:8000`
+The API will be available at `http://localhost:8001`
 
 ### Frontend Setup
 
@@ -133,11 +133,11 @@ npm install
 npm start
 ```
 
-The application will be available at `http://localhost:3000`
+The application will be available at `http://localhost:3001`
 
 ## API Documentation
 
-Once the backend is running, visit `http://localhost:8000/docs` for interactive API documentation.
+Once the backend is running, visit `http://localhost:8001/docs` for interactive API documentation.
 
 ## Testing
 

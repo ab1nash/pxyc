@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  e2e-tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    ports:
+      - "${REACT_APP_FRONTEND_PORT:-3001}:${REACT_APP_FRONTEND_PORT:-3001}"
+    environment:
+      - CI=true
+      - REACT_APP_FRONTEND_PORT=${REACT_APP_FRONTEND_PORT:-3001}
+      - REACT_APP_BACKEND_PORT=${REACT_APP_BACKEND_PORT:-8001}
+      - REACT_APP_FRONTEND_URL=${REACT_APP_FRONTEND_URL:-http://localhost:${REACT_APP_FRONTEND_PORT:-3001}}
+      - REACT_APP_BACKEND_URL=${REACT_APP_BACKEND_URL:-http://localhost:${REACT_APP_BACKEND_PORT:-8001}}
+    volumes:
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+    command: sh -c "PORT=${REACT_APP_FRONTEND_PORT:-3001} npm start & sleep 30 && npm run test:e2e"

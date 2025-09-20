@@ -26,14 +26,46 @@ class Demographics(BaseModel):
     first_name: str = Field(..., min_length=1, max_length=100)
     last_name: str = Field(..., min_length=1, max_length=100)
     date_of_birth: str = Field(..., description="YYYY-MM-DD format")
-    gender: str = Field(..., regex="^(M|F|O|U)$")
-    phone: Optional[str] = Field(None, regex="^\\+?1?\\d{9,15}$")
-    email: Optional[str] = Field(None, regex="^[\\w\\.-]+@[\\w\\.-]+\\.[a-zA-Z]{2,}$")
+    gender: str = Field(..., pattern="^(M|F|O|U)$")
+    phone: Optional[str] = Field(None)
+    email: Optional[str] = Field(None)
     address: Optional[str] = Field(None, max_length=500)
     city: Optional[str] = Field(None, max_length=100)
     state: str = Field(..., min_length=2, max_length=2)
-    zip_code: Optional[str] = Field(None, regex="^\\d{5}(-\\d{4})?$")
-    
+    zip_code: Optional[str] = Field(None)
+
+    @validator("phone")
+    def validate_phone(cls, v):
+        """Validate phone number format if provided"""
+        if v and v.strip():  # Only validate if not empty
+            import re
+
+            if not re.match(r"^\+?1?\d{9,15}$", v):
+                raise ValueError(
+                    "Phone number must be 10-15 digits, optionally prefixed with +1"
+                )
+        return v
+
+    @validator("email")
+    def validate_email(cls, v):
+        """Validate email format if provided"""
+        if v and v.strip():  # Only validate if not empty
+            import re
+
+            if not re.match(r"^[\w\.-]+@[\w\.-]+\.[a-zA-Z]{2,}$", v):
+                raise ValueError("Invalid email format")
+        return v
+
+    @validator("zip_code")
+    def validate_zip_code(cls, v):
+        """Validate zip code format if provided"""
+        if v and v.strip():  # Only validate if not empty
+            import re
+
+            if not re.match(r"^\d{5}(-\d{4})?$", v):
+                raise ValueError("Zip code must be 5 digits or 5+4 format (12345-6789)")
+        return v
+
     @validator('state')
     def validate_state(cls, v):
         """Validate US state code"""
@@ -55,7 +87,7 @@ class InsuranceInfo(BaseModel):
     policy_number: str = Field(..., min_length=1, max_length=50)
     group_number: Optional[str] = Field(None, max_length=50)
     subscriber_id: str = Field(..., min_length=1, max_length=50)
-    relationship_to_subscriber: str = Field(..., regex="^(self|spouse|child|other)$")
+    relationship_to_subscriber: str = Field(..., pattern="^(self|spouse|child|other)$")
     effective_date: str = Field(..., description="YYYY-MM-DD format")
     expiration_date: Optional[str] = Field(None, description="YYYY-MM-DD format")
 

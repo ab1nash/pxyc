@@ -1,0 +1,77 @@
+name: E2E Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'frontend/**'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'frontend/**'
+
+jobs:
+  e2e-tests:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    
+    - name: Install dependencies
+      run: |
+        cd frontend
+        npm ci
+    
+    - name: Install Playwright browsers
+      run: |
+        cd frontend
+        npx playwright install --with-deps
+    
+    - name: Build application
+      run: |
+        cd frontend
+        npm run build
+    
+    - name: Start application
+      run: |
+        cd frontend
+        PORT=${REACT_APP_FRONTEND_PORT:-3001} npm start &
+        sleep 30
+      env:
+        CI: true
+        REACT_APP_FRONTEND_PORT: ${{ vars.REACT_APP_FRONTEND_PORT || '3001' }}
+        REACT_APP_BACKEND_PORT: ${{ vars.REACT_APP_BACKEND_PORT || '8001' }}
+    
+    - name: Run E2E tests
+      run: |
+        cd frontend
+        npm run test:e2e
+      env:
+        CI: true
+        REACT_APP_FRONTEND_PORT: ${{ vars.REACT_APP_FRONTEND_PORT || '3001' }}
+        REACT_APP_BACKEND_PORT: ${{ vars.REACT_APP_BACKEND_PORT || '8001' }}
+        REACT_APP_FRONTEND_URL: ${{ vars.REACT_APP_FRONTEND_URL || 'http://localhost:3001' }}
+        REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'http://localhost:8001' }}
+    
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: playwright-report
+        path: frontend/playwright-report/
+        retention-days: 30
+    
+    - name: Upload test videos
+      uses: actions/upload-artifact@v4
+      if: failure()
+      with:
+        name: playwright-videos
+        path: frontend/test-results/
+        retention-days: 7

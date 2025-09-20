@@ -18,11 +18,10 @@ import {
 } from '@mui/icons-material';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPatients } from '../store/slices/patientSlice';
-import { RootState } from '../store/store';
 
-const Dashboard: React.FC = () => {
+const Dashboard = () => {
   const dispatch = useDispatch();
-  const { patients, loading } = useSelector((state: RootState) => state.patients);
+  const { patients, loading } = useSelector((state) => state.patients);
 
   useEffect(() => {
     dispatch(fetchPatients('default_clinic'));

@@ -140,7 +140,7 @@ def main():
         print("\nNext steps:")
         print("1. Run: cd backend && python init_db.py")
         print("2. Run: cd backend && python main.py")
-        print("3. Visit: http://localhost:8000/docs")
+        print("3. Visit: http://localhost:8001/docs")
     else:
         print("❌ Some tests failed. Please check the errors above.")
     

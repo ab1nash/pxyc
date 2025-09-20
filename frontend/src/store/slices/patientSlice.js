@@ -1,15 +1,8 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { Patient, Demographics, InsuranceInfo, PreAuthorization } from '../../types/patient';
 import { patientApi } from '../../services/api';
 
-interface PatientState {
-  patients: Patient[];
-  currentPatient: Patient | null;
-  loading: boolean;
-  error: string | null;
-}
-
-const initialState: PatientState = {
+const initialState = {
   patients: [],
   currentPatient: null,
   loading: false,
@@ -19,7 +12,7 @@ const initialState: PatientState = {
 // Async thunks
 export const fetchPatients = createAsyncThunk(
   'patients/fetchPatients',
-  async (clinicId: string) => {
+  async (clinicId) => {
     const response = await patientApi.getPatients(clinicId);
     return response.data;
   }
@@ -27,7 +20,7 @@ export const fetchPatients = createAsyncThunk(
 
 export const createPatient = createAsyncThunk(
   'patients/createPatient',
-  async (patientData: { demographics: Demographics; insurance: InsuranceInfo; notes?: string }) => {
+  async (patientData) => {
     const response = await patientApi.createPatient(patientData);
     return response.data;
   }
@@ -35,7 +28,7 @@ export const createPatient = createAsyncThunk(
 
 export const updatePatient = createAsyncThunk(
   'patients/updatePatient',
-  async ({ patientId, patientData }: { patientId: string; patientData: Partial<Patient> }) => {
+  async ({ patientId, patientData }) => {
     const response = await patientApi.updatePatient(patientId, patientData);
     return response.data;
   }
@@ -43,7 +36,7 @@ export const updatePatient = createAsyncThunk(
 
 export const deletePatient = createAsyncThunk(
   'patients/deletePatient',
-  async (patientId: string) => {
+  async (patientId) => {
     await patientApi.deletePatient(patientId);
     return patientId;
   }
@@ -51,7 +44,7 @@ export const deletePatient = createAsyncThunk(
 
 export const addPreAuth = createAsyncThunk(
   'patients/addPreAuth',
-  async ({ patientId, preAuth }: { patientId: string; preAuth: PreAuthorization }) => {
+  async ({ patientId, preAuth }) => {
     const response = await patientApi.addPreAuth(patientId, preAuth);
     return response.data;
   }
@@ -61,7 +54,7 @@ const patientSlice = createSlice({
   name: 'patients',
   initialState,
   reducers: {
-    setCurrentPatient: (state, action: PayloadAction<Patient | null>) => {
+    setCurrentPatient: (state, action) => {
       state.currentPatient = action.payload;
     },
     clearError: (state) => {

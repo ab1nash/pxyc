@@ -13,5 +13,6 @@ export const store = configureStore({
   },
 });
 
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;
+// Export types for use in components (converted from TypeScript types)
+export const getRootState = () => store.getState();
+export const getAppDispatch = () => store.dispatch;

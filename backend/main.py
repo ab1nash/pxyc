@@ -7,24 +7,60 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer
 import uvicorn
 import os
+import signal
+import sys
+import asyncio
+from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 
 # Load environment variables
 load_dotenv()
 
-# Create FastAPI app
+# Global variable to track server instance
+server_instance = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan manager for startup and shutdown events"""
+    # Startup
+    print("🚀 Starting Pxyc - Behavioral Health RCM Platform")
+    print("📊 Initializing database connections...")
+
+    # Add any startup logic here
+    # e.g., database connection initialization, cache setup, etc.
+
+    yield
+
+    # Shutdown
+    print("🛑 Shutting down Pxyc - Behavioral Health RCM Platform")
+    print("🧹 Cleaning up resources...")
+
+    # Add any cleanup logic here
+    # e.g., close database connections, cleanup cache, etc.
+
+    print("✅ Shutdown complete")
+
+
+# Create FastAPI app with lifespan manager
 app = FastAPI(
     title="Pxyc - Behavioral Health RCM",
     description="Revenue Cycle Management platform for behavioral health providers",
     version="1.0.0",
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # React dev server
+    allow_origins=[
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:3001",
+    ],  # React dev server
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -79,11 +115,45 @@ app.include_router(claims.router, prefix="/api/v1/claims", tags=["claims"])
 app.include_router(users.router, prefix="/api/v1/users", tags=["users"])
 app.include_router(medical_codes.router, prefix="/api/v1/medical-codes", tags=["medical-codes"])
 
-if __name__ == "__main__":
-    uvicorn.run(
+# Add auth routes (using users router for now)
+app.include_router(users.router, prefix="/api/v1/auth", tags=["auth"])
+
+
+def signal_handler(signum, frame):
+    """Handle shutdown signals gracefully"""
+    print(f"\n🛑 Received signal {signum}. Shutting down gracefully...")
+    if server_instance:
+        server_instance.should_exit = True
+    sys.exit(0)
+
+
+def main():
+    """Main function to run the application"""
+    # Register signal handlers
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
+
+    # Get configuration from environment variables
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", "8001"))
+    reload = os.getenv("RELOAD", "true").lower() == "true"
+    log_level = os.getenv("LOG_LEVEL", "info")
+
+    print(f"🌐 Starting server on {host}:{port}")
+    print(f"🔄 Reload mode: {reload}")
+    print(f"📝 Log level: {log_level}")
+
+    # Run the server
+    global server_instance
+    server_instance = uvicorn.run(
         "main:app",
-        host="0.0.0.0",
-        port=8000,
-        reload=True,
-        log_level="info"
+        host=host,
+        port=port,
+        reload=reload,
+        log_level=log_level,
+        access_log=True,
     )
+
+
+if __name__ == "__main__":
+    main()

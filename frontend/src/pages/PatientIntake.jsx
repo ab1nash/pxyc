@@ -12,22 +12,20 @@ import {
 } from '@mui/material';
 import { useDispatch, useSelector } from 'react-redux';
 import { createPatient } from '../store/slices/patientSlice';
-import { RootState } from '../store/store';
 import DemographicsForm from '../components/forms/DemographicsForm';
 import InsuranceForm from '../components/forms/InsuranceForm';
 import PreAuthForm from '../components/forms/PreAuthForm';
-import { Demographics, InsuranceInfo, PreAuthorization } from '../types/patient';
 
 const steps = ['Demographics', 'Insurance Information', 'Pre-Authorizations'];
 
-const PatientIntake: React.FC = () => {
+const PatientIntake = () => {
   const dispatch = useDispatch();
-  const { loading, error } = useSelector((state: RootState) => state.patients);
+  const { loading, error } = useSelector((state) => state.patients);
   
   const [activeStep, setActiveStep] = useState(0);
-  const [demographics, setDemographics] = useState<Demographics | null>(null);
-  const [insurance, setInsurance] = useState<InsuranceInfo | null>(null);
-  const [preAuths, setPreAuths] = useState<PreAuthorization[]>([]);
+  const [demographics, setDemographics] = useState(null);
+  const [insurance, setInsurance] = useState(null);
+  const [preAuths, setPreAuths] = useState([]);
 
   const handleNext = () => {
     setActiveStep((prevActiveStep) => prevActiveStep + 1);
@@ -37,17 +35,17 @@ const PatientIntake: React.FC = () => {
     setActiveStep((prevActiveStep) => prevActiveStep - 1);
   };
 
-  const handleDemographicsSubmit = (data: Demographics) => {
+  const handleDemographicsSubmit = (data) => {
     setDemographics(data);
     handleNext();
   };
 
-  const handleInsuranceSubmit = (data: InsuranceInfo) => {
+  const handleInsuranceSubmit = (data) => {
     setInsurance(data);
     handleNext();
   };
 
-  const handlePreAuthSubmit = (data: PreAuthorization[]) => {
+  const handlePreAuthSubmit = (data) => {
     setPreAuths(data);
   };
 
@@ -73,7 +71,7 @@ const PatientIntake: React.FC = () => {
     }
   };
 
-  const renderStepContent = (step: number) => {
+  const renderStepContent = (step) => {
     switch (step) {
       case 0:
         return (

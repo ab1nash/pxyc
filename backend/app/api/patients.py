@@ -4,8 +4,10 @@ Patient API endpoints
 from fastapi import APIRouter, HTTPException, Depends
 from typing import List, Optional
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
-from app.models.patient import Patient
+from app.database import get_db
+from app.services.patient_service import PatientService
 from app.core.data_core.data_schema import Demographics, InsuranceInfo, PreAuthorization
 
 router = APIRouter()
@@ -30,166 +32,282 @@ class PatientResponse(BaseModel):
     created_at: str
     updated_at: str
 
-# Mock data store for now (will be replaced with database)
-patients_db = {}
 
 @router.post("/", response_model=PatientResponse)
-async def create_patient(patient_data: PatientCreateRequest, clinic_id: str = "default_clinic"):
+async def create_patient(
+    patient_data: PatientCreateRequest,
+    clinic_id: str = "default_clinic",
+    db: Session = Depends(get_db),
+):
     """Create a new patient"""
     try:
-        patient = Patient(
-            clinic_id=clinic_id,
-            demographics=patient_data.demographics,
-            insurance=patient_data.insurance,
-            notes=patient_data.notes
-        )
-        
-        if not patient.validate_data():
-            raise HTTPException(status_code=400, detail="Invalid patient data")
-        
-        patients_db[patient.id] = patient
-        
+        patient_service = PatientService(db)
+
+        # Convert Pydantic models to dict and flatten
+        patient_dict = {
+            **patient_data.demographics.dict(),
+            **patient_data.insurance.dict(),
+            "notes": patient_data.notes,
+        }
+
+        # Validate data
+        errors = patient_service.validate_patient_data(patient_dict)
+        if errors:
+            raise HTTPException(
+                status_code=422, detail=f"Validation errors: {', '.join(errors)}"
+            )
+
+        patient = patient_service.create_patient(clinic_id, patient_dict)
+
         return PatientResponse(
             id=patient.id,
-            demographics=patient.demographics,
-            insurance=patient.insurance,
-            pre_auths=patient.pre_auths,
+            demographics=Demographics(
+                first_name=patient.first_name,
+                last_name=patient.last_name,
+                date_of_birth=patient.date_of_birth,
+                gender=patient.gender,
+                phone=patient.phone,
+                email=patient.email,
+                address=patient.address,
+                city=patient.city,
+                state=patient.state,
+                zip_code=patient.zip_code,
+            ),
+            insurance=InsuranceInfo(
+                insurance_name=patient.insurance_name,
+                policy_number=patient.policy_number,
+                group_number=patient.group_number,
+                subscriber_id=patient.subscriber_id,
+                relationship_to_subscriber=patient.relationship_to_subscriber,
+                effective_date=patient.effective_date,
+                expiration_date=(
+                    patient.expiration_date if patient.expiration_date else None
+                ),
+            ),
+            pre_auths=[],  # Will be populated separately
             notes=patient.notes,
             created_at=patient.created_at.isoformat(),
-            updated_at=patient.updated_at.isoformat()
+            updated_at=patient.updated_at.isoformat(),
         )
-    
+
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error creating patient: {str(e)}")
 
+
 @router.get("/{patient_id}", response_model=PatientResponse)
-async def get_patient(patient_id: str, clinic_id: str = "default_clinic"):
+async def get_patient(
+    patient_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)
+):
     """Get patient by ID"""
-    if patient_id not in patients_db:
+    patient_service = PatientService(db)
+    patient = patient_service.get_patient(patient_id, clinic_id)
+
+    if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
-    
-    patient = patients_db[patient_id]
-    if patient.clinic_id != clinic_id:
-        raise HTTPException(status_code=403, detail="Access denied")
-    
+
     return PatientResponse(
         id=patient.id,
-        demographics=patient.demographics,
-        insurance=patient.insurance,
-        pre_auths=patient.pre_auths,
+        demographics=Demographics(
+            first_name=patient.first_name,
+            last_name=patient.last_name,
+            date_of_birth=patient.date_of_birth,
+            gender=patient.gender,
+            phone=patient.phone,
+            email=patient.email,
+            address=patient.address,
+            city=patient.city,
+            state=patient.state,
+            zip_code=patient.zip_code,
+        ),
+        insurance=InsuranceInfo(
+            insurance_name=patient.insurance_name,
+            policy_number=patient.policy_number,
+            group_number=patient.group_number,
+            subscriber_id=patient.subscriber_id,
+            relationship_to_subscriber=patient.relationship_to_subscriber,
+            effective_date=patient.effective_date,
+            expiration_date=(
+                patient.expiration_date if patient.expiration_date else None
+            ),
+        ),
+        pre_auths=[],  # Will be populated separately
         notes=patient.notes,
         created_at=patient.created_at.isoformat(),
-        updated_at=patient.updated_at.isoformat()
+        updated_at=patient.updated_at.isoformat(),
     )
 
+
 @router.get("/", response_model=List[PatientResponse])
-async def list_patients(clinic_id: str = "default_clinic", skip: int = 0, limit: int = 100):
+async def list_patients(
+    clinic_id: str = "default_clinic",
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+):
     """List all patients for a clinic"""
-    clinic_patients = [
-        patient for patient in patients_db.values() 
-        if patient.clinic_id == clinic_id
-    ]
-    
+    patient_service = PatientService(db)
+    patients = patient_service.get_patients(clinic_id, skip, limit)
+
     return [
         PatientResponse(
             id=patient.id,
-            demographics=patient.demographics,
-            insurance=patient.insurance,
-            pre_auths=patient.pre_auths,
+            demographics=Demographics(
+                first_name=patient.first_name,
+                last_name=patient.last_name,
+                date_of_birth=patient.date_of_birth,
+                gender=patient.gender,
+                phone=patient.phone,
+                email=patient.email,
+                address=patient.address,
+                city=patient.city,
+                state=patient.state,
+                zip_code=patient.zip_code,
+            ),
+            insurance=InsuranceInfo(
+                insurance_name=patient.insurance_name,
+                policy_number=patient.policy_number,
+                group_number=patient.group_number,
+                subscriber_id=patient.subscriber_id,
+                relationship_to_subscriber=patient.relationship_to_subscriber,
+                effective_date=patient.effective_date,
+                expiration_date=patient.expiration_date,
+            ),
+            pre_auths=[],  # Will be populated separately
             notes=patient.notes,
             created_at=patient.created_at.isoformat(),
-            updated_at=patient.updated_at.isoformat()
+            updated_at=patient.updated_at.isoformat(),
         )
-        for patient in clinic_patients[skip:skip + limit]
+        for patient in patients
     ]
 
+
 @router.put("/{patient_id}", response_model=PatientResponse)
-async def update_patient(patient_id: str, patient_data: PatientUpdateRequest, clinic_id: str = "default_clinic"):
+async def update_patient(
+    patient_id: str,
+    patient_data: PatientUpdateRequest,
+    clinic_id: str = "default_clinic",
+    db: Session = Depends(get_db),
+):
     """Update patient information"""
-    if patient_id not in patients_db:
-        raise HTTPException(status_code=404, detail="Patient not found")
-    
-    patient = patients_db[patient_id]
-    if patient.clinic_id != clinic_id:
-        raise HTTPException(status_code=403, detail="Access denied")
-    
     try:
-        # Update demographics if provided
+        patient_service = PatientService(db)
+
+        # Convert Pydantic models to dict and flatten
+        update_dict = {}
         if patient_data.demographics:
-            patient.demographics = patient_data.demographics
-        
-        # Update insurance if provided
+            update_dict.update(patient_data.demographics.dict())
         if patient_data.insurance:
-            patient.insurance = patient_data.insurance
-        
-        # Update notes if provided
+            update_dict.update(patient_data.insurance.dict())
         if patient_data.notes is not None:
-            patient.notes = patient_data.notes
-        
-        patient.update_timestamp()
-        
-        if not patient.validate_data():
-            raise HTTPException(status_code=400, detail="Invalid patient data")
-        
-        patients_db[patient_id] = patient
-        
+            update_dict["notes"] = patient_data.notes
+
+        # Validate data
+        errors = patient_service.validate_patient_data(update_dict)
+        if errors:
+            raise HTTPException(
+                status_code=422, detail=f"Validation errors: {', '.join(errors)}"
+            )
+
+        patient = patient_service.update_patient(patient_id, clinic_id, update_dict)
+
+        if not patient:
+            raise HTTPException(status_code=404, detail="Patient not found")
+
         return PatientResponse(
             id=patient.id,
-            demographics=patient.demographics,
-            insurance=patient.insurance,
-            pre_auths=patient.pre_auths,
+            demographics=Demographics(
+                first_name=patient.first_name,
+                last_name=patient.last_name,
+                date_of_birth=patient.date_of_birth,
+                gender=patient.gender,
+                phone=patient.phone,
+                email=patient.email,
+                address=patient.address,
+                city=patient.city,
+                state=patient.state,
+                zip_code=patient.zip_code,
+            ),
+            insurance=InsuranceInfo(
+                insurance_name=patient.insurance_name,
+                policy_number=patient.policy_number,
+                group_number=patient.group_number,
+                subscriber_id=patient.subscriber_id,
+                relationship_to_subscriber=patient.relationship_to_subscriber,
+                effective_date=patient.effective_date,
+                expiration_date=patient.expiration_date,
+            ),
+            pre_auths=[],  # Will be populated separately
             notes=patient.notes,
             created_at=patient.created_at.isoformat(),
-            updated_at=patient.updated_at.isoformat()
+            updated_at=patient.updated_at.isoformat(),
         )
-    
+
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error updating patient: {str(e)}")
 
+
 @router.delete("/{patient_id}")
-async def delete_patient(patient_id: str, clinic_id: str = "default_clinic"):
+async def delete_patient(
+    patient_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)
+):
     """Delete patient"""
-    if patient_id not in patients_db:
+    patient_service = PatientService(db)
+    success = patient_service.delete_patient(patient_id, clinic_id)
+
+    if not success:
         raise HTTPException(status_code=404, detail="Patient not found")
-    
-    patient = patients_db[patient_id]
-    if patient.clinic_id != clinic_id:
-        raise HTTPException(status_code=403, detail="Access denied")
-    
-    del patients_db[patient_id]
+
     return {"message": "Patient deleted successfully"}
 
+
 @router.get("/{patient_id}/pre-auths", response_model=List[PreAuthorization])
-async def get_patient_pre_auths(patient_id: str, clinic_id: str = "default_clinic"):
+async def get_patient_pre_auths(
+    patient_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)
+):
     """Get patient's pre-authorizations"""
-    if patient_id not in patients_db:
+    patient_service = PatientService(db)
+    pre_auths = patient_service.get_patient_pre_auths(patient_id, clinic_id)
+
+    if pre_auths is None:
         raise HTTPException(status_code=404, detail="Patient not found")
-    
-    patient = patients_db[patient_id]
-    if patient.clinic_id != clinic_id:
-        raise HTTPException(status_code=403, detail="Access denied")
-    
-    return patient.pre_auths
+
+    return pre_auths
+
 
 @router.post("/{patient_id}/pre-auths", response_model=PreAuthorization)
-async def add_pre_auth(patient_id: str, pre_auth: PreAuthorization, clinic_id: str = "default_clinic"):
+async def add_pre_auth(
+    patient_id: str,
+    pre_auth: PreAuthorization,
+    clinic_id: str = "default_clinic",
+    db: Session = Depends(get_db),
+):
     """Add pre-authorization to patient"""
-    if patient_id not in patients_db:
-        raise HTTPException(status_code=404, detail="Patient not found")
-    
-    patient = patients_db[patient_id]
-    if patient.clinic_id != clinic_id:
-        raise HTTPException(status_code=403, detail="Access denied")
-    
     try:
+        patient_service = PatientService(db)
+
+        # Convert Pydantic model to dict
+        pre_auth_dict = pre_auth.dict()
+
+        # Validate data
         if not pre_auth.validate_data():
-            raise HTTPException(status_code=400, detail="Invalid pre-authorization data")
-        
-        patient.pre_auths.append(pre_auth)
-        patient.update_timestamp()
-        patients_db[patient_id] = patient
-        
+            raise HTTPException(
+                status_code=422, detail="Invalid pre-authorization data"
+            )
+
+        result = patient_service.add_pre_authorization(
+            patient_id, clinic_id, pre_auth_dict
+        )
+
+        if not result:
+            raise HTTPException(status_code=404, detail="Patient not found")
+
         return pre_auth
-    
+
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error adding pre-authorization: {str(e)}")
