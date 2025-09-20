@@ -1,0 +1,174 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 2 * * 1' # Weekly on Monday at 2 AM
+  workflow_dispatch: # Allow manual triggering
+
+env:
+  PYTHON_VERSION: '3.10'
+  NODE_VERSION: '18'
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    name: Security Scan
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: 'pip'
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    
+    - name: Install backend dependencies
+      run: |
+        cd backend
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install bandit safety semgrep
+    
+    - name: Install frontend dependencies
+      run: |
+        cd frontend
+        npm ci
+        npm audit --audit-level=moderate
+    
+    - name: Run Python security scan with Bandit
+      run: |
+        cd backend
+        bandit -r app/ -f json -o bandit-report.json
+      continue-on-error: true
+    
+    - name: Run Python dependency security scan with Safety
+      run: |
+        cd backend
+        safety check --json --output safety-report.json
+      continue-on-error: true
+    
+    - name: Run Semgrep security scan
+      run: |
+        cd backend
+        semgrep --config=auto app/ --json --output=semgrep-report.json
+      continue-on-error: true
+    
+    - name: Run frontend security audit
+      run: |
+        cd frontend
+        npm audit --json --audit-level=moderate > npm-audit-report.json || true
+    
+    - name: Run frontend security scan with Snyk
+      run: |
+        cd frontend
+        npx snyk test --json > snyk-report.json || true
+      continue-on-error: true
+    
+    - name: Upload security reports
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: security-reports
+        path: |
+          backend/bandit-report.json
+          backend/safety-report.json
+          backend/semgrep-report.json
+          frontend/npm-audit-report.json
+          frontend/snyk-report.json
+        retention-days: 30
+    
+    - name: Comment security findings on PR
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          
+          // Read security reports
+          let banditFindings = [];
+          let safetyFindings = [];
+          let npmFindings = [];
+          
+          try {
+            const banditData = JSON.parse(fs.readFileSync('backend/bandit-report.json', 'utf8'));
+            banditFindings = banditData.results || [];
+          } catch (e) {
+            console.log('No Bandit report found');
+          }
+          
+          try {
+            const safetyData = JSON.parse(fs.readFileSync('backend/safety-report.json', 'utf8'));
+            safetyFindings = safetyData || [];
+          } catch (e) {
+            console.log('No Safety report found');
+          }
+          
+          try {
+            const npmData = JSON.parse(fs.readFileSync('frontend/npm-audit-report.json', 'utf8'));
+            npmFindings = npmData.vulnerabilities || [];
+          } catch (e) {
+            console.log('No NPM audit report found');
+          }
+          
+          // Create comment
+          let comment = '## 🔒 Security Scan Results\n\n';
+          
+          if (banditFindings.length > 0) {
+            comment += `### Python Security Issues (Bandit): ${banditFindings.length}\n`;
+            banditFindings.slice(0, 5).forEach(finding => {
+              comment += `- **${finding.issue_severity}**: ${finding.issue_text} (${finding.filename}:${finding.line_number})\n`;
+            });
+            if (banditFindings.length > 5) {
+              comment += `- ... and ${banditFindings.length - 5} more issues\n`;
+            }
+            comment += '\n';
+          }
+          
+          if (safetyFindings.length > 0) {
+            comment += `### Python Dependency Issues (Safety): ${safetyFindings.length}\n`;
+            safetyFindings.slice(0, 5).forEach(finding => {
+              comment += `- **${finding.severity}**: ${finding.advisory} (${finding.package})\n`;
+            });
+            if (safetyFindings.length > 5) {
+              comment += `- ... and ${safetyFindings.length - 5} more issues\n`;
+            }
+            comment += '\n';
+          }
+          
+          if (npmFindings.length > 0) {
+            comment += `### Node.js Security Issues (NPM Audit): ${Object.keys(npmFindings).length}\n`;
+            Object.entries(npmFindings).slice(0, 5).forEach(([name, vuln]) => {
+              comment += `- **${vuln.severity}**: ${vuln.title} (${name})\n`;
+            });
+            if (Object.keys(npmFindings).length > 5) {
+              comment += `- ... and ${Object.keys(npmFindings).length - 5} more issues\n`;
+            }
+            comment += '\n';
+          }
+          
+          if (banditFindings.length === 0 && safetyFindings.length === 0 && Object.keys(npmFindings).length === 0) {
+            comment += '✅ No security issues found!\n';
+          } else {
+            comment += '📋 Full security reports are available in the workflow artifacts.\n';
+          }
+          
+          // Post comment
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: comment
+          });

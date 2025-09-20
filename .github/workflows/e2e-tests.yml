@@ -5,26 +5,49 @@ on:
     branches: [ main, develop ]
     paths:
       - 'frontend/**'
+      - 'backend/**'
   pull_request:
     branches: [ main ]
     paths:
       - 'frontend/**'
+      - 'backend/**'
+  workflow_dispatch: # Allow manual triggering
+
+env:
+  PYTHON_VERSION: '3.10'
+  NODE_VERSION: '18'
+  BACKEND_PORT: 8001
+  FRONTEND_PORT: 3001
 
 jobs:
   e2e-tests:
     runs-on: ubuntu-latest
+    name: E2E Tests
     
     steps:
-    - uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v4
     
-    - name: Setup Node.js
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: 'pip'
+    
+    - name: Set up Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '18'
+        node-version: ${{ env.NODE_VERSION }}
         cache: 'npm'
         cache-dependency-path: frontend/package-lock.json
     
-    - name: Install dependencies
+    - name: Install backend dependencies
+      run: |
+        cd backend
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Install frontend dependencies
       run: |
         cd frontend
         npm ci
@@ -34,20 +57,42 @@ jobs:
         cd frontend
         npx playwright install --with-deps
     
-    - name: Build application
+    - name: Start backend server
       run: |
-        cd frontend
-        npm run build
+        cd backend
+        python -m uvicorn main:app --host 0.0.0.0 --port ${{ env.BACKEND_PORT }} &
+        sleep 15
+      env:
+        DATABASE_URL: sqlite:///./test_e2e.db
+        DEBUG: True
+        PORT: ${{ env.BACKEND_PORT }}
     
-    - name: Start application
+    - name: Initialize test database
+      run: |
+        cd backend
+        curl -X POST http://localhost:${{ env.BACKEND_PORT }}/init-db
+    
+    - name: Start frontend server
       run: |
         cd frontend
-        PORT=${REACT_APP_FRONTEND_PORT:-3001} npm start &
+        npm start &
         sleep 30
       env:
         CI: true
-        REACT_APP_FRONTEND_PORT: ${{ vars.REACT_APP_FRONTEND_PORT || '3001' }}
-        REACT_APP_BACKEND_PORT: ${{ vars.REACT_APP_BACKEND_PORT || '8001' }}
+        REACT_APP_FRONTEND_PORT: ${{ env.FRONTEND_PORT }}
+        REACT_APP_BACKEND_PORT: ${{ env.BACKEND_PORT }}
+        REACT_APP_FRONTEND_URL: http://localhost:${{ env.FRONTEND_PORT }}
+        REACT_APP_BACKEND_URL: http://localhost:${{ env.BACKEND_PORT }}
+    
+    - name: Wait for services to be ready
+      run: |
+        echo "Waiting for backend to be ready..."
+        timeout 60 bash -c 'until curl -f http://localhost:${{ env.BACKEND_PORT }}/health; do sleep 2; done'
+        echo "Backend is ready!"
+        
+        echo "Waiting for frontend to be ready..."
+        timeout 60 bash -c 'until curl -f http://localhost:${{ env.FRONTEND_PORT }}; do sleep 2; done'
+        echo "Frontend is ready!"
     
     - name: Run E2E tests
       run: |
@@ -55,10 +100,10 @@ jobs:
         npm run test:e2e
       env:
         CI: true
-        REACT_APP_FRONTEND_PORT: ${{ vars.REACT_APP_FRONTEND_PORT || '3001' }}
-        REACT_APP_BACKEND_PORT: ${{ vars.REACT_APP_BACKEND_PORT || '8001' }}
-        REACT_APP_FRONTEND_URL: ${{ vars.REACT_APP_FRONTEND_URL || 'http://localhost:3001' }}
-        REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL || 'http://localhost:8001' }}
+        REACT_APP_FRONTEND_PORT: ${{ env.FRONTEND_PORT }}
+        REACT_APP_BACKEND_PORT: ${{ env.BACKEND_PORT }}
+        REACT_APP_FRONTEND_URL: http://localhost:${{ env.FRONTEND_PORT }}
+        REACT_APP_BACKEND_URL: http://localhost:${{ env.BACKEND_PORT }}
     
     - name: Upload test results
       uses: actions/upload-artifact@v4
@@ -73,5 +118,13 @@ jobs:
       if: failure()
       with:
         name: playwright-videos
+        path: frontend/test-results/
+        retention-days: 7
+    
+    - name: Upload test screenshots
+      uses: actions/upload-artifact@v4
+      if: failure()
+      with:
+        name: playwright-screenshots
         path: frontend/test-results/
         retention-days: 7

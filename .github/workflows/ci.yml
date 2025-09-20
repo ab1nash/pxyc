@@ -1,0 +1,392 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  PYTHON_VERSION: '3.10'
+  NODE_VERSION: '18'
+  BACKEND_PORT: 8001
+  FRONTEND_PORT: 3001
+
+jobs:
+  # Backend Tests
+  backend-tests:
+    runs-on: ubuntu-latest
+    name: Backend Tests
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: 'pip'
+    
+    - name: Install backend dependencies
+      run: |
+        cd backend
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Run backend unit tests
+      run: |
+        cd backend
+        pytest tests/ -m "unit" -v --cov=app --cov-report=xml --cov-report=html
+    
+    - name: Run backend integration tests
+      run: |
+        cd backend
+        pytest tests/ -m "integration" -v
+    
+    - name: Run backend API tests
+      run: |
+        cd backend
+        pytest tests/ -m "api" -v
+    
+    - name: Run backend database tests
+      run: |
+        cd backend
+        pytest tests/ -m "database" -v
+    
+    - name: Upload coverage reports
+      uses: codecov/codecov-action@v3
+      with:
+        file: backend/coverage.xml
+        flags: backend
+        name: backend-coverage
+
+  # Frontend Unit Tests
+  frontend-unit-tests:
+    runs-on: ubuntu-latest
+    name: Frontend Unit Tests
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    
+    - name: Install frontend dependencies
+      run: |
+        cd frontend
+        npm ci
+    
+    - name: Run frontend unit tests
+      run: |
+        cd frontend
+        npm test -- --coverage --watchAll=false
+    
+    - name: Upload frontend coverage
+      uses: codecov/codecov-action@v3
+      with:
+        file: frontend/coverage/lcov.info
+        flags: frontend
+        name: frontend-coverage
+
+  # Backend + Frontend Integration Tests
+  integration-tests:
+    runs-on: ubuntu-latest
+    name: Integration Tests
+    needs: [backend-tests, frontend-unit-tests]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: 'pip'
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    
+    - name: Install backend dependencies
+      run: |
+        cd backend
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Install frontend dependencies
+      run: |
+        cd frontend
+        npm ci
+    
+    - name: Start backend server
+      run: |
+        cd backend
+        python -m uvicorn main:app --host 0.0.0.0 --port ${{ env.BACKEND_PORT }} &
+        sleep 10
+      env:
+        DATABASE_URL: sqlite:///./test.db
+        DEBUG: True
+    
+    - name: Start frontend server
+      run: |
+        cd frontend
+        npm start &
+        sleep 30
+      env:
+        CI: true
+        REACT_APP_FRONTEND_PORT: ${{ env.FRONTEND_PORT }}
+        REACT_APP_BACKEND_PORT: ${{ env.BACKEND_PORT }}
+        REACT_APP_FRONTEND_URL: http://localhost:${{ env.FRONTEND_PORT }}
+        REACT_APP_BACKEND_URL: http://localhost:${{ env.BACKEND_PORT }}
+    
+    - name: Wait for services to be ready
+      run: |
+        timeout 60 bash -c 'until curl -f http://localhost:${{ env.BACKEND_PORT }}/health; do sleep 2; done'
+        timeout 60 bash -c 'until curl -f http://localhost:${{ env.FRONTEND_PORT }}; do sleep 2; done'
+    
+    - name: Run live API tests
+      run: |
+        cd backend
+        pytest tests/test_live_api.py -v
+    
+    - name: Run frontend E2E tests
+      run: |
+        cd frontend
+        npx playwright install --with-deps
+        npm run test:e2e
+    
+    - name: Upload E2E test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: playwright-report
+        path: frontend/playwright-report/
+        retention-days: 30
+    
+    - name: Upload E2E test videos
+      uses: actions/upload-artifact@v4
+      if: failure()
+      with:
+        name: playwright-videos
+        path: frontend/test-results/
+        retention-days: 7
+
+  # Security and Code Quality
+  security-and-quality:
+    runs-on: ubuntu-latest
+    name: Security & Code Quality
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    
+    - name: Install backend dependencies
+      run: |
+        cd backend
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install bandit safety black isort flake8
+    
+    - name: Install frontend dependencies
+      run: |
+        cd frontend
+        npm ci
+        npm install --save-dev eslint
+    
+    - name: Run Python security scan
+      run: |
+        cd backend
+        bandit -r app/ -f json -o bandit-report.json || true
+        safety check --json --output safety-report.json || true
+    
+    - name: Run Python code formatting check
+      run: |
+        cd backend
+        black --check app/ tests/ || true
+        isort --check-only app/ tests/ || true
+        flake8 app/ tests/ || true
+    
+    - name: Run frontend linting
+      run: |
+        cd frontend
+        npm run lint || true
+    
+    - name: Upload security reports
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: security-reports
+        path: |
+          backend/bandit-report.json
+          backend/safety-report.json
+        retention-days: 30
+
+  # Build and Deploy Check
+  build-check:
+    runs-on: ubuntu-latest
+    name: Build Check
+    needs: [backend-tests, frontend-unit-tests]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: 'pip'
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    
+    - name: Install backend dependencies
+      run: |
+        cd backend
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Install frontend dependencies
+      run: |
+        cd frontend
+        npm ci
+    
+    - name: Test backend build
+      run: |
+        cd backend
+        python -c "import main; print('Backend imports successfully')"
+        python -c "from app.database import create_tables; print('Database models load successfully')"
+    
+    - name: Test frontend build
+      run: |
+        cd frontend
+        npm run build
+    
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-artifacts
+        path: |
+          frontend/build/
+        retention-days: 7
+
+  # Performance Tests
+  performance-tests:
+    runs-on: ubuntu-latest
+    name: Performance Tests
+    needs: [backend-tests]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: 'pip'
+    
+    - name: Install backend dependencies
+      run: |
+        cd backend
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install locust
+    
+    - name: Start backend server
+      run: |
+        cd backend
+        python -m uvicorn main:app --host 0.0.0.0 --port ${{ env.BACKEND_PORT }} &
+        sleep 10
+      env:
+        DATABASE_URL: sqlite:///./test.db
+        DEBUG: True
+    
+    - name: Run performance tests
+      run: |
+        cd backend
+        # Create a simple performance test
+        python -c "
+        import requests
+        import time
+        import concurrent.futures
+        
+        base_url = 'http://localhost:${{ env.BACKEND_PORT }}'
+        
+        def make_request():
+            start = time.time()
+            response = requests.get(f'{base_url}/api/v1/medical-codes/')
+            end = time.time()
+            return response.status_code, end - start
+        
+        # Test concurrent requests
+        with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
+            futures = [executor.submit(make_request) for _ in range(50)]
+            results = [future.result() for future in futures]
+        
+        success_rate = sum(1 for status, _ in results if status == 200) / len(results)
+        avg_response_time = sum(time for _, time in results) / len(results)
+        
+        print(f'Success rate: {success_rate:.2%}')
+        print(f'Average response time: {avg_response_time:.3f}s')
+        
+        assert success_rate >= 0.95, f'Success rate {success_rate:.2%} below 95%'
+        assert avg_response_time <= 1.0, f'Average response time {avg_response_time:.3f}s above 1.0s'
+        "
+
+  # Summary
+  ci-summary:
+    runs-on: ubuntu-latest
+    name: CI Summary
+    needs: [backend-tests, frontend-unit-tests, integration-tests, security-and-quality, build-check]
+    if: always()
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Create summary
+      run: |
+        echo "## CI Pipeline Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "| Test Suite | Status |" >> $GITHUB_STEP_SUMMARY
+        echo "|------------|--------|" >> $GITHUB_STEP_SUMMARY
+        echo "| Backend Tests | ${{ needs.backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Frontend Unit Tests | ${{ needs.frontend-unit-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Integration Tests | ${{ needs.integration-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Security & Quality | ${{ needs.security-and-quality.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Build Check | ${{ needs.build-check.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        
+        if [[ "${{ needs.backend-tests.result }}" == "success" && "${{ needs.frontend-unit-tests.result }}" == "success" && "${{ needs.integration-tests.result }}" == "success" && "${{ needs.build-check.result }}" == "success" ]]; then
+          echo "✅ All critical tests passed!" >> $GITHUB_STEP_SUMMARY
+        else
+          echo "❌ Some tests failed. Please check the logs." >> $GITHUB_STEP_SUMMARY
+        fi

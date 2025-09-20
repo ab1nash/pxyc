@@ -1,5 +1,10 @@
 # Pxyc - Behavioral Health RCM Platform
 
+[![CI Pipeline](https://github.com/ab1nash/pxyc/workflows/CI%20Pipeline/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/ci.yml)
+[![E2E Tests](https://github.com/ab1nash/pxyc/workflows/E2E%20Tests/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/e2e-tests.yml)
+[![Security Scan](https://github.com/ab1nash/pxyc/workflows/Security%20Scan/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/security.yml)
+[![Code Quality](https://github.com/ab1nash/pxyc/workflows/Code%20Quality/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/code-quality.yml)
+
 A comprehensive Revenue Cycle Management (RCM) platform specifically designed for behavioral health providers, built with Python FastAPI backend and React frontend.
 
 ## Overview
@@ -153,13 +158,76 @@ cd frontend
 npm test
 ```
 
+## CI/CD Pipeline
+
+This project includes a comprehensive CI/CD pipeline with the following workflows:
+
+### 🚀 **CI Pipeline** (`ci.yml`)
+- **Backend Tests**: Unit, integration, API, and database tests
+- **Frontend Tests**: React component and utility tests  
+- **Integration Tests**: Full-stack testing with running services
+- **Security & Quality**: Code quality checks and security scanning
+- **Build Check**: Ensures both backend and frontend build successfully
+- **Performance Tests**: Load testing and performance validation
+
+### 🧪 **E2E Tests** (`e2e-tests.yml`)
+- End-to-end testing with Playwright
+- Full user journey testing
+- Screenshot and video capture on failures
+
+### 🔒 **Security Scan** (`security.yml`)
+- Automated security vulnerability scanning
+- Dependency security checks
+- Code security analysis with Bandit, Safety, and Semgrep
+
+### 📊 **Code Quality** (`code-quality.yml`)
+- Code formatting checks (Black, Prettier)
+- Linting (Flake8, ESLint)
+- Type checking (MyPy)
+- Code analysis and best practices
+
+### ⚡ **Performance Tests** (`performance.yml`)
+- API response time validation
+- Load testing with concurrent requests
+- Performance regression detection
+
+### 🔄 **Dependency Update** (`dependency-update.yml`)
+- Weekly automated dependency checking
+- Security vulnerability monitoring
+- Update recommendations
+
+### Running Tests Locally
+
+```bash
+# Test CI setup
+./test-ci-setup.sh
+
+# Run all tests
+./run-all-tests.sh
+
+# Individual test suites
+cd backend && pytest tests/ -v
+cd frontend && npm test
+cd frontend && npm run test:e2e
+```
+
 ## Contributing
 
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes
 4. Add tests for new functionality
-5. Submit a pull request
+5. Run the full test suite locally: `./run-all-tests.sh`
+6. Ensure all CI checks pass
+7. Submit a pull request
+
+### Development Workflow
+
+1. **Before coding**: Run `./test-ci-setup.sh` to verify your environment
+2. **During development**: Run relevant tests frequently
+3. **Before committing**: Run `./run-all-tests.sh` to ensure everything passes
+4. **After pushing**: Monitor GitHub Actions for CI results
+5. **For PRs**: All CI checks must pass before merging
 
 ## License
 

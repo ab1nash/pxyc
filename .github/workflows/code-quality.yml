@@ -1,0 +1,115 @@
+name: Code Quality
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch: # Allow manual triggering
+
+env:
+  PYTHON_VERSION: '3.10'
+  NODE_VERSION: '18'
+
+jobs:
+  code-quality:
+    runs-on: ubuntu-latest
+    name: Code Quality Check
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: 'pip'
+    
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    
+    - name: Install backend dependencies
+      run: |
+        cd backend
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install black isort flake8 mypy
+    
+    - name: Install frontend dependencies
+      run: |
+        cd frontend
+        npm ci
+        npm install --save-dev eslint prettier
+    
+    - name: Run Python code formatting check (Black)
+      run: |
+        cd backend
+        black --check --diff app/ tests/
+      continue-on-error: true
+    
+    - name: Run Python import sorting check (isort)
+      run: |
+        cd backend
+        isort --check-only --diff app/ tests/
+      continue-on-error: true
+    
+    - name: Run Python linting (Flake8)
+      run: |
+        cd backend
+        flake8 app/ tests/ --max-line-length=88 --extend-ignore=E203,W503
+      continue-on-error: true
+    
+    - name: Run Python type checking (MyPy)
+      run: |
+        cd backend
+        mypy app/ --ignore-missing-imports --no-strict-optional
+      continue-on-error: true
+    
+    - name: Run frontend linting (ESLint)
+      run: |
+        cd frontend
+        npm run lint || true
+      continue-on-error: true
+    
+    - name: Run frontend formatting check (Prettier)
+      run: |
+        cd frontend
+        npx prettier --check src/ || true
+      continue-on-error: true
+    
+    - name: Check for TODO/FIXME comments
+      run: |
+        echo "## Code Quality Issues Found" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        
+        # Check for TODO/FIXME comments
+        echo "### TODO/FIXME Comments:" >> $GITHUB_STEP_SUMMARY
+        grep -r "TODO\|FIXME\|HACK\|XXX" backend/app/ frontend/src/ --include="*.py" --include="*.js" --include="*.jsx" --include="*.ts" --include="*.tsx" | head -10 >> $GITHUB_STEP_SUMMARY || echo "No TODO/FIXME comments found" >> $GITHUB_STEP_SUMMARY
+        
+        # Check for console.log statements in frontend
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Console.log statements in frontend:" >> $GITHUB_STEP_SUMMARY
+        grep -r "console\.log" frontend/src/ --include="*.js" --include="*.jsx" --include="*.ts" --include="*.tsx" | head -5 >> $GITHUB_STEP_SUMMARY || echo "No console.log statements found" >> $GITHUB_STEP_SUMMARY
+        
+        # Check for print statements in backend
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Print statements in backend:" >> $GITHUB_STEP_SUMMARY
+        grep -r "print(" backend/app/ --include="*.py" | head -5 >> $GITHUB_STEP_SUMMARY || echo "No print statements found" >> $GITHUB_STEP_SUMMARY
+    
+    - name: Generate code quality report
+      run: |
+        echo "## Code Quality Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
+        echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+        echo "| Python Black formatting | ${{ steps.black-check.outcome }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Python isort imports | ${{ steps.isort-check.outcome }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Python Flake8 linting | ${{ steps.flake8-check.outcome }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Python MyPy type checking | ${{ steps.mypy-check.outcome }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Frontend ESLint | ${{ steps.eslint-check.outcome }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Frontend Prettier | ${{ steps.prettier-check.outcome }} |" >> $GITHUB_STEP_SUMMARY
