@@ -1,0 +1,111 @@
+
+ignore-docs/
+ignore-docs/*
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Pyre type checker
+.pyre/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# VS Code
+.vscode/
+
+# PyCharm
+.idea/
+
+# Local env files
+.env
+.env.*
+*.env
+
+# Database files
+*.sqlite3
+*.db
+*.db-journal
+
+# Alembic migration logs
+backend/migrations/versions/*.pyc
+
+# Node modules (frontend)
+frontend/node_modules/
+frontend/build/
+frontend/.env
+frontend/.env.*
+
+# Log files
+*.log
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Backup files
+*~
+*.bak
+*.swp
+*.swo
+
+# Ignore test output
+test-results/
+test-output/
+
+# Ignore coverage output
+coverage/
+
+# Ignore compiled JS/CSS
+*.map
+
+# Ignore yarn lock
+yarn.lock
+
+# Ignore npm debug log
+npm-debug.log*
+
+# Ignore package-lock
+package-lock.json
+
+# Ignore static assets build output
+frontend/static/

@@ -1,0 +1,170 @@
+"""
+Patient service with business logic
+"""
+from typing import List, Optional, Dict, Any
+from sqlalchemy.orm import Session
+from datetime import datetime
+
+from app.repositories.patient_repository import PatientRepository
+from app.models.database_models import Patient, PreAuthorization, ServiceType
+
+
+class PatientService:
+    """Patient service with business logic"""
+    
+    def __init__(self, db: Session):
+        self.db = db
+        self.patient_repo = PatientRepository(db)
+    
+    def create_patient(self, clinic_id: str, patient_data: Dict[str, Any]) -> Patient:
+        """Create a new patient with validation"""
+        # Validate required fields
+        required_fields = [
+            'first_name', 'last_name', 'date_of_birth', 'gender', 'state',
+            'insurance_name', 'policy_number', 'subscriber_id', 
+            'relationship_to_subscriber', 'effective_date'
+        ]
+        
+        for field in required_fields:
+            if field not in patient_data or not patient_data[field]:
+                raise ValueError(f"Missing required field: {field}")
+        
+        # Add clinic_id and created_by
+        patient_data['clinic_id'] = clinic_id
+        patient_data['created_by'] = patient_data.get('created_by')  # Will be set by auth
+        
+        return self.patient_repo.create(patient_data)
+    
+    def get_patient(self, patient_id: str, clinic_id: str) -> Optional[Patient]:
+        """Get patient by ID"""
+        return self.patient_repo.get(patient_id, clinic_id)
+    
+    def get_patients(
+        self, 
+        clinic_id: str, 
+        skip: int = 0, 
+        limit: int = 100,
+        search: Optional[str] = None
+    ) -> List[Patient]:
+        """Get patients with optional search"""
+        if search:
+            return self.patient_repo.search_patients(clinic_id, search, skip, limit)
+        return self.patient_repo.get_multi(clinic_id, skip, limit)
+    
+    def update_patient(
+        self, 
+        patient_id: str, 
+        clinic_id: str, 
+        update_data: Dict[str, Any]
+    ) -> Optional[Patient]:
+        """Update patient information"""
+        return self.patient_repo.update(patient_id, clinic_id, update_data)
+    
+    def delete_patient(self, patient_id: str, clinic_id: str) -> bool:
+        """Delete patient"""
+        return self.patient_repo.delete(patient_id, clinic_id)
+    
+    def add_pre_authorization(
+        self, 
+        patient_id: str, 
+        clinic_id: str, 
+        pre_auth_data: Dict[str, Any]
+    ) -> Optional[PreAuthorization]:
+        """Add pre-authorization to patient"""
+        # Validate required fields
+        required_fields = [
+            'auth_number', 'service_type', 'approved_sessions', 
+            'start_date', 'end_date'
+        ]
+        
+        for field in required_fields:
+            if field not in pre_auth_data or not pre_auth_data[field]:
+                raise ValueError(f"Missing required field: {field}")
+        
+        # Validate service_type
+        try:
+            pre_auth_data['service_type'] = ServiceType(pre_auth_data['service_type'])
+        except ValueError:
+            raise ValueError(f"Invalid service_type: {pre_auth_data['service_type']}")
+        
+        return self.patient_repo.add_pre_authorization(patient_id, clinic_id, pre_auth_data)
+    
+    def get_patient_pre_auths(
+        self, 
+        patient_id: str, 
+        clinic_id: str, 
+        active_only: bool = True
+    ) -> List[PreAuthorization]:
+        """Get patient's pre-authorizations"""
+        return self.patient_repo.get_patient_pre_auths(patient_id, clinic_id, active_only)
+    
+    def update_pre_authorization(
+        self, 
+        pre_auth_id: str, 
+        clinic_id: str, 
+        update_data: Dict[str, Any]
+    ) -> Optional[PreAuthorization]:
+        """Update pre-authorization"""
+        return self.patient_repo.update_pre_authorization(pre_auth_id, clinic_id, update_data)
+    
+    def get_patients_with_expiring_pre_auths(
+        self, 
+        clinic_id: str, 
+        days_ahead: int = 30
+    ) -> List[Patient]:
+        """Get patients with expiring pre-authorizations"""
+        return self.patient_repo.get_patients_with_expiring_pre_auths(clinic_id, days_ahead)
+    
+    def get_patient_statistics(self, clinic_id: str) -> Dict[str, Any]:
+        """Get patient statistics for dashboard"""
+        return self.patient_repo.get_patient_statistics(clinic_id)
+    
+    def validate_patient_data(self, patient_data: Dict[str, Any]) -> List[str]:
+        """Validate patient data and return list of errors"""
+        errors = []
+        
+        # Validate demographics
+        if not patient_data.get('first_name'):
+            errors.append("First name is required")
+        
+        if not patient_data.get('last_name'):
+            errors.append("Last name is required")
+        
+        if not patient_data.get('date_of_birth'):
+            errors.append("Date of birth is required")
+        else:
+            try:
+                datetime.strptime(patient_data['date_of_birth'], '%Y-%m-%d')
+            except ValueError:
+                errors.append("Date of birth must be in YYYY-MM-DD format")
+        
+        if patient_data.get('gender') not in ['M', 'F', 'O', 'U']:
+            errors.append("Gender must be M, F, O, or U")
+        
+        if not patient_data.get('state'):
+            errors.append("State is required")
+        elif len(patient_data['state']) != 2:
+            errors.append("State must be 2 characters")
+        
+        # Validate insurance
+        if not patient_data.get('insurance_name'):
+            errors.append("Insurance name is required")
+        
+        if not patient_data.get('policy_number'):
+            errors.append("Policy number is required")
+        
+        if not patient_data.get('subscriber_id'):
+            errors.append("Subscriber ID is required")
+        
+        if patient_data.get('relationship_to_subscriber') not in ['self', 'spouse', 'child', 'other']:
+            errors.append("Relationship to subscriber must be self, spouse, child, or other")
+        
+        if not patient_data.get('effective_date'):
+            errors.append("Effective date is required")
+        else:
+            try:
+                datetime.strptime(patient_data['effective_date'], '%Y-%m-%d')
+            except ValueError:
+                errors.append("Effective date must be in YYYY-MM-DD format")
+        
+        return errors
