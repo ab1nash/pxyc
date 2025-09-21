@@ -51,6 +51,81 @@ class PatientService:
             return self.patient_repo.search_patients(clinic_id, search, skip, limit)
         return self.patient_repo.get_multi(clinic_id, skip, limit)
 
+    def get_patients_with_pre_auths(
+        self,
+        clinic_id: str,
+        skip: int = 0,
+        limit: int = 100,
+        search: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """Get patients with their pre-authorizations included"""
+        patients = self.get_patients(clinic_id, skip, limit, search)
+
+        result = []
+        for patient in patients:
+            # Get pre-auths for this patient
+            pre_auths = self.get_patient_pre_auths(
+                patient.id, clinic_id, active_only=False
+            )
+
+            # Convert pre-auths to dict format
+            pre_auths_dict = []
+            for pa in pre_auths:
+                pre_auths_dict.append(
+                    {
+                        "id": pa.id,
+                        "auth_number": pa.auth_number,
+                        "service_type": (
+                            pa.service_type.value if pa.service_type else None
+                        ),
+                        "approved_sessions": pa.approved_sessions,
+                        "used_sessions": pa.used_sessions,
+                        "start_date": pa.start_date,
+                        "end_date": pa.end_date,
+                        "is_active": pa.is_active,
+                        "payer_name": pa.payer_name,
+                        "created_at": (
+                            pa.created_at.isoformat() if pa.created_at else None
+                        ),
+                        "updated_at": (
+                            pa.updated_at.isoformat() if pa.updated_at else None
+                        ),
+                    }
+                )
+
+            # Convert patient to dict with pre-auths
+            patient_dict = {
+                "id": patient.id,
+                "demographics": {
+                    "first_name": patient.first_name,
+                    "last_name": patient.last_name,
+                    "date_of_birth": patient.date_of_birth,
+                    "gender": patient.gender,
+                    "phone": patient.phone,
+                    "email": patient.email,
+                    "address": patient.address,
+                    "city": patient.city,
+                    "state": patient.state,
+                    "zip_code": patient.zip_code,
+                },
+                "insurance": {
+                    "insurance_name": patient.insurance_name,
+                    "policy_number": patient.policy_number,
+                    "group_number": patient.group_number,
+                    "subscriber_id": patient.subscriber_id,
+                    "relationship_to_subscriber": patient.relationship_to_subscriber,
+                    "effective_date": patient.effective_date,
+                    "expiration_date": patient.expiration_date,
+                },
+                "pre_auths": pre_auths_dict,
+                "notes": patient.notes,
+                "created_at": patient.created_at.isoformat(),
+                "updated_at": patient.updated_at.isoformat(),
+            }
+            result.append(patient_dict)
+
+        return result
+
     def update_patient(
         self, 
         patient_id: str, 

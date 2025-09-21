@@ -144,43 +144,64 @@ async def list_patients(
     clinic_id: str = "default_clinic",
     skip: int = 0,
     limit: int = 100,
+    include_pre_auths: bool = True,
     db: Session = Depends(get_db),
 ):
     """List all patients for a clinic"""
     patient_service = PatientService(db)
-    patients = patient_service.get_patients(clinic_id, skip, limit)
 
-    return [
-        PatientResponse(
-            id=patient.id,
-            demographics=Demographics(
-                first_name=patient.first_name,
-                last_name=patient.last_name,
-                date_of_birth=patient.date_of_birth,
-                gender=patient.gender,
-                phone=patient.phone,
-                email=patient.email,
-                address=patient.address,
-                city=patient.city,
-                state=patient.state,
-                zip_code=patient.zip_code,
-            ),
-            insurance=InsuranceInfo(
-                insurance_name=patient.insurance_name,
-                policy_number=patient.policy_number,
-                group_number=patient.group_number,
-                subscriber_id=patient.subscriber_id,
-                relationship_to_subscriber=patient.relationship_to_subscriber,
-                effective_date=patient.effective_date,
-                expiration_date=patient.expiration_date,
-            ),
-            pre_auths=[],  # Will be populated separately
-            notes=patient.notes,
-            created_at=patient.created_at.isoformat(),
-            updated_at=patient.updated_at.isoformat(),
+    if include_pre_auths:
+        # Get patients with pre-auths included
+        patients_data = patient_service.get_patients_with_pre_auths(
+            clinic_id, skip, limit
         )
-        for patient in patients
-    ]
+
+        return [
+            PatientResponse(
+                id=patient["id"],
+                demographics=Demographics(**patient["demographics"]),
+                insurance=InsuranceInfo(**patient["insurance"]),
+                pre_auths=[PreAuthorization(**pa) for pa in patient["pre_auths"]],
+                notes=patient["notes"],
+                created_at=patient["created_at"],
+                updated_at=patient["updated_at"],
+            )
+            for patient in patients_data
+        ]
+    else:
+        # Original behavior without pre-auths
+        patients = patient_service.get_patients(clinic_id, skip, limit)
+        return [
+            PatientResponse(
+                id=patient.id,
+                demographics=Demographics(
+                    first_name=patient.first_name,
+                    last_name=patient.last_name,
+                    date_of_birth=patient.date_of_birth,
+                    gender=patient.gender,
+                    phone=patient.phone,
+                    email=patient.email,
+                    address=patient.address,
+                    city=patient.city,
+                    state=patient.state,
+                    zip_code=patient.zip_code,
+                ),
+                insurance=InsuranceInfo(
+                    insurance_name=patient.insurance_name,
+                    policy_number=patient.policy_number,
+                    group_number=patient.group_number,
+                    subscriber_id=patient.subscriber_id,
+                    relationship_to_subscriber=patient.relationship_to_subscriber,
+                    effective_date=patient.effective_date,
+                    expiration_date=patient.expiration_date,
+                ),
+                pre_auths=[],  # Empty when not including pre-auths
+                notes=patient.notes,
+                created_at=patient.created_at.isoformat(),
+                updated_at=patient.updated_at.isoformat(),
+            )
+            for patient in patients
+        ]
 
 
 @router.put("/{patient_id}", response_model=PatientResponse)
