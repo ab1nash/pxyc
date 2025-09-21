@@ -3,6 +3,7 @@ import patientReducer from './slices/patientSlice';
 import sessionReducer from './slices/sessionSlice';
 import claimReducer from './slices/claimSlice';
 import authReducer from './slices/authSlice';
+import userReducer from './slices/userSlice';
 
 export const store = configureStore({
   reducer: {
@@ -10,6 +11,7 @@ export const store = configureStore({
     sessions: sessionReducer,
     claims: claimReducer,
     auth: authReducer,
+    users: userReducer,
   },
 });
 

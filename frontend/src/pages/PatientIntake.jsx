@@ -9,6 +9,7 @@ import {
   Box,
   Button,
   Alert,
+  Snackbar,
 } from '@mui/material';
 import { useDispatch, useSelector } from 'react-redux';
 import { createPatient } from '../store/slices/patientSlice';
@@ -26,6 +27,7 @@ const PatientIntake = () => {
   const [demographics, setDemographics] = useState(null);
   const [insurance, setInsurance] = useState(null);
   const [preAuths, setPreAuths] = useState([]);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
   const handleNext = () => {
     setActiveStep((prevActiveStep) => prevActiveStep + 1);
@@ -61,6 +63,13 @@ const PatientIntake = () => {
         notes: '',
       })).unwrap();
       
+      // Show success notification
+      setSnackbar({
+        open: true,
+        message: 'Patient added successfully',
+        severity: 'success'
+      });
+
       // Reset form
       setActiveStep(0);
       setDemographics(null);
@@ -68,7 +77,16 @@ const PatientIntake = () => {
       setPreAuths([]);
     } catch (error) {
       console.error('Error creating patient:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to create patient',
+        severity: 'error'
+      });
     }
+  };
+
+  const handleCloseSnackbar = () => {
+    setSnackbar(prev => ({ ...prev, open: false }));
   };
 
   const renderStepContent = (step) => {
@@ -156,6 +174,17 @@ const PatientIntake = () => {
             )}
           </Box>
         </Box>
+
+        <Snackbar
+          open={snackbar.open}
+          autoHideDuration={4000}
+          onClose={handleCloseSnackbar}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        >
+          <Alert onClose={handleCloseSnackbar} severity={snackbar.severity}>
+            {snackbar.message}
+          </Alert>
+        </Snackbar>
       </Paper>
     </Container>
   );

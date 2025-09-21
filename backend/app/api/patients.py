@@ -311,3 +311,69 @@ async def add_pre_auth(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error adding pre-authorization: {str(e)}")
+
+
+@router.put("/{patient_id}/pre-auths/{pre_auth_id}", response_model=PreAuthorization)
+async def update_pre_auth(
+    patient_id: str,
+    pre_auth_id: str,
+    pre_auth: PreAuthorization,
+    clinic_id: str = "default_clinic",
+    db: Session = Depends(get_db),
+):
+    """Update pre-authorization for patient"""
+    try:
+        patient_service = PatientService(db)
+
+        # Convert Pydantic model to dict
+        pre_auth_dict = pre_auth.dict()
+
+        # Validate data
+        if not pre_auth.validate_data():
+            raise HTTPException(
+                status_code=422, detail="Invalid pre-authorization data"
+            )
+
+        result = patient_service.update_pre_authorization(
+            patient_id, pre_auth_id, clinic_id, pre_auth_dict
+        )
+
+        if not result:
+            raise HTTPException(status_code=404, detail="Pre-authorization not found")
+
+        return pre_auth
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Error updating pre-authorization: {str(e)}"
+        )
+
+
+@router.delete("/{patient_id}/pre-auths/{pre_auth_id}")
+async def delete_pre_auth(
+    patient_id: str,
+    pre_auth_id: str,
+    clinic_id: str = "default_clinic",
+    db: Session = Depends(get_db),
+):
+    """Delete pre-authorization for patient"""
+    try:
+        patient_service = PatientService(db)
+
+        result = patient_service.delete_pre_authorization(
+            patient_id, pre_auth_id, clinic_id
+        )
+
+        if not result:
+            raise HTTPException(status_code=404, detail="Pre-authorization not found")
+
+        return {"message": "Pre-authorization deleted successfully"}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Error deleting pre-authorization: {str(e)}"
+        )

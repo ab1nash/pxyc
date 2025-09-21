@@ -11,26 +11,30 @@ def run_live_tests():
     """Run live API tests"""
     print("🚀 Running Live API Connection Tests...")
     print("=" * 50)
-    
+
     # Change to backend directory
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    
+
     # Set test environment variables
     env = os.environ.copy()
     env.update({
         "DATABASE_URL": "sqlite:///./test_live.db",
         "TESTING": "true"
     })
-    
-    # Run pytest with live API tests
+
+    # Run pytest with live API tests including scheduler
     cmd = [
-        "python", "-m", "pytest",
+        "python",
+        "-m",
+        "pytest",
         "tests/test_live_api.py",
+        "tests/test_scheduler_e2e.py",
         "-v",
         "--tb=short",
-        "-m", "api"
+        "-m",
+        "api",
     ]
-    
+
     try:
         result = subprocess.run(cmd, env=env, check=True)
         print("\n✅ All live tests passed!")

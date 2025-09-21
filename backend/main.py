@@ -92,28 +92,44 @@ async def init_database():
     try:
         from app.database import create_tables
         from init_db import populate_initial_data, create_sample_data
-        
+
         # Create tables
         create_tables()
-        
+
         # Populate initial data
         populate_initial_data()
-        
+
         # Create sample data
         create_sample_data()
-        
+
         return {"message": "Database initialized successfully!"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database initialization failed: {str(e)}")
 
 # Include API routes
-from app.api import patients, sessions, claims, users, medical_codes
+from app.api import (
+    patients,
+    sessions,
+    claims,
+    users,
+    medical_codes,
+    scheduler,
+    clinical_documentation,
+    enums,
+)
 
 app.include_router(patients.router, prefix="/api/v1/patients", tags=["patients"])
 app.include_router(sessions.router, prefix="/api/v1/sessions", tags=["sessions"])
 app.include_router(claims.router, prefix="/api/v1/claims", tags=["claims"])
 app.include_router(users.router, prefix="/api/v1/users", tags=["users"])
 app.include_router(medical_codes.router, prefix="/api/v1/medical-codes", tags=["medical-codes"])
+app.include_router(scheduler.router, prefix="/api/v1/scheduler", tags=["scheduler"])
+app.include_router(enums.router, prefix="/api/v1/enums", tags=["enums"])
+app.include_router(
+    clinical_documentation.router,
+    prefix="/api/v1/clinical-documentation",
+    tags=["clinical-documentation"],
+)
 
 # Add auth routes (using users router for now)
 app.include_router(users.router, prefix="/api/v1/auth", tags=["auth"])

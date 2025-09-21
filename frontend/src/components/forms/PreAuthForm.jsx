@@ -7,11 +7,14 @@ import {
   Typography,
   IconButton,
   Paper,
+  Snackbar,
+  Alert,
 } from '@mui/material';
 import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
 
 const PreAuthForm = ({ onSubmit, initialData }) => {
   const [preAuths, setPreAuths] = useState(initialData || []);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
   const addPreAuth = () => {
     setPreAuths([...preAuths, {
@@ -35,9 +38,51 @@ const PreAuthForm = ({ onSubmit, initialData }) => {
     setPreAuths(updated);
   };
 
+  const validatePreAuths = () => {
+    if (preAuths.length === 0) {
+      return false;
+    }
+
+    return preAuths.some(preAuth =>
+      preAuth.auth_number.trim() !== '' ||
+      preAuth.service_type.trim() !== '' ||
+      preAuth.approved_sessions > 0 ||
+      preAuth.used_sessions >= 0 ||
+      preAuth.start_date !== '' ||
+      preAuth.end_date !== ''
+    );
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
-    onSubmit(preAuths);
+
+    if (!validatePreAuths()) {
+      setSnackbar({
+        open: true,
+        message: 'Please add at least one pre-authorization with required information',
+        severity: 'warning'
+      });
+      return;
+    }
+
+    try {
+      onSubmit(preAuths);
+      setSnackbar({
+        open: true,
+        message: 'Pre-auth set successfully',
+        severity: 'success'
+      });
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message: 'Failed to set pre-auth',
+        severity: 'error'
+      });
+    }
+  };
+
+  const handleCloseSnackbar = () => {
+    setSnackbar(prev => ({ ...prev, open: false }));
   };
 
   return (
@@ -74,7 +119,7 @@ const PreAuthForm = ({ onSubmit, initialData }) => {
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
-                label="Service Type"
+                label="Treatment"
                 value={preAuth.service_type}
                 onChange={(e) => updatePreAuth(index, 'service_type', e.target.value)}
               />
@@ -122,10 +167,25 @@ const PreAuthForm = ({ onSubmit, initialData }) => {
       ))}
 
       <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
-        <Button type="submit" variant="contained">
-          Complete Patient Intake
+        <Button
+          type="submit"
+          variant="contained"
+          disabled={!validatePreAuths()}
+        >
+          Set Pre-auth
         </Button>
       </Box>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

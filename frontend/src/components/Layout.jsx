@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -10,6 +10,8 @@ import {
   ListItemText,
   Box,
   CssBaseline,
+  IconButton,
+  Tooltip,
 } from '@mui/material';
 import {
   Dashboard as DashboardIcon,
@@ -17,10 +19,13 @@ import {
   Schedule as ScheduleIcon,
   MedicalServices as MedicalIcon,
   Receipt as ClaimsIcon,
+  Menu as MenuIcon,
+  ChevronLeft as ChevronLeftIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 const drawerWidth = 240;
+const collapsedDrawerWidth = 64;
 
 const menuItems = [
   { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
@@ -33,6 +38,11 @@ const menuItems = [
 const Layout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const toggleDrawer = () => {
+    setIsCollapsed(!isCollapsed);
+  };
 
   return (
     <Box sx={{ display: 'flex' }}>
@@ -40,8 +50,9 @@ const Layout = ({ children }) => {
       <AppBar
         position="fixed"
         sx={{
-          width: `calc(100% - ${drawerWidth}px)`,
-          ml: `${drawerWidth}px`,
+          width: `calc(100% - ${isCollapsed ? collapsedDrawerWidth : drawerWidth}px)`,
+          ml: `${isCollapsed ? collapsedDrawerWidth : drawerWidth}px`,
+          transition: 'width 0.3s ease, margin-left 0.3s ease',
         }}
       >
         <Toolbar>
@@ -53,38 +64,78 @@ const Layout = ({ children }) => {
       
       <Drawer
         sx={{
-          width: drawerWidth,
+          width: isCollapsed ? collapsedDrawerWidth : drawerWidth,
           flexShrink: 0,
+          transition: 'width 0.3s ease',
           '& .MuiDrawer-paper': {
-            width: drawerWidth,
+            width: isCollapsed ? collapsedDrawerWidth : drawerWidth,
             boxSizing: 'border-box',
+            transition: 'width 0.3s ease',
+            overflowX: 'hidden',
           },
         }}
         variant="permanent"
         anchor="left"
       >
-        <Toolbar />
+        <Toolbar>
+          <Box sx={{
+            display: 'flex',
+            alignItems: 'center',
+            width: '100%',
+            justifyContent: isCollapsed ? 'center' : 'space-between'
+          }}>
+            {!isCollapsed && (
+              <Typography variant="h6" noWrap>
+                Menu
+              </Typography>
+            )}
+            <IconButton
+              onClick={toggleDrawer}
+              sx={{
+                color: 'inherit'
+              }}
+            >
+              {isCollapsed ? <MenuIcon /> : <ChevronLeftIcon />}
+            </IconButton>
+          </Box>
+        </Toolbar>
         <Box sx={{ overflow: 'auto' }}>
           <List>
             {menuItems.map((item) => (
-              <ListItem
-                button
+              <Tooltip
                 key={item.text}
-                onClick={() => navigate(item.path)}
-                selected={location.pathname === item.path}
-                sx={{
-                  '&.Mui-selected': {
-                    backgroundColor: 'primary.main',
-                    color: 'white',
-                    '& .MuiListItemIcon-root': {
-                      color: 'white',
-                    },
-                  },
-                }}
+                title={isCollapsed ? item.text : ''}
+                placement="right"
+                arrow
               >
-                <ListItemIcon>{item.icon}</ListItemIcon>
-                <ListItemText primary={item.text} />
-              </ListItem>
+                <ListItem
+                  button
+                  onClick={() => navigate(item.path)}
+                  selected={location.pathname === item.path}
+                  sx={{
+                    minHeight: 48,
+                    justifyContent: isCollapsed ? 'center' : 'flex-start',
+                    px: isCollapsed ? 1.5 : 2,
+                    '&.Mui-selected': {
+                      backgroundColor: 'primary.main',
+                      color: 'white',
+                      '& .MuiListItemIcon-root': {
+                        color: 'white',
+                      },
+                    },
+                  }}
+                >
+                  <ListItemIcon
+                    sx={{
+                      minWidth: isCollapsed ? 'auto' : 56,
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {item.icon}
+                  </ListItemIcon>
+                  {!isCollapsed && <ListItemText primary={item.text} />}
+                </ListItem>
+              </Tooltip>
             ))}
           </List>
         </Box>
@@ -96,7 +147,8 @@ const Layout = ({ children }) => {
           flexGrow: 1,
           bgcolor: 'background.default',
           p: 3,
-          width: `calc(100% - ${drawerWidth}px)`,
+          width: `calc(100% - ${isCollapsed ? collapsedDrawerWidth : drawerWidth}px)`,
+          transition: 'width 0.3s ease',
         }}
       >
         <Toolbar />

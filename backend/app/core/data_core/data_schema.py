@@ -27,7 +27,7 @@ class Demographics(BaseModel):
     last_name: str = Field(..., min_length=1, max_length=100)
     date_of_birth: str = Field(..., description="YYYY-MM-DD format")
     gender: str = Field(..., pattern="^(M|F|O|U)$")
-    phone: Optional[str] = Field(None)
+    phone: Optional[str] = Field(None, max_length=30)
     email: Optional[str] = Field(None)
     address: Optional[str] = Field(None, max_length=500)
     city: Optional[str] = Field(None, max_length=100)
@@ -36,14 +36,8 @@ class Demographics(BaseModel):
 
     @validator("phone")
     def validate_phone(cls, v):
-        """Validate phone number format if provided"""
-        if v and v.strip():  # Only validate if not empty
-            import re
-
-            if not re.match(r"^\+?1?\d{9,15}$", v):
-                raise ValueError(
-                    "Phone number must be 10-15 digits, optionally prefixed with +1"
-                )
+        """Validate phone number format if provided - validation disabled for now"""
+        # Phone validation disabled - accept any format
         return v
 
     @validator("email")

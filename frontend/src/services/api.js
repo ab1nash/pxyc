@@ -44,6 +44,8 @@ export const patientApi = {
   deletePatient: (patientId) => api.delete(`/api/v1/patients/${patientId}`),
   getPreAuths: (patientId) => api.get(`/api/v1/patients/${patientId}/pre-auths`),
   addPreAuth: (patientId, preAuth) => api.post(`/api/v1/patients/${patientId}/pre-auths`, preAuth),
+  updatePreAuth: (patientId, preAuthId, preAuth) => api.put(`/api/v1/patients/${patientId}/pre-auths/${preAuthId}`, preAuth),
+  deletePreAuth: (patientId, preAuthId) => api.delete(`/api/v1/patients/${patientId}/pre-auths/${preAuthId}`),
 };
 
 // Session API
@@ -53,6 +55,25 @@ export const sessionApi = {
   createSession: (sessionData) => api.post('/api/v1/sessions/', sessionData),
   updateSession: (sessionId, sessionData) => api.put(`/api/v1/sessions/${sessionId}`, sessionData),
   deleteSession: (sessionId) => api.delete(`/api/v1/sessions/${sessionId}`),
+};
+
+// Scheduler API
+export const schedulerApi = {
+  getAppointments: (params) => api.get('/api/v1/scheduler/appointments', { params }),
+  getAppointment: (appointmentId) => api.get(`/api/v1/scheduler/appointments/${appointmentId}`),
+  createAppointment: (appointmentData) => api.post('/api/v1/scheduler/appointments', appointmentData),
+  updateAppointment: (appointmentId, appointmentData) => api.put(`/api/v1/scheduler/appointments/${appointmentId}`, appointmentData),
+  deleteAppointment: (appointmentId) => api.delete(`/api/v1/scheduler/appointments/${appointmentId}`),
+};
+
+// Clinical Documentation API
+export const clinicalDocumentationApi = {
+  getSessions: () => api.get('/api/v1/sessions'),
+  getDocumentation: (sessionId) => api.get(`/api/v1/clinical-documentation/sessions/${sessionId}/documentation`),
+  addDocumentation: (sessionId, documentation) => api.post(`/api/v1/clinical-documentation/sessions/${sessionId}/documentation`, documentation),
+  updateDocumentation: (sessionId, documentation) => api.put(`/api/v1/clinical-documentation/sessions/${sessionId}/documentation`, documentation),
+  suggestCptCodes: (request) => api.post('/api/v1/clinical-documentation/suggest-cpt-codes', request),
+  getPatientDocumentation: (patientId) => api.get(`/api/v1/clinical-documentation/patients/${patientId}/documentation`),
 };
 
 // Claims API
@@ -78,6 +99,26 @@ export const medicalCodeApi = {
   getDSMCodes: () => api.get('/api/v1/medical-codes?code_type=DSM'),
   getICDCodes: () => api.get('/api/v1/medical-codes?code_type=ICD'),
   getStateRules: (state) => api.get(`/api/v1/medical-codes/state-rules/${state}`),
+};
+
+// User API
+export const userApi = {
+  getUsers: (clinicId) => api.get(`/api/v1/users?clinic_id=${clinicId}`),
+  getUser: (userId) => api.get(`/api/v1/users/${userId}`),
+  createUser: (userData) => api.post('/api/v1/users/', userData),
+  updateUser: (userId, userData) => api.put(`/api/v1/users/${userId}`, userData),
+  deleteUser: (userId) => api.delete(`/api/v1/users/${userId}`),
+  getDoctors: (clinicId) => api.get(`/api/v1/users/role/doctors?clinic_id=${clinicId}`),
+  getAdmins: (clinicId) => api.get(`/api/v1/users/role/admins?clinic_id=${clinicId}`),
+  getBillers: (clinicId) => api.get(`/api/v1/users/role/billers?clinic_id=${clinicId}`),
+};
+
+// Enums API
+export const enumsApi = {
+  getServiceTypes: () => api.get('/api/v1/enums/service-types'),
+  getCodeTypes: () => api.get('/api/v1/enums/code-types'),
+  getClaimStatuses: () => api.get('/api/v1/enums/claim-statuses'),
+  getAllEnums: () => api.get('/api/v1/enums/all'),
 };
 
 // Auth API

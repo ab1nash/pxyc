@@ -34,10 +34,10 @@ class ServiceType(PyEnum):
 
 
 class CodeType(PyEnum):
-    CPT = "CPT"
-    DSM = "DSM"
-    ICD = "ICD"
-    HCPCS = "HCPCS"
+    CPT = "cpt"
+    DSM = "dsm"
+    ICD = "icd"
+    HCPCS = "hcpcs"
 
 
 # User table

@@ -111,7 +111,7 @@ yarn.lock
 npm-debug.log*
 
 # Ignore package-lock
-package-lock.json
+# package-lock.json
 
 # Ignore static assets build output
 frontend/static/

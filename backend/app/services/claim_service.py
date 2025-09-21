@@ -165,3 +165,64 @@ class ClaimService:
                 errors.append(f"Status must be one of: {', '.join(valid_statuses)}")
         
         return errors
+    
+    def get_claims_analytics(self, clinic_id: str, start_date: str = None, end_date: str = None):
+        """Get claims analytics and summary"""
+        try:
+            # Build query
+            query = self.db.query(Claim).filter(Claim.clinic_id == clinic_id)
+            
+            if start_date:
+                start_dt = datetime.fromisoformat(start_date)
+                query = query.filter(Claim.created_at >= start_dt)
+            
+            if end_date:
+                end_dt = datetime.fromisoformat(end_date)
+                query = query.filter(Claim.created_at <= end_dt)
+            
+            claims = query.all()
+            
+            # Calculate analytics
+            total_claims = len(claims)
+            draft_claims = len([c for c in claims if c.status == ClaimStatus.DRAFT])
+            submitted_claims = len([c for c in claims if c.status == ClaimStatus.SUBMITTED])
+            approved_claims = len([c for c in claims if c.status == ClaimStatus.APPROVED])
+            denied_claims = len([c for c in claims if c.status == ClaimStatus.DENIED])
+            
+            total_amount = sum(c.claim_amount or 0 for c in claims)
+            approved_amount = sum(c.approved_amount or 0 for c in claims)
+            denied_amount = sum(c.claim_amount or 0 for c in claims if c.status == ClaimStatus.DENIED)
+            
+            approval_rate = (approved_claims / (approved_claims + denied_claims)) * 100 if (approved_claims + denied_claims) > 0 else 0
+            denial_rate = (denied_claims / total_claims) * 100 if total_claims > 0 else 0
+            
+            # Top denial reasons
+            denial_reasons = {}
+            for claim in claims:
+                if claim.status == ClaimStatus.DENIED and claim.denial_reason:
+                    reason = claim.denial_reason
+                    denial_reasons[reason] = denial_reasons.get(reason, 0) + 1
+            
+            top_denial_reasons = sorted(denial_reasons.items(), key=lambda x: x[1], reverse=True)[:5]
+            
+            return {
+                "summary": {
+                    "total_claims": total_claims,
+                    "draft_claims": draft_claims,
+                    "submitted_claims": submitted_claims,
+                    "approved_claims": approved_claims,
+                    "denied_claims": denied_claims,
+                    "approval_rate": round(approval_rate, 2),
+                    "denial_rate": round(denial_rate, 2)
+                },
+                "financial": {
+                    "total_claim_amount": round(total_amount, 2),
+                    "total_approved_amount": round(approved_amount, 2),
+                    "total_denied_amount": round(denied_amount, 2),
+                    "collection_rate": round((approved_amount / total_amount) * 100, 2) if total_amount > 0 else 0
+                },
+                "top_denial_reasons": top_denial_reasons
+            }
+            
+        except Exception as e:
+            raise e
