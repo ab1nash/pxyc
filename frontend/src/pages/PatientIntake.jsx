@@ -13,9 +13,11 @@ import {
 } from '@mui/material';
 import { useDispatch, useSelector } from 'react-redux';
 import { createPatient } from '../store/slices/patientSlice';
+import FormWrapper from '../components/forms/FormWrapper';
 import DemographicsForm from '../components/forms/DemographicsForm';
 import InsuranceForm from '../components/forms/InsuranceForm';
 import PreAuthForm from '../components/forms/PreAuthForm';
+import { getBehaviorConfig } from '../components/forms/behaviors';
 
 const steps = ['Demographics', 'Insurance Information', 'Pre-Authorizations'];
 
@@ -93,24 +95,36 @@ const PatientIntake = () => {
     switch (step) {
       case 0:
         return (
-          <DemographicsForm
-            onSubmit={handleDemographicsSubmit}
+          <FormWrapper
             initialData={demographics}
-          />
+            onDataChange={setDemographics}
+            onSubmit={handleDemographicsSubmit}
+            {...getBehaviorConfig('STEP_BY_STEP')}
+          >
+            <DemographicsForm />
+          </FormWrapper>
         );
       case 1:
         return (
-          <InsuranceForm
-            onSubmit={handleInsuranceSubmit}
+          <FormWrapper
             initialData={insurance}
-          />
+            onDataChange={setInsurance}
+            onSubmit={handleInsuranceSubmit}
+            {...getBehaviorConfig('STEP_BY_STEP')}
+          >
+            <InsuranceForm />
+          </FormWrapper>
         );
       case 2:
         return (
-          <PreAuthForm
-            onSubmit={handlePreAuthSubmit}
+          <FormWrapper
             initialData={preAuths}
-          />
+            onDataChange={setPreAuths}
+            onSubmit={handlePreAuthSubmit}
+            {...getBehaviorConfig('STEP_BY_STEP')}
+          >
+            <PreAuthForm />
+          </FormWrapper>
         );
       default:
         return null;

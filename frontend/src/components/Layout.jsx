@@ -52,7 +52,7 @@ const Layout = ({ children }) => {
         sx={{
           width: `calc(100% - ${isCollapsed ? collapsedDrawerWidth : drawerWidth}px)`,
           ml: `${isCollapsed ? collapsedDrawerWidth : drawerWidth}px`,
-          transition: 'width 0.3s ease, margin-left 0.3s ease',
+          transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
       >
         <Toolbar>
@@ -66,12 +66,14 @@ const Layout = ({ children }) => {
         sx={{
           width: isCollapsed ? collapsedDrawerWidth : drawerWidth,
           flexShrink: 0,
-          transition: 'width 0.3s ease',
+          transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
           '& .MuiDrawer-paper': {
             width: isCollapsed ? collapsedDrawerWidth : drawerWidth,
             boxSizing: 'border-box',
-            transition: 'width 0.3s ease',
+            transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
             overflowX: 'hidden',
+            borderRight: '1px solid',
+            borderColor: 'divider',
           },
         }}
         variant="permanent"
@@ -116,9 +118,20 @@ const Layout = ({ children }) => {
                     minHeight: 48,
                     justifyContent: isCollapsed ? 'center' : 'flex-start',
                     px: isCollapsed ? 1.5 : 2,
+                    transition: 'all 0.2s ease-in-out',
+                    borderRadius: 1,
+                    '&:hover': {
+                      backgroundColor: 'action.hover',
+                      '& .MuiListItemIcon-root': {
+                        color: 'primary.main',
+                      },
+                    },
                     '&.Mui-selected': {
                       backgroundColor: 'primary.main',
                       color: 'white',
+                      '&:hover': {
+                        backgroundColor: 'primary.dark',
+                      },
                       '& .MuiListItemIcon-root': {
                         color: 'white',
                       },
@@ -148,7 +161,7 @@ const Layout = ({ children }) => {
           bgcolor: 'background.default',
           p: 3,
           width: `calc(100% - ${isCollapsed ? collapsedDrawerWidth : drawerWidth}px)`,
-          transition: 'width 0.3s ease',
+          transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
       >
         <Toolbar />

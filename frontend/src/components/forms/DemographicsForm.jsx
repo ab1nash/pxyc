@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   TextField,
-  Button,
   Grid,
   FormControl,
   InputLabel,
@@ -10,8 +9,18 @@ import {
   MenuItem,
 } from '@mui/material';
 
-const DemographicsForm = ({ onSubmit, initialData }) => {
-  const [formData, setFormData] = useState(initialData || {
+const DemographicsForm = ({
+  formData = {},
+  onDataChange,
+  behavior = 'default',
+  config = {},
+  validateOnChange = false,
+  ...props
+}) => {
+  const [errors, setErrors] = useState({});
+
+  // Initialize form data with defaults
+  const defaultData = {
     first_name: '',
     last_name: '',
     date_of_birth: '',
@@ -22,9 +31,9 @@ const DemographicsForm = ({ onSubmit, initialData }) => {
     city: '',
     state: '',
     zip_code: '',
-  });
+  };
 
-  const [errors, setErrors] = useState({});
+  const currentData = { ...defaultData, ...formData };
 
   // Validation functions
   const validatePhone = (phone) => {
@@ -58,10 +67,10 @@ const DemographicsForm = ({ onSubmit, initialData }) => {
 
   const handleChange = (field) => (event) => {
     const value = event.target.value;
-    setFormData({
-      ...formData,
+    const newData = {
+      ...currentData,
       [field]: value,
-    });
+    };
 
     // Clear error when user starts typing
     if (errors[field]) {
@@ -70,61 +79,92 @@ const DemographicsForm = ({ onSubmit, initialData }) => {
         [field]: null,
       });
     }
+
+    // Notify parent of changes
+    if (onDataChange) {
+      onDataChange(newData);
+    }
+
+    // Validate on change if enabled
+    if (validateOnChange) {
+      validateField(field, value);
+    }
+  };
+
+  const validateField = (field, value) => {
+    let error = null;
+
+    switch (field) {
+      case 'phone':
+        error = validatePhone(value);
+        break;
+      case 'email':
+        error = validateEmail(value);
+        break;
+      case 'zip_code':
+        error = validateZipCode(value);
+        break;
+      case 'state':
+        error = validateState(value);
+        break;
+      default:
+        break;
+    }
+
+    if (error) {
+      setErrors(prev => ({ ...prev, [field]: error }));
+    } else {
+      setErrors(prev => ({ ...prev, [field]: null }));
+    }
   };
 
   const validateForm = () => {
     const newErrors = {};
 
     // Required field validations
-    if (!formData.first_name.trim()) {
+    if (!currentData.first_name.trim()) {
       newErrors.first_name = 'First name is required';
     }
-    if (!formData.last_name.trim()) {
+    if (!currentData.last_name.trim()) {
       newErrors.last_name = 'Last name is required';
     }
-    if (!formData.date_of_birth) {
+    if (!currentData.date_of_birth) {
       newErrors.date_of_birth = 'Date of birth is required';
     }
-    if (!formData.state) {
+    if (!currentData.state) {
       newErrors.state = 'State is required';
     } else {
-      const stateError = validateState(formData.state);
+      const stateError = validateState(currentData.state);
       if (stateError) newErrors.state = stateError;
     }
 
     // Optional field validations
-    const phoneError = validatePhone(formData.phone);
+    const phoneError = validatePhone(currentData.phone);
     if (phoneError) newErrors.phone = phoneError;
 
-    const emailError = validateEmail(formData.email);
+    const emailError = validateEmail(currentData.email);
     if (emailError) newErrors.email = emailError;
 
-    const zipError = validateZipCode(formData.zip_code);
+    const zipError = validateZipCode(currentData.zip_code);
     if (zipError) newErrors.zip_code = zipError;
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    if (validateForm()) {
-      onSubmit(formData);
-    }
-  };
-
   return (
-    <Box component="form" onSubmit={handleSubmit} sx={{ mt: 2 }}>
+    <Box sx={{ mt: 2 }}>
       <Grid container spacing={2}>
         <Grid item xs={12} sm={6}>
           <TextField
             required
             fullWidth
             label="First Name"
-            value={formData.first_name}
+            value={currentData.first_name}
             onChange={handleChange('first_name')}
             error={!!errors.first_name}
             helperText={errors.first_name}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={6}>
@@ -132,10 +172,11 @@ const DemographicsForm = ({ onSubmit, initialData }) => {
             required
             fullWidth
             label="Last Name"
-            value={formData.last_name}
+            value={currentData.last_name}
             onChange={handleChange('last_name')}
             error={!!errors.last_name}
             helperText={errors.last_name}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={6}>
@@ -144,20 +185,22 @@ const DemographicsForm = ({ onSubmit, initialData }) => {
             fullWidth
             label="Date of Birth"
             type="date"
-            value={formData.date_of_birth}
+            value={currentData.date_of_birth}
             onChange={handleChange('date_of_birth')}
             InputLabelProps={{ shrink: true }}
             error={!!errors.date_of_birth}
             helperText={errors.date_of_birth}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={6}>
           <FormControl fullWidth required>
             <InputLabel>Gender</InputLabel>
             <Select
-              value={formData.gender}
+              value={currentData.gender}
               onChange={handleChange('gender')}
               label="Gender"
+              disabled={behavior === 'view-only'}
             >
               <MenuItem value="M">Male</MenuItem>
               <MenuItem value="F">Female</MenuItem>
@@ -170,11 +213,12 @@ const DemographicsForm = ({ onSubmit, initialData }) => {
           <TextField
             fullWidth
             label="Phone"
-            value={formData.phone}
+            value={currentData.phone}
             onChange={handleChange('phone')}
             error={!!errors.phone}
             helperText={errors.phone}
             placeholder="e.g., 15551234567 or +15551234567"
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={6}>
@@ -182,27 +226,30 @@ const DemographicsForm = ({ onSubmit, initialData }) => {
             fullWidth
             label="Email"
             type="email"
-            value={formData.email}
+            value={currentData.email}
             onChange={handleChange('email')}
             error={!!errors.email}
             helperText={errors.email}
             placeholder="e.g., john@example.com"
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12}>
           <TextField
             fullWidth
             label="Address"
-            value={formData.address}
+            value={currentData.address}
             onChange={handleChange('address')}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={4}>
           <TextField
             fullWidth
             label="City"
-            value={formData.city}
+            value={currentData.city}
             onChange={handleChange('city')}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={4}>
@@ -210,30 +257,27 @@ const DemographicsForm = ({ onSubmit, initialData }) => {
             required
             fullWidth
             label="State"
-            value={formData.state}
+            value={currentData.state}
             onChange={handleChange('state')}
             error={!!errors.state}
             helperText={errors.state}
             placeholder="e.g., CA, NY, TX"
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={4}>
           <TextField
             fullWidth
             label="ZIP Code"
-            value={formData.zip_code}
+            value={currentData.zip_code}
             onChange={handleChange('zip_code')}
             error={!!errors.zip_code}
             helperText={errors.zip_code}
             placeholder="e.g., 12345 or 12345-6789"
+            disabled={behavior === 'view-only'}
           />
         </Grid>
       </Grid>
-      <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
-        <Button type="submit" variant="contained">
-          Continue
-        </Button>
-      </Box>
     </Box>
   );
 };

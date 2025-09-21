@@ -113,8 +113,9 @@ const ClinicalDocumentationDialog = ({
           variant="contained"
           disabled={loadingDocumentation}
           data-testid="save-clinical-docs-btn"
+          startIcon={loadingDocumentation ? <CircularProgress size={16} /> : null}
         >
-          Save Documentation
+          {loadingDocumentation ? 'Saving...' : 'Save Documentation'}
         </Button>
       </DialogActions>
     </Dialog>

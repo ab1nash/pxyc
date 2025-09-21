@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   TextField,
-  Button,
   Grid,
   FormControl,
   InputLabel,
@@ -10,8 +9,16 @@ import {
   MenuItem,
 } from '@mui/material';
 
-const InsuranceForm = ({ onSubmit, initialData }) => {
-  const [formData, setFormData] = useState(initialData || {
+const InsuranceForm = ({
+  formData = {},
+  onDataChange,
+  behavior = 'default',
+  config = {},
+  validateOnChange = false,
+  ...props
+}) => {
+  // Initialize form data with defaults
+  const defaultData = {
     insurance_name: '',
     policy_number: '',
     group_number: '',
@@ -19,30 +26,34 @@ const InsuranceForm = ({ onSubmit, initialData }) => {
     relationship_to_subscriber: 'self',
     effective_date: '',
     expiration_date: '',
-  });
-
-  const handleChange = (field) => (event) => {
-    setFormData({
-      ...formData,
-      [field]: event.target.value,
-    });
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    onSubmit(formData);
+  const currentData = { ...defaultData, ...formData };
+
+  const handleChange = (field) => (event) => {
+    const value = event.target.value;
+    const newData = {
+      ...currentData,
+      [field]: value,
+    };
+
+    // Notify parent of changes
+    if (onDataChange) {
+      onDataChange(newData);
+    }
   };
 
   return (
-    <Box component="form" onSubmit={handleSubmit} sx={{ mt: 2 }}>
+    <Box sx={{ mt: 2 }}>
       <Grid container spacing={2}>
         <Grid item xs={12}>
           <TextField
             required
             fullWidth
             label="Insurance Company Name"
-            value={formData.insurance_name}
+            value={currentData.insurance_name}
             onChange={handleChange('insurance_name')}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={6}>
@@ -50,16 +61,18 @@ const InsuranceForm = ({ onSubmit, initialData }) => {
             required
             fullWidth
             label="Policy Number"
-            value={formData.policy_number}
+            value={currentData.policy_number}
             onChange={handleChange('policy_number')}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField
             fullWidth
             label="Group Number"
-            value={formData.group_number}
+            value={currentData.group_number}
             onChange={handleChange('group_number')}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={6}>
@@ -67,17 +80,19 @@ const InsuranceForm = ({ onSubmit, initialData }) => {
             required
             fullWidth
             label="Subscriber ID"
-            value={formData.subscriber_id}
+            value={currentData.subscriber_id}
             onChange={handleChange('subscriber_id')}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={6}>
           <FormControl fullWidth required>
             <InputLabel>Relationship to Subscriber</InputLabel>
             <Select
-              value={formData.relationship_to_subscriber}
+              value={currentData.relationship_to_subscriber}
               onChange={handleChange('relationship_to_subscriber')}
               label="Relationship to Subscriber"
+              disabled={behavior === 'view-only'}
             >
               <MenuItem value="self">Self</MenuItem>
               <MenuItem value="spouse">Spouse</MenuItem>
@@ -92,9 +107,10 @@ const InsuranceForm = ({ onSubmit, initialData }) => {
             fullWidth
             label="Effective Date"
             type="date"
-            value={formData.effective_date}
+            value={currentData.effective_date}
             onChange={handleChange('effective_date')}
             InputLabelProps={{ shrink: true }}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
         <Grid item xs={12} sm={6}>
@@ -102,17 +118,13 @@ const InsuranceForm = ({ onSubmit, initialData }) => {
             fullWidth
             label="Expiration Date"
             type="date"
-            value={formData.expiration_date}
+            value={currentData.expiration_date}
             onChange={handleChange('expiration_date')}
             InputLabelProps={{ shrink: true }}
+            disabled={behavior === 'view-only'}
           />
         </Grid>
       </Grid>
-      <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
-        <Button type="submit" variant="contained">
-          Continue
-        </Button>
-      </Box>
     </Box>
   );
 };

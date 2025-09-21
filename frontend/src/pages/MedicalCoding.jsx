@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Container,
@@ -24,6 +24,7 @@ const MedicalCoding = () => {
 
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadingDocumentation, setLoadingDocumentation] = useState(false);
   const [error, setError] = useState(null);
   const [selectedSession, setSelectedSession] = useState(null);
@@ -51,10 +52,12 @@ const MedicalCoding = () => {
 
   // Load initial data
   useEffect(() => {
-    dispatch(fetchPatients());
+    dispatch(fetchPatients('default_clinic'));
     // dispatch(fetchUsers());
     loadSessions();
   }, [dispatch]);
+
+
 
   // Handle sessionId from URL parameters
   useEffect(() => {
@@ -67,31 +70,57 @@ const MedicalCoding = () => {
     }
   }, [searchParams, sessions]);
 
-  const loadSessions = async () => {
+  const loadSessions = async (isRefresh = false) => {
     try {
-      setLoading(true);
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
       setError(null);
       const response = await sessionApi.getSessions('default_clinic');
-      // The enhanced API returns data directly or with fallback
-      const sessionsData = response.data || [];
+      // The API returns data in response.data.data structure
+      const sessionsData = response.data?.data || response.data || [];
       setSessions(sessionsData);
     } catch (err) {
       console.error('Error loading sessions:', err);
       setError('Failed to load sessions. Please try again.');
       setSessions([]); // Fallback to empty array
     } finally {
-      setLoading(false);
+      if (isRefresh) {
+        setRefreshing(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
   // Add patient names to sessions
-  const sessionsWithPatientNames = sessions.map(session => {
-    const patient = patients.find(p => p.id === session.patient_id);
-    return {
-      ...session,
-      patient_name: patient ? `${patient.demographics.first_name} ${patient.demographics.last_name}` : 'Unknown Patient'
-    };
-  });
+  const sessionsWithPatientNames = useMemo(() => {
+    return sessions.map(session => {
+      const patient = patients.find(p => p.id === session.patient_id);
+
+      // Handle case where patient is not found or demographics is missing
+      if (!patient) {
+        return {
+          ...session,
+          patient_name: 'Unknown Patient'
+        };
+      }
+
+      if (!patient.demographics || !patient.demographics.first_name || !patient.demographics.last_name) {
+        return {
+          ...session,
+          patient_name: 'Incomplete Patient Data'
+        };
+      }
+
+      return {
+        ...session,
+        patient_name: `${patient.demographics.first_name} ${patient.demographics.last_name}`
+      };
+    });
+  }, [sessions, patients]);
 
   const handleSessionSelect = async (session) => {
     try {
@@ -188,15 +217,21 @@ const MedicalCoding = () => {
       if (selectedSession) {
         await clinicalDocumentationApi.updateDocumentation(selectedSession.id, formData);
         setSnackbar({ open: true, message: 'Clinical documentation updated successfully', severity: 'success' });
+
+        // Close dialog after successful save
+        setDocumentationDialog(false);
+
+        // Reload sessions after a short delay to allow dialog to close smoothly
+        setTimeout(() => {
+          loadSessions(true); // Use refresh mode to avoid full loading state
+        }, 300);
       } else {
         console.error('No session selected');
         return;
       }
-
-      setDocumentationDialog(false);
-      loadSessions(); // Reload sessions after update
     } catch (err) {
       console.error('Error saving documentation:', err);
+      setSnackbar({ open: true, message: 'Failed to save documentation', severity: 'error' });
     } finally {
       setLoadingDocumentation(false);
     }
@@ -230,6 +265,7 @@ const MedicalCoding = () => {
         <SessionsList
           sessions={sessionsWithPatientNames}
           loading={loading}
+          refreshing={refreshing}
           onSessionSelect={handleSessionSelect}
           searchParams={searchParams}
         />

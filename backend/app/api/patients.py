@@ -107,6 +107,34 @@ async def get_patient(
     if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
 
+    # Get pre-authorizations for this patient
+    pre_auths = patient_service.get_patient_pre_auths(
+        patient_id, clinic_id, active_only=False
+    )
+
+    print(f"DEBUG: Found {len(pre_auths)} pre-auths for patient {patient_id}")
+    for i, pa in enumerate(pre_auths):
+        print(f"DEBUG: Pre-auth {i}: {pa.auth_number} - {pa.service_type}")
+
+    # Convert pre-auths to the expected format
+    pre_auths_list = []
+    for pa in pre_auths:
+        pre_auths_list.append(
+            PreAuthorization(
+                id=pa.id,
+                auth_number=pa.auth_number,
+                service_type=pa.service_type.value if pa.service_type else None,
+                approved_sessions=pa.approved_sessions,
+                used_sessions=pa.used_sessions,
+                start_date=pa.start_date,
+                end_date=pa.end_date,
+                is_active=pa.is_active,
+                payer_name=pa.payer_name,
+                created_at=pa.created_at.isoformat() if pa.created_at else None,
+                updated_at=pa.updated_at.isoformat() if pa.updated_at else None,
+            )
+        )
+
     return PatientResponse(
         id=patient.id,
         demographics=Demographics(
@@ -132,7 +160,7 @@ async def get_patient(
                 patient.expiration_date if patient.expiration_date else None
             ),
         ),
-        pre_auths=[],  # Will be populated separately
+        pre_auths=pre_auths_list,
         notes=patient.notes,
         created_at=patient.created_at.isoformat(),
         updated_at=patient.updated_at.isoformat(),

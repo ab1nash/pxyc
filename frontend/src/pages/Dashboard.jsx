@@ -403,7 +403,7 @@ const Dashboard = () => {
             Patient Details
             <Box>
               <IconButton
-                onClick={() => navigate('/patients')}
+                onClick={() => navigate(`/patients/${patientDetails.id}/edit`)}
                 color="primary"
                 sx={{ mr: 1 }}
               >
@@ -656,7 +656,7 @@ const Dashboard = () => {
             Close
           </Button>
           <Button
-            onClick={() => navigate('/patients')}
+            onClick={() => navigate(`/patients/${patientDetails.id}/edit`)}
             variant="contained"
             startIcon={<EditIcon />}
           >

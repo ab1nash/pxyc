@@ -18,6 +18,14 @@ export const fetchPatients = createAsyncThunk(
   }
 );
 
+export const fetchPatient = createAsyncThunk(
+  'patients/fetchPatient',
+  async (patientId) => {
+    const response = await patientApi.getPatient(patientId);
+    return response.data;
+  }
+);
+
 export const createPatient = createAsyncThunk(
   'patients/createPatient',
   async (patientData) => {
@@ -57,6 +65,9 @@ const patientSlice = createSlice({
     setCurrentPatient: (state, action) => {
       state.currentPatient = action.payload;
     },
+    clearCurrentPatient: (state) => {
+      state.currentPatient = null;
+    },
     clearError: (state) => {
       state.error = null;
     },
@@ -75,6 +86,19 @@ const patientSlice = createSlice({
       .addCase(fetchPatients.rejected, (state, action) => {
         state.loading = false;
         state.error = action.error.message || 'Failed to fetch patients';
+      })
+      // Fetch single patient
+      .addCase(fetchPatient.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchPatient.fulfilled, (state, action) => {
+        state.loading = false;
+        state.currentPatient = action.payload;
+      })
+      .addCase(fetchPatient.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message || 'Failed to fetch patient';
       })
       // Create patient
       .addCase(createPatient.pending, (state) => {
@@ -146,5 +170,5 @@ const patientSlice = createSlice({
   },
 });
 
-export const { setCurrentPatient, clearError } = patientSlice.actions;
+export const { setCurrentPatient, clearCurrentPatient, clearError } = patientSlice.actions;
 export default patientSlice.reducer;

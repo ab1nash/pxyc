@@ -8,6 +8,7 @@ import { store } from './store/store';
 // Import pages
 import Dashboard from './pages/Dashboard';
 import PatientIntake from './pages/PatientIntake';
+import EditPatient from './pages/EditPatient';
 import Schedule from './pages/Schedule';
 import MedicalCoding from './pages/MedicalCoding';
 import Claims from './pages/Claims';
@@ -41,6 +42,7 @@ function App() {
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/patients" element={<PatientIntake />} />
+              <Route path="/patients/:patientId/edit" element={<EditPatient />} />
               <Route path="/schedule" element={<Schedule />} />
               <Route path="/medical-coding" element={<MedicalCoding />} />
               <Route path="/claims" element={<Claims />} />
