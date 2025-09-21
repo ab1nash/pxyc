@@ -38,11 +38,13 @@ import {
   ViewModule,
   ChevronLeft,
   ChevronRight,
+  Code,
 } from '@mui/icons-material';
 import { Calendar as BigCalendar, momentLocalizer } from 'react-big-calendar';
 import moment from 'moment';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { fetchPatients } from '../store/slices/patientSlice';
 import { fetchUsers } from '../store/slices/userSlice';
 import { schedulerApi, enumsApi } from '../services/api';
@@ -190,6 +192,7 @@ const AppointmentListView = ({ appointments, selectedDate, onDateChange, dateRan
 
 const Schedule = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { patients } = useSelector((state) => state.patients);
   const { users } = useSelector((state) => state.users);
 
@@ -366,6 +369,18 @@ const Schedule = () => {
         setError('Failed to delete appointment');
         console.error('Error deleting appointment:', err);
       }
+    }
+  };
+
+  const handleOpenMedicalCoding = (appointment, sameTab = false) => {
+    // Open Medical Coding page with the session ID
+    const medicalCodingUrl = `/medical-coding?sessionId=${appointment.id}`;
+    if (sameTab) {
+      // Navigate in the same tab
+      navigate(medicalCodingUrl);
+    } else {
+      // Open in a new tab
+      window.open(medicalCodingUrl, '_blank');
     }
   };
 
@@ -715,10 +730,29 @@ const Schedule = () => {
               </Grid>
             )}
           </DialogContent>
-          <DialogActions>
+          <DialogActions sx={{ justifyContent: 'space-between' }}>
             <Button onClick={() => setAppointmentDetails(null)}>
               Close
             </Button>
+            <Box>
+              <Button
+                onClick={() => handleOpenMedicalCoding(appointmentDetails, true)}
+                variant="text"
+                startIcon={<Code />}
+                data-testid="medical-coding-same-tab-btn"
+                sx={{ mr: 1 }}
+              >
+                Medical Coding (Same Tab)
+              </Button>
+              <Button
+                onClick={() => handleOpenMedicalCoding(appointmentDetails, false)}
+                variant="text"
+                startIcon={<Code />}
+                data-testid="medical-coding-new-tab-btn"
+              >
+                Medical Coding (New Tab)
+              </Button>
+            </Box>
           </DialogActions>
         </Dialog>
 

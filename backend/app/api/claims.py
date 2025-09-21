@@ -5,10 +5,15 @@ from fastapi import APIRouter, HTTPException, Depends
 from typing import List, Optional
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+import logging
 
 from app.database import get_db
 from app.services.claim_service import ClaimService
 from app.models.database_models import ClaimStatus
+from app.core.data_core.safe_data_service import SafeDataService
+from app.core.data_core.response_wrapper import APIResponse
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -142,10 +147,10 @@ async def get_claim(claim_id: str, clinic_id: str = "default_clinic", db: Sessio
     """Get claim by ID"""
     claim_service = ClaimService(db)
     claim = claim_service.get_claim(claim_id, clinic_id)
-    
+
     if not claim:
         raise HTTPException(status_code=404, detail="Claim not found")
-    
+
     return ClaimResponse(
         id=claim.id,
         session_id=claim.session_id,
@@ -173,7 +178,8 @@ async def get_claim(claim_id: str, clinic_id: str = "default_clinic", db: Sessio
         updated_at=claim.updated_at.isoformat()
     )
 
-@router.get("/", response_model=List[ClaimResponse])
+
+@router.get("/", response_model=APIResponse)
 async def list_claims(
     clinic_id: str = "default_clinic",
     skip: int = 0,
@@ -182,48 +188,130 @@ async def list_claims(
     patient_id: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    """List claims with optional filtering"""
-    claim_service = ClaimService(db)
-    
-    # Convert status string to enum if provided
-    status_enum = None
-    if status:
-        try:
-            status_enum = ClaimStatus(status)
-        except ValueError:
-            raise HTTPException(status_code=400, detail=f"Invalid status: {status}")
-    
-    claims = claim_service.get_claims(clinic_id, skip, limit, status_enum, patient_id)
-    
-    return [
-        ClaimResponse(
-            id=claim.id,
-            session_id=claim.session_id,
-            patient_id=claim.patient_id,
-            claim_number=claim.claim_number,
-            status=claim.status.value,
-            cpt_codes=claim.cpt_codes,
-            dsm_codes=claim.dsm_codes,
-            icd_codes=claim.icd_codes,
-            modifiers=claim.modifiers,
-            claim_amount=claim.claim_amount,
-            approved_amount=claim.approved_amount,
-            patient_responsibility=claim.patient_responsibility,
-            insurance_claim_id=claim.insurance_claim_id,
-            payer_name=claim.payer_name,
-            submitted_date=claim.submitted_date.isoformat() if claim.submitted_date else None,
-            approved_date=claim.approved_date.isoformat() if claim.approved_date else None,
-            denied_date=claim.denied_date.isoformat() if claim.denied_date else None,
-            denial_reason=claim.denial_reason,
-            appeal_submitted_date=claim.appeal_submitted_date.isoformat() if claim.appeal_submitted_date else None,
-            appeal_resolution_date=claim.appeal_resolution_date.isoformat() if claim.appeal_resolution_date else None,
-            appeal_outcome=claim.appeal_outcome,
-            notes=claim.notes,
-            created_at=claim.created_at.isoformat(),
-            updated_at=claim.updated_at.isoformat()
+    """List claims with optional filtering - with graceful error handling"""
+    try:
+        claim_service = ClaimService(db)
+
+        # Convert status string to enum if provided
+        status_enum = None
+        if status:
+            try:
+                status_enum = ClaimStatus(status)
+            except ValueError:
+                return APIResponse.error_response(
+                    errors=[],
+                    metadata={
+                        "error": f"Invalid status: {status}",
+                        "clinic_id": clinic_id,
+                    },
+                )
+
+        claims = claim_service.get_claims(
+            clinic_id, skip, limit, status_enum, patient_id
         )
-        for claim in claims
-    ]
+
+        if not claims:
+            return APIResponse.success_response(
+                data=[],
+                metadata={
+                    "total_count": 0,
+                    "clinic_id": clinic_id,
+                    "filters": {
+                        "status": status,
+                        "patient_id": patient_id,
+                        "skip": skip,
+                        "limit": limit,
+                    },
+                },
+            )
+
+        # Convert claims to dictionaries for safe processing
+        claim_dicts = []
+        for claim in claims:
+            claim_dict = {
+                "id": claim.id,
+                "session_id": claim.session_id,
+                "patient_id": claim.patient_id,
+                "claim_number": claim.claim_number,
+                "status": claim.status,
+                "cpt_codes": claim.cpt_codes,
+                "dsm_codes": claim.dsm_codes,
+                "icd_codes": claim.icd_codes,
+                "modifiers": claim.modifiers,
+                "claim_amount": claim.claim_amount,
+                "approved_amount": claim.approved_amount,
+                "patient_responsibility": claim.patient_responsibility,
+                "insurance_claim_id": claim.insurance_claim_id,
+                "payer_name": claim.payer_name,
+                "submitted_date": claim.submitted_date,
+                "approved_date": claim.approved_date,
+                "denied_date": claim.denied_date,
+                "denial_reason": claim.denial_reason,
+                "appeal_submitted_date": claim.appeal_submitted_date,
+                "appeal_resolution_date": claim.appeal_resolution_date,
+                "appeal_outcome": claim.appeal_outcome,
+                "notes": claim.notes,
+                "created_at": claim.created_at,
+                "updated_at": claim.updated_at,
+            }
+            claim_dicts.append(claim_dict)
+
+        # Use safe data service to handle potential data corruption
+        safe_data_service = SafeDataService(db)
+        successful_models, errors = safe_data_service.safe_create_response_models(
+            ClaimResponse, claim_dicts, "list_claims"
+        )
+
+        # Log data quality issues
+        safe_data_service.log_data_quality_issues(errors, "list_claims")
+
+        # Create response
+        if errors and not successful_models:
+            # Complete failure
+            return APIResponse.error_response(
+                errors=[],
+                metadata={
+                    "total_count": len(claims),
+                    "successful_count": 0,
+                    "failed_count": len(errors),
+                    "clinic_id": clinic_id,
+                    "filters": {
+                        "status": status,
+                        "patient_id": patient_id,
+                        "skip": skip,
+                        "limit": limit,
+                    },
+                },
+            )
+        elif errors:
+            # Partial success
+            return safe_data_service.create_partial_success_response(
+                successful_models, errors, "list_claims"
+            )
+        else:
+            # Complete success
+            return APIResponse.success_response(
+                data=successful_models,
+                metadata={
+                    "total_count": len(successful_models),
+                    "successful_count": len(successful_models),
+                    "failed_count": 0,
+                    "clinic_id": clinic_id,
+                    "filters": {
+                        "status": status,
+                        "patient_id": patient_id,
+                        "skip": skip,
+                        "limit": limit,
+                    },
+                },
+            )
+
+    except Exception as e:
+        logger.error(f"Unexpected error in list_claims: {e}")
+        return APIResponse.error_response(
+            errors=[],
+            metadata={"error": "Internal server error", "clinic_id": clinic_id},
+        )
 
 @router.put("/{claim_id}", response_model=ClaimResponse)
 async def update_claim(

@@ -7,7 +7,6 @@ import {
   Box,
   Card,
   CardContent,
-  CardActions,
   Button,
   TextField,
   InputAdornment,
@@ -29,11 +28,9 @@ import {
 import {
   People as PeopleIcon,
   Schedule as ScheduleIcon,
-  Receipt as ClaimsIcon,
   Warning as WarningIcon,
   Search as SearchIcon,
   Person as PersonIcon,
-  AccessTime as AccessTimeIcon,
   Block as BlockIcon,
   Edit as EditIcon,
   Close as CloseIcon,
@@ -124,15 +121,15 @@ const Dashboard = () => {
 
   const { expired: expiredPreAuths, expiring: expiringPreAuths, active: activePreAuths } = categorizePreAuths();
 
-  // Get unique patients with expiring pre-auths
-  const patientsWithExpiringPreAuths = [...new Set(expiringPreAuths.map(pa => pa.patient.id))].map(id =>
-    patients.find(p => p.id === id)
-  );
+  // Get unique patients with expiring pre-auths (currently unused but kept for future use)
+  // const patientsWithExpiringPreAuths = [...new Set(expiringPreAuths.map(pa => pa.patient.id))].map(id =>
+  //   patients.find(p => p.id === id)
+  // );
 
-  // Get unique patients with expired pre-auths
-  const patientsWithExpiredPreAuths = [...new Set(expiredPreAuths.map(pa => pa.patient.id))].map(id =>
-    patients.find(p => p.id === id)
-  );
+  // Get unique patients with expired pre-auths (currently unused but kept for future use)
+  // const patientsWithExpiredPreAuths = [...new Set(expiredPreAuths.map(pa => pa.patient.id))].map(id =>
+  //   patients.find(p => p.id === id)
+  // );
 
   // Get detailed pre-auth alerts
   const getPreAuthAlerts = () => {

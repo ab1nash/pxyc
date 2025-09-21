@@ -65,12 +65,12 @@ async def add_clinical_documentation(
     """Add clinical documentation to a session"""
     try:
         session_service = SessionService(db)
-        
+
         # Get the session
         session = session_service.get_session(session_id, clinic_id)
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
-        
+
         # Update session with clinical documentation
         update_data = {
             "assessment": documentation.assessment,
@@ -82,15 +82,15 @@ async def add_clinical_documentation(
             "modifiers": documentation.modifiers or [],
             "is_coded": True,
         }
-        
+
         # Add CPT codes if provided
         if documentation.cpt_codes:
             update_data["cpt_code"] = documentation.cpt_codes[0] if documentation.cpt_codes else None
             update_data["is_ready_for_claim"] = True
-        
+
         # Update the session
         updated_session = session_service.update_session(session_id, clinic_id, update_data)
-        
+
         # Get suggested CPT codes
         suggested_cpt_codes = session_service.suggest_cpt_codes(
             updated_session.duration,
@@ -99,18 +99,18 @@ async def add_clinical_documentation(
             documentation.assessment,
             documentation.diagnosis
         )
-        
+
         # Get patient and doctor info
         from app.services.patient_service import PatientService
         from app.models.database_models import User
-        
+
         patient_service = PatientService(db)
         patient = patient_service.get_patient(updated_session.patient_id, clinic_id)
         patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
-        
+
         doctor = db.query(User).filter(User.id == updated_session.doctor_id).first()
-        doctor_name = f"{doctor.first_name} {doctor.last_name}" if doctor else "Unknown Doctor"
-        
+        doctor_name = doctor.full_name if doctor else "Unknown Doctor"
+
         return ClinicalDocumentationResponse(
             id=updated_session.id,
             patient_id=updated_session.patient_id,
@@ -134,9 +134,9 @@ async def add_clinical_documentation(
             is_ready_for_claim=updated_session.is_ready_for_claim,
             suggested_cpt_codes=suggested_cpt_codes,
             created_at=updated_session.created_at.isoformat(),
-            updated_at=updated_session.updated_at.isoformat()
+            updated_at=updated_session.updated_at.isoformat(),
         )
-    
+
     except HTTPException:
         raise
     except Exception as e:
@@ -151,23 +151,23 @@ async def get_clinical_documentation(
     """Get clinical documentation for a session"""
     try:
         session_service = SessionService(db)
-        
+
         # Get the session
         session = session_service.get_session(session_id, clinic_id)
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
-        
+
         # Get patient and doctor info
         from app.services.patient_service import PatientService
         from app.models.database_models import User
-        
+
         patient_service = PatientService(db)
         patient = patient_service.get_patient(session.patient_id, clinic_id)
         patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
-        
+
         doctor = db.query(User).filter(User.id == session.doctor_id).first()
-        doctor_name = f"{doctor.first_name} {doctor.last_name}" if doctor else "Unknown Doctor"
-        
+        doctor_name = doctor.full_name if doctor else "Unknown Doctor"
+
         # Get suggested CPT codes
         suggested_cpt_codes = session_service.suggest_cpt_codes(
             session.duration,
@@ -176,7 +176,7 @@ async def get_clinical_documentation(
             session.assessment,
             session.diagnosis
         )
-        
+
         return ClinicalDocumentationResponse(
             id=session.id,
             patient_id=session.patient_id,
@@ -200,9 +200,9 @@ async def get_clinical_documentation(
             is_ready_for_claim=session.is_ready_for_claim,
             suggested_cpt_codes=suggested_cpt_codes,
             created_at=session.created_at.isoformat(),
-            updated_at=session.updated_at.isoformat()
+            updated_at=session.updated_at.isoformat(),
         )
-    
+
     except HTTPException:
         raise
     except Exception as e:
@@ -218,12 +218,12 @@ async def update_clinical_documentation(
     """Update clinical documentation for a session"""
     try:
         session_service = SessionService(db)
-        
+
         # Get the session
         session = session_service.get_session(session_id, clinic_id)
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
-        
+
         # Update session with clinical documentation
         update_data = {
             "assessment": documentation.assessment,
@@ -235,15 +235,15 @@ async def update_clinical_documentation(
             "modifiers": documentation.modifiers or [],
             "is_coded": True,
         }
-        
+
         # Add CPT codes if provided
         if documentation.cpt_codes:
             update_data["cpt_code"] = documentation.cpt_codes[0] if documentation.cpt_codes else None
             update_data["is_ready_for_claim"] = True
-        
+
         # Update the session
         updated_session = session_service.update_session(session_id, clinic_id, update_data)
-        
+
         # Get suggested CPT codes
         suggested_cpt_codes = session_service.suggest_cpt_codes(
             updated_session.duration,
@@ -252,18 +252,18 @@ async def update_clinical_documentation(
             documentation.assessment,
             documentation.diagnosis
         )
-        
+
         # Get patient and doctor info
         from app.services.patient_service import PatientService
         from app.models.database_models import User
-        
+
         patient_service = PatientService(db)
         patient = patient_service.get_patient(updated_session.patient_id, clinic_id)
         patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
-        
+
         doctor = db.query(User).filter(User.id == updated_session.doctor_id).first()
-        doctor_name = f"{doctor.first_name} {doctor.last_name}" if doctor else "Unknown Doctor"
-        
+        doctor_name = doctor.full_name if doctor else "Unknown Doctor"
+
         return ClinicalDocumentationResponse(
             id=updated_session.id,
             patient_id=updated_session.patient_id,
@@ -287,9 +287,9 @@ async def update_clinical_documentation(
             is_ready_for_claim=updated_session.is_ready_for_claim,
             suggested_cpt_codes=suggested_cpt_codes,
             created_at=updated_session.created_at.isoformat(),
-            updated_at=updated_session.updated_at.isoformat()
+            updated_at=updated_session.updated_at.isoformat(),
         )
-    
+
     except HTTPException:
         raise
     except Exception as e:
@@ -329,23 +329,23 @@ async def get_patient_documentation(
     """Get all clinical documentation for a patient"""
     try:
         session_service = SessionService(db)
-        
+
         # Get sessions for the patient
         sessions = session_service.get_sessions(clinic_id, skip, limit, patient_id)
-        
+
         # Get patient and doctor info
         from app.services.patient_service import PatientService
         from app.models.database_models import User
-        
+
         patient_service = PatientService(db)
         patient = patient_service.get_patient(patient_id, clinic_id)
         patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
-        
+
         documentation_list = []
         for session in sessions:
             doctor = db.query(User).filter(User.id == session.doctor_id).first()
-            doctor_name = f"{doctor.first_name} {doctor.last_name}" if doctor else "Unknown Doctor"
-            
+            doctor_name = doctor.full_name if doctor else "Unknown Doctor"
+
             # Get suggested CPT codes
             suggested_cpt_codes = session_service.suggest_cpt_codes(
                 session.duration,
@@ -354,7 +354,7 @@ async def get_patient_documentation(
                 session.assessment,
                 session.diagnosis
             )
-            
+
             documentation_list.append(ClinicalDocumentationResponse(
                 id=session.id,
                 patient_id=session.patient_id,
@@ -380,8 +380,8 @@ async def get_patient_documentation(
                 created_at=session.created_at.isoformat(),
                 updated_at=session.updated_at.isoformat()
             ))
-        
+
         return documentation_list
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error getting patient documentation: {str(e)}")

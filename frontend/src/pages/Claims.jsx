@@ -38,7 +38,7 @@ import {
   Cancel,
   Refresh,
 } from '@mui/icons-material';
-import { claimApi, enumsApi } from '../services/api';
+import { claimApi, enumsApi } from '../services/enhancedApi';
 
 const Claims = () => {
   const [claims, setClaims] = useState([]);
@@ -66,7 +66,7 @@ const Claims = () => {
   const loadClaimStatuses = async () => {
     try {
       const response = await enumsApi.getClaimStatuses();
-      setClaimStatuses(response.data.claim_statuses || []);
+      setClaimStatuses(response.data?.data?.claim_statuses || []);
     } catch (err) {
       console.error('Error loading claim statuses:', err);
     }
@@ -75,11 +75,13 @@ const Claims = () => {
   const loadClaims = async () => {
     try {
       setLoading(true);
-      const response = await claimApi.getClaims();
-      setClaims(response.data);
+      setError(null);
+      const response = await claimApi.getClaims('default_clinic');
+      setClaims(response.data || []);
     } catch (err) {
-      setError('Failed to load claims');
       console.error('Error loading claims:', err);
+      setError('Failed to load claims. Please try again.');
+      setClaims([]);
     } finally {
       setLoading(false);
     }
@@ -87,8 +89,8 @@ const Claims = () => {
 
   const loadAnalytics = async () => {
     try {
-      const response = await claimApi.getClaimsAnalytics();
-      setAnalytics(response.data);
+      const response = await claimApi.getClaimsAnalytics('default_clinic');
+      setAnalytics(response.data || null);
     } catch (err) {
       console.error('Error loading analytics:', err);
     }
@@ -111,42 +113,31 @@ const Claims = () => {
 
   const handleUpdateClaim = async () => {
     try {
-      setLoading(true);
       await claimApi.updateClaim(selectedClaim.id, claimForm);
       await loadClaims();
       setEditDialogOpen(false);
       setSelectedClaim(null);
     } catch (err) {
-      setError('Failed to update claim');
       console.error('Error updating claim:', err);
-    } finally {
-      setLoading(false);
     }
   };
 
-  const handleGenerateClaim = async (sessionId) => {
-    try {
-      setLoading(true);
-      await claimApi.generateClaim(sessionId);
-      await loadClaims();
-    } catch (err) {
-      setError('Failed to generate claim');
-      console.error('Error generating claim:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Function for generating claims (currently unused but kept for future use)
+  // const handleGenerateClaim = async (sessionId) => {
+  //   try {
+  //     await claimApi.generateClaim(sessionId);
+  //     await loadClaims();
+  //   } catch (err) {
+  //     console.error('Error generating claim:', err);
+  //   }
+  // };
 
   const handleSubmitClaim = async (claimId) => {
     try {
-      setLoading(true);
       await claimApi.submitClaim(claimId);
       await loadClaims();
     } catch (err) {
-      setError('Failed to submit claim');
       console.error('Error submitting claim:', err);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -211,7 +202,16 @@ const Claims = () => {
         </Box>
 
         {error && (
-          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            onClose={() => setError(null)}
+            action={
+              <Button color="inherit" size="small" onClick={loadClaims}>
+                Retry
+              </Button>
+            }
+          >
             {error}
           </Alert>
         )}
