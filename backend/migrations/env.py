@@ -20,7 +20,8 @@ config = context.config
 
 # Set the database URL from our application's config
 # This ensures migrations use the same database as the app
-config.set_main_option("sqlalchemy.url", DATABASE_URL)
+# We must escape the URL for configparser, which uses % for interpolation.
+config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
