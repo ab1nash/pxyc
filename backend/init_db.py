@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 # Add the app directory to the Python path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from app.database import SessionLocal
+from app.database import SessionLocal, Base, engine
 from app.services.user_service import UserService
 from app.services.patient_service import PatientService
 from app.services.session_service import SessionService
@@ -17,6 +17,17 @@ from app.core.data_core.data_schema import Demographics, InsuranceInfo
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def create_db_tables():
+    """Create all database tables."""
+    try:
+        logger.info("Creating database tables...")
+        Base.metadata.create_all(bind=engine)
+        logger.info("✅ Database tables created successfully.")
+    except Exception as e:
+        logger.error(f"❌ Error creating database tables: {e}")
+        raise
 
 
 def init_db():
@@ -74,8 +85,10 @@ def init_db():
                 first_name="John",
                 last_name="Doe",
                 date_of_birth="1985-05-20",
-                gender="Male",
-                address="123 Main St, Anytown, USA",
+                gender="M",
+                address="123 Main St, Anytown",
+                state="CA",
+                zip_code="90210",
                 phone="555-123-4567",
                 email="john.doe@email.com",
             ),
@@ -96,8 +109,10 @@ def init_db():
                 first_name="Jane",
                 last_name="Smith",
                 date_of_birth="1992-11-15",
-                gender="Female",
-                address="456 Oak Ave, Anytown, USA",
+                gender="F",
+                address="456 Oak Ave, Otherville",
+                state="NY",
+                zip_code="10001",
                 phone="555-765-4321",
                 email="jane.smith@email.com",
             ),
@@ -177,5 +192,6 @@ def init_db():
 
 if __name__ == "__main__":
     logger.info("🚀 Initializing Pxyc Database...")
+    create_db_tables()
     init_db()
     logger.info("✅ Database initialization check complete!")
