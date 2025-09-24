@@ -2,7 +2,8 @@
 Pxyc - Behavioral Health RCM Platform
 Main FastAPI application
 """
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer
 import uvicorn
@@ -12,6 +13,7 @@ import sys
 import asyncio
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
+import traceback
 
 # Load environment variables
 load_dotenv()
@@ -70,6 +72,32 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    """
+    Global exception handler to catch unhandled exceptions and return a
+    standardized JSON response.
+    """
+    # Get the last 10 lines of the traceback
+    traceback_lines = traceback.format_exception(type(exc), exc, exc.__traceback__)
+
+    # Get the last 10 lines for the response
+    traceback_snippet = "".join(traceback_lines[-5:])
+
+    # Log the full traceback
+    print("".join(traceback_lines))
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "Internal Server Error",
+            "message": str(exc),
+            "traceback": traceback_snippet,
+        },
+    )
+
 
 # Security
 security = HTTPBearer()

@@ -97,6 +97,10 @@ def init_db():
                 policy_number="X123456789",
                 group_number="G98765",
                 is_active=True,
+                insurance_name="Blue Cross Blue Shield",
+                subscriber_id="S123456789",
+                relationship_to_subscriber="Self",
+                effective_date="2023-01-01",
             ),
         }
         patient1 = patient_service.create_patient("default_clinic", patient1_data)
@@ -121,6 +125,10 @@ def init_db():
                 policy_number="A987654321",
                 group_number="G54321",
                 is_active=True,
+                insurance_name="Aetna",
+                subscriber_id="S987654321",
+                relationship_to_subscriber="Self",
+                effective_date="2022-01-01",
             ),
         }
         patient2 = patient_service.create_patient("default_clinic", patient2_data)
