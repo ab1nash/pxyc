@@ -49,7 +49,7 @@ jobs:
           --allow-unauthenticated \
           --add-cloudsql-instances "${{ env.INSTANCE_CONNECTION_NAME }}" \
           --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=postgres,DB_NAME=pxyc_db" \
-          --set-secrets="DB_PASSWORD=pxyc-db-password:latest,SECRET_KEY=app-secret-key:latest"
+          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest, SECRET_KEY=moths-in-the-darkness:latest"
 
     # --- Frontend Deployment ---
     - name: Setup Node.js
