@@ -80,13 +80,18 @@ We use a two-account model for security: one for the running application (Runtim
 2.  **Create Deployer Service Account (`pxyc-deploy-sa`):**
     *   This account is used by the GitHub Actions workflow.
     *   Create `pxyc-deploy-sa`.
-    *   Grant it the roles: `Cloud Run Admin`, `Storage Object Admin`, and `Cloud Build Editor`.
+    *   Grant it the roles: `Cloud Run Admin`, `Cloud Build Editor`, `Service Usage Consumer`, `Storage Admin`, `Cloud Build Viewer`, and `Compute Network Admin`. The `Compute Network Admin` role is for the final cache invalidation step.
 
 3.  **Grant "Act As" Permission:**
     *   Find the **Runtime** account (`pxyc-backend-sa`) in the Service Accounts list.
     *   Go to its **Permissions** tab and click **Grant Access**.
     *   **New principal:** Add the **Deployer** account (`pxyc-deploy-sa@...`).
     *   **Role:** Assign the `Service Account User` role. This allows the deployer to launch new Cloud Run versions *as* the runtime account.
+
+4.  **Grant Build Trigger Permission:**
+    *   The **Deployer** (`pxyc-deploy-sa`) also needs permission to trigger builds *as* the default Cloud Build service account.
+    *   In the main **IAM** page, find the principal with the email `[PROJECT_NUMBER]@cloudbuild.gserviceaccount.com` (you may need to check "Include Google-provided role grants").
+    *   Edit this principal, and add the **Deployer** account (`pxyc-deploy-sa@...`) to the **`Service Account User`** role.
 
 ### 2.3. Workload Identity Federation (Keyless Authentication)
 This securely connects GitHub Actions to GCP.
