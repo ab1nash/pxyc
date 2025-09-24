@@ -10,8 +10,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Check if running in Google Cloud Run environment
-if os.getenv("K_SERVICE"):
+# Check if an instance connection name is set, indicating a GCP environment
+if os.getenv("INSTANCE_CONNECTION_NAME"):
     # Connect to Cloud SQL using Unix socket
     db_user = os.getenv(
         "DB_USER", "postgres"
