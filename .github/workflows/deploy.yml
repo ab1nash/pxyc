@@ -144,9 +144,6 @@ jobs:
         # Fetch the password from Google Secret Manager and export it as an environment variable
         export DB_PASSWORD=$(gcloud secrets versions access latest --secret="another-quiet-sunday")
         
-        # Print all environment variables for debugging
-        printenv
-        
         # Run migrations
         cd backend
         alembic upgrade head

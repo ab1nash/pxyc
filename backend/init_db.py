@@ -1,69 +1,22 @@
 import logging
 import os
 import sys
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.exc import OperationalError
-from urllib.parse import quote_plus
+from datetime import datetime, timedelta
 
 # Add the app directory to the Python path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from app.database import SessionLocal
 from app.services.user_service import UserService
+from app.services.patient_service import PatientService
+from app.services.session_service import SessionService
 from app.repositories.user_repository import UserRepository
 from app.repositories.medical_code_repository import MedicalCodeRepository
+from app.models.database_models import UserRole
+from app.core.data_core.data_schema import Demographics, InsuranceInfo
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-
-
-def test_db_connection():
-    """Tries to connect to the database to verify credentials."""
-    logger.info("--- Running Database Connection Test ---")
-
-    # Reconstruct the DATABASE_URL as it would be in the app
-    # This logic must match app/database.py
-    instance_connection_name = os.getenv("INSTANCE_CONNECTION_NAME")
-    if not instance_connection_name:
-        logger.info(
-            "INSTANCE_CONNECTION_NAME not set. Skipping connection test (assuming local/test environment)."
-        )
-        return
-
-    db_user = os.getenv("DB_USER", "postgres")
-    db_pass = os.getenv("DB_PASSWORD")
-    db_name = os.getenv("DB_NAME", "pxyc_db")
-    db_socket_dir = os.getenv("DB_SOCKET_DIR", "/cloudsql")
-
-    if not db_pass:
-        logger.error(
-            "DB_PASSWORD environment variable is not set inside the container. Connection test failed."
-        )
-        return
-
-    db_pass_encoded = quote_plus(db_pass)
-    database_url = (
-        f"postgresql+psycopg2://{db_user}:{db_pass_encoded}@/{db_name}"
-        f"?host={db_socket_dir}/{instance_connection_name}/.s.PGSQL.5432"
-    )
-
-    try:
-        engine = create_engine(database_url)
-        connection = engine.connect()
-        connection.close()
-        logger.info(
-            "✅✅✅ Database connection test SUCCEEDED. The password in the container is correct. ✅✅✅"
-        )
-    except OperationalError:
-        logger.error(
-            "❌❌❌ Database connection test FAILED. The password in the container is NOT correct. ❌❌❌"
-        )
-        logger.error(
-            "ACTION: Please re-verify the 'another-quiet-sunday' secret in Secret Manager and redeploy."
-        )
-    except Exception as e:
-        logger.error(f"An unexpected error occurred during the connection test: {e}")
 
 
 def init_db():
@@ -71,7 +24,7 @@ def init_db():
     try:
         user_repo = UserRepository(db)
         # Check if there are any users in the database
-        if user_repo.get_user_count() > 0:
+        if user_repo.count(clinic_id="default_clinic") > 0:
             logger.info("Database already seeded. Skipping initialization.")
             return
 
@@ -101,7 +54,114 @@ def init_db():
         )
         logger.info(f"Created admin user: {admin_user.username}")
 
-        # 2. Populate medical codes
+        doctor_user = user_service.create_user(
+            "default_clinic",
+            {
+                "username": "drtaylor",
+                "email": "drtaylor@pxyc.com",
+                "full_name": "Dr. Evelyn Taylor",
+                "role": "doctor",
+                "hashed_password": admin_password,  # Using same password for simplicity
+                "phone": "111-222-3333",
+            },
+        )
+        logger.info(f"Created doctor user: {doctor_user.username}")
+
+        # 2. Create some patients
+        patient_service = PatientService(db)
+        patient1_data = {
+            "demographics": Demographics(
+                first_name="John",
+                last_name="Doe",
+                date_of_birth="1985-05-20",
+                gender="Male",
+                address="123 Main St, Anytown, USA",
+                phone="555-123-4567",
+                email="john.doe@email.com",
+            ),
+            "insurance": InsuranceInfo(
+                provider="Blue Cross Blue Shield",
+                policy_number="X123456789",
+                group_number="G98765",
+                is_active=True,
+            ),
+        }
+        patient1 = patient_service.create_patient("default_clinic", patient1_data)
+        logger.info(
+            f"Created patient: {patient1.demographics.first_name} {patient1.demographics.last_name}"
+        )
+
+        patient2_data = {
+            "demographics": Demographics(
+                first_name="Jane",
+                last_name="Smith",
+                date_of_birth="1992-11-15",
+                gender="Female",
+                address="456 Oak Ave, Anytown, USA",
+                phone="555-765-4321",
+                email="jane.smith@email.com",
+            ),
+            "insurance": InsuranceInfo(
+                provider="Aetna",
+                policy_number="A987654321",
+                group_number="G54321",
+                is_active=True,
+            ),
+        }
+        patient2 = patient_service.create_patient("default_clinic", patient2_data)
+        logger.info(
+            f"Created patient: {patient2.demographics.first_name} {patient2.demographics.last_name}"
+        )
+
+        # 3. Create some sessions (appointments)
+        session_service = SessionService(db)
+
+        session1_data = {
+            "patient_id": patient1.id,
+            "doctor_id": doctor_user.id,
+            "duration": 45,
+            "assessment": "Patient reports feelings of anxiety and stress related to work.",
+            "diagnosis": "Generalized Anxiety Disorder (F41.1)",
+            "treatment_plan": "Continue weekly cognitive behavioral therapy sessions. Patient to practice mindfulness exercises.",
+            "session_date": datetime.utcnow() - timedelta(days=7),
+            "cpt_code": "90834",
+        }
+        session1 = session_service.create_session("default_clinic", session1_data)
+        logger.info(
+            f"Created session for patient {patient1.id} on {session1.session_date}"
+        )
+
+        session2_data = {
+            "patient_id": patient2.id,
+            "doctor_id": doctor_user.id,
+            "duration": 60,
+            "assessment": "Patient is making progress with coping mechanisms for depression.",
+            "diagnosis": "Major Depressive Disorder, recurrent, moderate (F33.1)",
+            "treatment_plan": "Explore underlying causes of recent depressive episode. Adjust medication if necessary.",
+            "session_date": datetime.utcnow() - timedelta(days=5),
+            "cpt_code": "90837",
+        }
+        session2 = session_service.create_session("default_clinic", session2_data)
+        logger.info(
+            f"Created session for patient {patient2.id} on {session2.session_date}"
+        )
+
+        session3_data = {
+            "patient_id": patient1.id,
+            "doctor_id": doctor_user.id,
+            "duration": 45,
+            "assessment": "Follow-up session. Patient reports improvement in managing anxiety.",
+            "diagnosis": "Generalized Anxiety Disorder (F41.1)",
+            "treatment_plan": "Reinforce CBT techniques. Discussed strategies for handling workplace stressors.",
+            "session_date": datetime.utcnow(),
+            "cpt_code": "90834",
+        }
+        session3 = session_service.create_session("default_clinic", session3_data)
+        logger.info(
+            f"Created session for patient {patient1.id} on {session3.session_date}"
+        )
+
+        # 4. Populate medical codes
         medical_code_repo = MedicalCodeRepository(db)
         medical_code_repo.populate_initial_codes("default_clinic")
         logger.info("Populated initial medical codes.")
@@ -116,7 +176,6 @@ def init_db():
 
 
 if __name__ == "__main__":
-    test_db_connection()
     logger.info("🚀 Initializing Pxyc Database...")
     init_db()
     logger.info("✅ Database initialization check complete!")
