@@ -119,6 +119,7 @@ jobs:
       run: |
         wget https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.8.2/cloud-sql-proxy.linux.amd64 -O cloud-sql-proxy
         chmod +x cloud-sql-proxy
+        mkdir -p /tmp/cloudsql
         ./cloud-sql-proxy --unix-socket=/tmp/cloudsql ${{ env.INSTANCE_CONNECTION_NAME }} &
 
         # Wait for the proxy to be ready before continuing.
