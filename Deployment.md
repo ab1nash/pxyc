@@ -174,18 +174,51 @@ The architecture is designed to operate under a target budget of **$100 / month*
 
 ## 5. Immediate Next Steps & Future Scaling
 
-### 5.1. TODO: Configure the Load Balancer
-The final piece of the initial setup is to configure the **Global HTTPS Load Balancer**.
-1.  Create a new Load Balancer.
-2.  **Backend Configuration:**
-    *   Create a backend service pointing to the **Cloud Run** service for the path `https://your-domain.com/api/*`.
-    *   Create a backend bucket pointing to the **Cloud Storage** bucket for all other paths (`/*`). Enable **Cloud CDN** on this backend.
-3.  **Frontend Configuration:**
-    *   Set up an IP address and a Google-managed SSL certificate for your custom domain.
-4.  **Finalize CI/CD:**
-    *   After the load balancer is created, get the **URL map name** and uncomment the final "Invalidate CDN Cache" step in `deploy.yml`.
+### 5.1. Configure the Global Load Balancer
+The final piece of the infrastructure is a Global External HTTPS Load Balancer. This provides a single, static IP for the application, handles routing for the frontend and backend, and enables the use of a CDN.
 
-### 5.2. Future Scaling Recommendations
+This can be done in two ways:
+
+#### A) Automated Setup (Recommended)
+A script has been created to automate the entire process.
+
+1.  **Prerequisites:** Ensure you have `gcloud` installed and authenticated (`gcloud auth login`) and have set the correct project (`gcloud config set project pxyc-prod`).
+2.  **Run the script:**
+    ```bash
+    ./setup_load_balancer.sh
+    ```
+3.  The script will provision all the necessary components. It may take 5-10 minutes for the new IP address to become fully active.
+
+#### B) Manual Setup in GCP Console
+1.  **Create Backend Bucket (Frontend):**
+    *   Go to **Network Services > Load Balancing > Backends**.
+    *   Create a **Backend Bucket** named `pxyc-frontend-backend-bucket`.
+    *   Select the Cloud Storage bucket `pxyc-bucket-1`.
+    *   Enable **Cloud CDN**.
+2.  **Create Backend Service (API):**
+    *   Create a **Backend Service** named `pxyc-api-backend-service`.
+    *   Backend type: `Serverless network endpoint group`.
+    *   Protocol: `HTTP`.
+    *   In the "Backends" section, create a new **Serverless NEG**. Select your `pxyc-backend-prod` Cloud Run service.
+3.  **Configure Routing (URL Map):**
+    *   Go to the **Routing** tab in the Load Balancing section.
+    *   Create a **URL map** named `pxyc-frontend-url-map`.
+    *   Set the **Default backend** to be the `pxyc-frontend-backend-bucket`.
+    *   Add a **Path rule**: For the path `/api/*`, route traffic to the `pxyc-api-backend-service`.
+4.  **Create Frontend (HTTP Proxy & IP):**
+    *   Go to the **Frontend** tab.
+    *   Create a new frontend configuration.
+    *   Protocol: `HTTP` (you can configure HTTPS later by adding a certificate).
+    *   Create a new **global static IP address** (e.g., `pxyc-frontend-static-ip`).
+    *   Ensure this frontend configuration uses the URL map created in the previous step.
+5.  **Review and Create:** Finalize the creation of the load balancer.
+
+### 5.2. Finalize CI/CD
+After the load balancer is created and you have a static IP, you can optionally enable CDN cache invalidation for faster frontend updates.
+1.  Get the **URL map name** (`pxyc-frontend-url-map`).
+2.  Uncomment the final "Invalidate CDN Cache" step in `.github/workflows/deploy.yml` and add the URL map name.
+
+### 5.3. Future Scaling Recommendations
 This architecture is designed to scale from 10 to 1000+ users with minimal changes.
 
 - **Database Scaling:**
