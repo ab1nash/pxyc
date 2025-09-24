@@ -125,7 +125,7 @@ jobs:
         # Wait for the proxy to be ready before continuing.
         echo "Waiting for Cloud SQL Auth Proxy to start..."
         for i in {1..10}; do
-          if [ -S /tmp/cloudsql/${{ env.INSTANCE_CONNECTION_NAME }} ]; then
+          if [ -S /tmp/cloudsql/${{ env.INSTANCE_CONNECTION_NAME }}/.s.PGSQL.5432 ]; then
             echo "Cloud SQL Auth Proxy is ready."
             break
           fi
