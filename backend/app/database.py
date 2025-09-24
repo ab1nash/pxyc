@@ -27,7 +27,7 @@ if os.getenv("INSTANCE_CONNECTION_NAME"):
 
     DATABASE_URL = (
         f"postgresql+pg8000://{db_user}:{db_pass}@/{db_name}"
-        f"?unix_sock={db_socket_dir}/{instance_connection_name}/.s.PGSQL.5432"
+        f"?unix_sock={db_socket_dir}/{instance_connection_name}"
     )
 else:
     # Use local database URL for development

@@ -59,9 +59,19 @@ jobs:
       with:
         node-version: '18'
         cache: 'npm'
-        cache-dependency-path: frontend/package-lock.json
+        cache-dependency-path: 'frontend/package-lock.json'
 
-    - name: Build Frontend
+    - name: Cache frontend build directory
+      id: cache-frontend-build
+      uses: actions/cache@v3
+      with:
+        path: frontend/build
+        key: ${{ runner.os }}-frontend-build-${{ hashFiles('frontend/src/**', 'frontend/public/**', 'frontend/package.json', 'frontend/package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-frontend-build-
+
+    - name: Build Frontend if cache miss
+      if: steps.cache-frontend-build.outputs.cache-hit != 'true'
       run: |
         cd frontend
         npm ci
@@ -110,7 +120,21 @@ jobs:
         wget https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.8.2/cloud-sql-proxy.linux.amd64 -O cloud-sql-proxy
         chmod +x cloud-sql-proxy
         ./cloud-sql-proxy --unix-socket=/tmp/cloudsql ${{ env.INSTANCE_CONNECTION_NAME }} &
-        sleep 5 # Give the proxy time to start
+
+        # Wait for the proxy to be ready before continuing.
+        echo "Waiting for Cloud SQL Auth Proxy to start..."
+        for i in {1..10}; do
+          if [ -S /tmp/cloudsql/${{ env.INSTANCE_CONNECTION_NAME }} ]; then
+            echo "Cloud SQL Auth Proxy is ready."
+            break
+          fi
+          if [ $i -eq 10 ]; then
+            echo "Cloud SQL Auth Proxy did not start in time."
+            exit 1
+          fi
+          echo "Waiting... ($i/10)"
+          sleep 1
+        done
 
     - name: Run Alembic Migrations
       env:
