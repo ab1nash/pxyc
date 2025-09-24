@@ -11,7 +11,7 @@ env:
   GCP_REGION: 'us-central1'
   BACKEND_SERVICE_NAME: 'pxyc-backend-prod'
   FRONTEND_BUCKET: 'gs://pxyc-bucket-1'
-  INSTANCE_CONNECTION_NAME: 'pxyc-prod:us-central1:pxyc-prod-1'
+  INSTANCE_CONNECTION_NAME: 'pxyc-prod:us-central1:pxyc-prod-2'
   DB_NAME: 'pxyc_db'
   DB_USER: 'pxyc_app_user' # Use the new database user
 
