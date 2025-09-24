@@ -10,7 +10,7 @@ sqlalchemy==2.0.23
 alembic==1.13.1
 psycopg2-binary==2.9.9
 # Add pg8000 for Google Cloud SQL connection
-pg8000==1.31.2
+# pg8000==1.31.2
 
 # Authentication & Security
 python-jose[cryptography]==3.3.0
