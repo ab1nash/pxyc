@@ -27,4 +27,4 @@ ENV PORT 8080
 # Run database migrations and start the application using gunicorn
 # Gunicorn is a production-grade WSGI server. Uvicorn is used for ASGI apps like FastAPI.
 # The command assumes your FastAPI app instance is named `app` in the `main.py` file.
-CMD ["sh", "-c", "alembic upgrade head && python init_db.py && gunicorn -w 4 -k uvicorn.workers.UvicornWorker main:app --bind 0.0.0.0:$PORT"]
+CMD ["sh", "-c", "gunicorn -w 4 -k uvicorn.workers.UvicornWorker main:app --bind 0.0.0.0:$PORT"]
