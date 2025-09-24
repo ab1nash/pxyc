@@ -62,8 +62,6 @@ jobs:
         cache-dependency-path: frontend/package-lock.json
 
     - name: Build Frontend
-      env:
-        REACT_APP_API_URL: https://pxyc-backend-prod-97078491729.us-central1.run.app
       run: |
         cd frontend
         npm ci

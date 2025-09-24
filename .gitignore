@@ -115,3 +115,6 @@ npm-debug.log*
 
 # Ignore static assets build output
 frontend/static/
+
+google-cloud-sdk*
+google-cloud-sdk/*
