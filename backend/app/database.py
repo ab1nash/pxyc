@@ -10,8 +10,29 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Database URL
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./pxyc.db")
+# Check if running in Google Cloud Run environment
+if os.getenv("K_SERVICE"):
+    # Connect to Cloud SQL using Unix socket
+    db_user = os.getenv(
+        "DB_USER", "postgres"
+    )  # Assumes a default, or you can set in Cloud Run
+    db_pass = os.getenv("DB_PASSWORD")  # Injected from Secret Manager
+    db_name = os.getenv(
+        "DB_NAME", "pxyc_db"
+    )  # Assumes a default, or you can set in Cloud Run
+    db_socket_dir = os.getenv("DB_SOCKET_DIR", "/cloudsql")
+    instance_connection_name = os.getenv(
+        "INSTANCE_CONNECTION_NAME"
+    )  # You MUST set this in Cloud Run
+
+    DATABASE_URL = (
+        f"postgresql+pg8000://{db_user}:{db_pass}@/{db_name}"
+        f"?unix_sock={db_socket_dir}/{instance_connection_name}/.s.PGSQL.5432"
+    )
+else:
+    # Use local database URL for development
+    DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./pxyc.db")
+
 
 # Create engine
 if DATABASE_URL.startswith("sqlite"):
