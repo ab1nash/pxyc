@@ -4,6 +4,7 @@ import sys
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import OperationalError
+from urllib.parse import quote_plus
 
 # Add the app directory to the Python path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
@@ -41,9 +42,10 @@ def test_db_connection():
         )
         return
 
+    db_pass_encoded = quote_plus(db_pass)
     database_url = (
-        f"postgresql+pg8000://{db_user}:{db_pass}@/{db_name}"
-        f"?unix_sock={db_socket_dir}/{instance_connection_name}/.s.PGSQL.5432"
+        f"postgresql+psycopg2://{db_user}:{db_pass_encoded}@/{db_name}"
+        f"?host={db_socket_dir}/{instance_connection_name}/.s.PGSQL.5432"
     )
 
     try:

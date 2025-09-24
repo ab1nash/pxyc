@@ -7,6 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 import os
 from dotenv import load_dotenv
+from urllib.parse import quote_plus
 
 load_dotenv()
 
@@ -16,7 +17,7 @@ if os.getenv("INSTANCE_CONNECTION_NAME"):
     db_user = os.getenv(
         "DB_USER", "postgres"
     )  # Assumes a default, or you can set in Cloud Run
-    db_pass = os.getenv("DB_PASSWORD")  # Injected from Secret Manager
+    db_pass = quote_plus(os.getenv("DB_PASSWORD"))  # Injected from Secret Manager
     db_name = os.getenv(
         "DB_NAME", "pxyc_db"
     )  # Assumes a default, or you can set in Cloud Run
