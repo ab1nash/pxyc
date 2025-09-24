@@ -2,6 +2,7 @@ import logging
 import os
 import sys
 from datetime import datetime, timedelta
+import argparse
 
 # Add the app directory to the Python path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
@@ -27,6 +28,17 @@ def create_db_tables():
         logger.info("✅ Database tables created successfully.")
     except Exception as e:
         logger.error(f"❌ Error creating database tables: {e}")
+        raise
+
+
+def drop_db_tables():
+    """Drop all database tables."""
+    try:
+        logger.info("Dropping all database tables...")
+        Base.metadata.drop_all(bind=engine)
+        logger.info("✅ Database tables dropped successfully.")
+    except Exception as e:
+        logger.error(f"❌ Error dropping database tables: {e}")
         raise
 
 
@@ -102,6 +114,7 @@ def init_db():
                 relationship_to_subscriber="Self",
                 effective_date="2023-01-01",
             ),
+            "clinic_id": "default_clinic",
         }
         patient1 = patient_service.create_patient("default_clinic", patient1_data)
         logger.info(
@@ -130,6 +143,7 @@ def init_db():
                 relationship_to_subscriber="Self",
                 effective_date="2022-01-01",
             ),
+            "clinic_id": "default_clinic",
         }
         patient2 = patient_service.create_patient("default_clinic", patient2_data)
         logger.info(
@@ -148,6 +162,7 @@ def init_db():
             "treatment_plan": "Continue weekly cognitive behavioral therapy sessions. Patient to practice mindfulness exercises.",
             "session_date": datetime.utcnow() - timedelta(days=7),
             "cpt_code": "90834",
+            "clinic_id": "default_clinic",
         }
         session1 = session_service.create_session("default_clinic", session1_data)
         logger.info(
@@ -163,6 +178,7 @@ def init_db():
             "treatment_plan": "Explore underlying causes of recent depressive episode. Adjust medication if necessary.",
             "session_date": datetime.utcnow() - timedelta(days=5),
             "cpt_code": "90837",
+            "clinic_id": "default_clinic",
         }
         session2 = session_service.create_session("default_clinic", session2_data)
         logger.info(
@@ -178,6 +194,7 @@ def init_db():
             "treatment_plan": "Reinforce CBT techniques. Discussed strategies for handling workplace stressors.",
             "session_date": datetime.utcnow(),
             "cpt_code": "90834",
+            "clinic_id": "default_clinic",
         }
         session3 = session_service.create_session("default_clinic", session3_data)
         logger.info(
@@ -199,7 +216,19 @@ def init_db():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Initialize the Pxyc Database.")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Drop all tables and re-initialize the database.",
+    )
+    args = parser.parse_args()
+
     logger.info("🚀 Initializing Pxyc Database...")
+    if args.force:
+        logger.warning("🚨 --force flag detected. Dropping all tables.")
+        drop_db_tables()
+
     create_db_tables()
     init_db()
     logger.info("✅ Database initialization check complete!")

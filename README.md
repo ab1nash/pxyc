@@ -1,5 +1,6 @@
 # Pxyc - Behavioral Health RCM Platform
 
+[![Deploy Pxyc to GCP](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml/badge.svg?branch=prod)](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml)
 [![CI Pipeline](https://github.com/ab1nash/pxyc/workflows/CI%20Pipeline/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/ci.yml)
 [![E2E Tests](https://github.com/ab1nash/pxyc/workflows/E2E%20Tests/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/e2e-tests.yml)
 [![Security Scan](https://github.com/ab1nash/pxyc/workflows/Security%20Scan/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/security.yml)

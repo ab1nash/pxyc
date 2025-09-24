@@ -147,4 +147,5 @@ jobs:
         # Run migrations
         cd backend
         alembic upgrade head
-        python init_db.py
+        # use --force to drop all tables and re-initialize the database
+        python init_db.py --force
