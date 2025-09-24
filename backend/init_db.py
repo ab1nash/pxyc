@@ -13,7 +13,7 @@ from app.services.patient_service import PatientService
 from app.services.session_service import SessionService
 from app.repositories.user_repository import UserRepository
 from app.repositories.medical_code_repository import MedicalCodeRepository
-from app.models.database_models import UserRole
+from app.models.database_models import UserRole, ServiceType
 from app.core.data_core.data_schema import Demographics, InsuranceInfo
 
 logging.basicConfig(level=logging.INFO)
@@ -92,63 +92,64 @@ def init_db():
 
         # 2. Create some patients
         patient_service = PatientService(db)
+
+        demographics1 = Demographics(
+            first_name="John",
+            last_name="Doe",
+            date_of_birth="1985-05-20",
+            gender="M",
+            address="123 Main St",
+            city="Anytown",
+            state="CA",
+            zip_code="90210",
+            phone="555-123-4567",
+            email="john.doe@email.com",
+        )
+        insurance1 = InsuranceInfo(
+            policy_number="X123456789",
+            group_number="G98765",
+            insurance_name="Blue Cross Blue Shield",
+            subscriber_id="S123456789",
+            relationship_to_subscriber="self",
+            effective_date="2023-01-01",
+        )
         patient1_data = {
-            "demographics": Demographics(
-                first_name="John",
-                last_name="Doe",
-                date_of_birth="1985-05-20",
-                gender="M",
-                address="123 Main St, Anytown",
-                state="CA",
-                zip_code="90210",
-                phone="555-123-4567",
-                email="john.doe@email.com",
-            ),
-            "insurance": InsuranceInfo(
-                provider="Blue Cross Blue Shield",
-                policy_number="X123456789",
-                group_number="G98765",
-                is_active=True,
-                insurance_name="Blue Cross Blue Shield",
-                subscriber_id="S123456789",
-                relationship_to_subscriber="Self",
-                effective_date="2023-01-01",
-            ),
-            "clinic_id": "default_clinic",
+            **demographics1.dict(),
+            **insurance1.dict(),
+            "created_by": admin_user.id,
         }
         patient1 = patient_service.create_patient("default_clinic", patient1_data)
-        logger.info(
-            f"Created patient: {patient1.demographics.first_name} {patient1.demographics.last_name}"
-        )
 
+        logger.info(f"Created patient: {patient1.first_name} {patient1.last_name}")
+
+        demographics2 = Demographics(
+            first_name="Jane",
+            last_name="Smith",
+            date_of_birth="1992-11-15",
+            gender="F",
+            address="456 Oak Ave",
+            city="Otherville",
+            state="NY",
+            zip_code="10001",
+            phone="555-765-4321",
+            email="jane.smith@email.com",
+        )
+        insurance2 = InsuranceInfo(
+            policy_number="A987654321",
+            group_number="G54321",
+            insurance_name="Aetna",
+            subscriber_id="S987654321",
+            relationship_to_subscriber="self",
+            effective_date="2022-01-01",
+        )
         patient2_data = {
-            "demographics": Demographics(
-                first_name="Jane",
-                last_name="Smith",
-                date_of_birth="1992-11-15",
-                gender="F",
-                address="456 Oak Ave, Otherville",
-                state="NY",
-                zip_code="10001",
-                phone="555-765-4321",
-                email="jane.smith@email.com",
-            ),
-            "insurance": InsuranceInfo(
-                provider="Aetna",
-                policy_number="A987654321",
-                group_number="G54321",
-                is_active=True,
-                insurance_name="Aetna",
-                subscriber_id="S987654321",
-                relationship_to_subscriber="Self",
-                effective_date="2022-01-01",
-            ),
-            "clinic_id": "default_clinic",
+            **demographics2.dict(),
+            **insurance2.dict(),
+            "created_by": admin_user.id,
         }
         patient2 = patient_service.create_patient("default_clinic", patient2_data)
-        logger.info(
-            f"Created patient: {patient2.demographics.first_name} {patient2.demographics.last_name}"
-        )
+
+        logger.info(f"Created patient: {patient2.first_name} {patient2.last_name}")
 
         # 3. Create some sessions (appointments)
         session_service = SessionService(db)
@@ -157,12 +158,12 @@ def init_db():
             "patient_id": patient1.id,
             "doctor_id": doctor_user.id,
             "duration": 45,
+            "service_type": ServiceType.INDIVIDUAL_THERAPY,
             "assessment": "Patient reports feelings of anxiety and stress related to work.",
             "diagnosis": "Generalized Anxiety Disorder (F41.1)",
             "treatment_plan": "Continue weekly cognitive behavioral therapy sessions. Patient to practice mindfulness exercises.",
             "session_date": datetime.utcnow() - timedelta(days=7),
             "cpt_code": "90834",
-            "clinic_id": "default_clinic",
         }
         session1 = session_service.create_session("default_clinic", session1_data)
         logger.info(
@@ -173,12 +174,12 @@ def init_db():
             "patient_id": patient2.id,
             "doctor_id": doctor_user.id,
             "duration": 60,
+            "service_type": ServiceType.INDIVIDUAL_THERAPY,
             "assessment": "Patient is making progress with coping mechanisms for depression.",
             "diagnosis": "Major Depressive Disorder, recurrent, moderate (F33.1)",
             "treatment_plan": "Explore underlying causes of recent depressive episode. Adjust medication if necessary.",
             "session_date": datetime.utcnow() - timedelta(days=5),
             "cpt_code": "90837",
-            "clinic_id": "default_clinic",
         }
         session2 = session_service.create_session("default_clinic", session2_data)
         logger.info(
@@ -189,12 +190,12 @@ def init_db():
             "patient_id": patient1.id,
             "doctor_id": doctor_user.id,
             "duration": 45,
+            "service_type": ServiceType.INDIVIDUAL_THERAPY,
             "assessment": "Follow-up session. Patient reports improvement in managing anxiety.",
             "diagnosis": "Generalized Anxiety Disorder (F41.1)",
             "treatment_plan": "Reinforce CBT techniques. Discussed strategies for handling workplace stressors.",
             "session_date": datetime.utcnow(),
             "cpt_code": "90834",
-            "clinic_id": "default_clinic",
         }
         session3 = session_service.create_session("default_clinic", session3_data)
         logger.info(
