@@ -80,7 +80,7 @@ We use a two-account model for security: one for the running application (Runtim
 2.  **Create Deployer Service Account (`pxyc-deploy-sa`):**
     *   This account is used by the GitHub Actions workflow.
     *   Create `pxyc-deploy-sa`.
-    *   Grant it the roles: `Cloud Run Admin`, `Cloud Build Editor`, `Service Usage Consumer`, `Storage Admin`, `Cloud Build Viewer`, and `Compute Network Admin`. The `Compute Network Admin` role is for the final cache invalidation step.
+    *   Grant it the roles: `Cloud Run Admin`, `Cloud Build Editor`, `Service Usage Consumer`, `Storage Admin`, `Viewer`, and `Compute Network Admin`. The `Compute Network Admin` role is for the final cache invalidation step.
 
 3.  **Grant "Act As" Permission:**
     *   Find the **Runtime** account (`pxyc-backend-sa`) in the Service Accounts list.

@@ -7,7 +7,7 @@ on:
   workflow_dispatch: # Allows manual triggering of the workflow
 
 env:
-  GCP_PROJECT_ID: 'pxyc-prod'
+  GCP_PROJECT_ID: 'pxyc-prod:us-central1:pxyc-prod-1'
   GCP_REGION: 'us-central1'
   BACKEND_SERVICE_NAME: 'pxyc-backend-prod'
   FRONTEND_BUCKET: 'gs://pxyc-bucket-1'
@@ -46,7 +46,7 @@ jobs:
           --platform managed \
           --region ${{ env.GCP_REGION }} \
           --allow-unauthenticated # This allows the GCP Load Balancer to reach it. Access will be restricted at the LB level.
-          # --add-cloudsql-instances "pxyc-prod-1"
+          --add-cloudsql-instances "pxyc-prod-1"
           --set-secrets="DB_PASSWORD=another-quiet-sunday:latest, SECRET_KEY=moths-in-the-darkness:latest"
 
     # --- Frontend Deployment ---
