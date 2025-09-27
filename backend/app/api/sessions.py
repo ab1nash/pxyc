@@ -184,7 +184,7 @@ async def list_sessions(
                 "doctor_id": session.doctor_id,
                 "session_date": session.session_date,
                 "duration": session.duration,
-                "service_type": session.service_type,
+                "service_type": session.service_type.value,
                 "is_telehealth": session.is_telehealth,
                 "assessment": session.assessment,
                 "diagnosis": session.diagnosis,
@@ -253,10 +253,18 @@ async def list_sessions(
             )
 
     except Exception as e:
-        logger.error(f"Unexpected error in list_sessions: {e}")
+        import traceback
+
+        error_traceback = traceback.format_exc()
+        logger.error(f"Unexpected error in list_sessions: {e}\n{error_traceback}")
         return APIResponse.error_response(
             errors=[],
-            metadata={"error": "Internal server error", "clinic_id": clinic_id},
+            metadata={
+                "error": "Internal server error",
+                "clinic_id": clinic_id,
+                "error_details": str(e),
+                "traceback": error_traceback.split("\n")[-5:],  # Last 5 lines
+            },
         )
 
 @router.put("/{session_id}", response_model=SessionResponse)
@@ -353,7 +361,7 @@ async def get_uncoded_sessions(clinic_id: str = "default_clinic", db: Session = 
                 "doctor_id": session.doctor_id,
                 "session_date": session.session_date,
                 "duration": session.duration,
-                "service_type": session.service_type,
+                "service_type": session.service_type.value,
                 "is_telehealth": session.is_telehealth,
                 "assessment": session.assessment,
                 "diagnosis": session.diagnosis,
@@ -412,10 +420,20 @@ async def get_uncoded_sessions(clinic_id: str = "default_clinic", db: Session = 
             )
 
     except Exception as e:
-        logger.error(f"Unexpected error in get_uncoded_sessions: {e}")
+        import traceback
+
+        error_traceback = traceback.format_exc()
+        logger.error(
+            f"Unexpected error in get_uncoded_sessions: {e}\n{error_traceback}"
+        )
         return APIResponse.error_response(
             errors=[],
-            metadata={"error": "Internal server error", "clinic_id": clinic_id},
+            metadata={
+                "error": "Internal server error",
+                "clinic_id": clinic_id,
+                "error_details": str(e),
+                "traceback": error_traceback.split("\n")[-5:],  # Last 5 lines
+            },
         )
 
 
@@ -445,7 +463,7 @@ async def get_sessions_ready_for_claim(clinic_id: str = "default_clinic", db: Se
                 "doctor_id": session.doctor_id,
                 "session_date": session.session_date,
                 "duration": session.duration,
-                "service_type": session.service_type,
+                "service_type": session.service_type.value,
                 "is_telehealth": session.is_telehealth,
                 "assessment": session.assessment,
                 "diagnosis": session.diagnosis,
@@ -506,10 +524,20 @@ async def get_sessions_ready_for_claim(clinic_id: str = "default_clinic", db: Se
             )
 
     except Exception as e:
-        logger.error(f"Unexpected error in get_sessions_ready_for_claim: {e}")
+        import traceback
+
+        error_traceback = traceback.format_exc()
+        logger.error(
+            f"Unexpected error in get_sessions_ready_for_claim: {e}\n{error_traceback}"
+        )
         return APIResponse.error_response(
             errors=[],
-            metadata={"error": "Internal server error", "clinic_id": clinic_id},
+            metadata={
+                "error": "Internal server error",
+                "clinic_id": clinic_id,
+                "error_details": str(e),
+                "traceback": error_traceback.split("\n")[-5:],  # Last 5 lines
+            },
         )
 
 @router.get("/suggest-cpt/{duration}")
