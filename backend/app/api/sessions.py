@@ -10,8 +10,6 @@ import logging
 from app.database import get_db
 from app.services.session_service import SessionService
 from app.models.database_models import ServiceType
-from app.core.data_core.safe_data_service import SafeDataService
-from app.core.data_core.response_wrapper import APIResponse
 
 logger = logging.getLogger(__name__)
 
@@ -144,7 +142,7 @@ async def get_session(session_id: str, clinic_id: str = "default_clinic", db: Se
     )
 
 
-@router.get("/", response_model=APIResponse)
+@router.get("/", response_model=List[SessionResponse])
 async def list_sessions(
     clinic_id: str = "default_clinic",
     skip: int = 0,
@@ -153,7 +151,7 @@ async def list_sessions(
     doctor_id: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    """List sessions with optional filtering - with graceful error handling"""
+    """List sessions with optional filtering"""
     try:
         session_service = SessionService(db)
         sessions = session_service.get_sessions(
@@ -161,110 +159,39 @@ async def list_sessions(
         )
 
         if not sessions:
-            return APIResponse.success_response(
-                data=[],
-                metadata={
-                    "total_count": 0,
-                    "clinic_id": clinic_id,
-                    "filters": {
-                        "patient_id": patient_id,
-                        "doctor_id": doctor_id,
-                        "skip": skip,
-                        "limit": limit,
-                    },
-                },
-            )
+            return []
 
-        # Convert sessions to dictionaries for safe processing
-        session_dicts = []
-        for session in sessions:
-            session_dict = {
-                "id": session.id,
-                "patient_id": session.patient_id,
-                "doctor_id": session.doctor_id,
-                "session_date": session.session_date,
-                "duration": session.duration,
-                "service_type": session.service_type.value,
-                "is_telehealth": session.is_telehealth,
-                "assessment": session.assessment,
-                "diagnosis": session.diagnosis,
-                "treatment_plan": session.treatment_plan,
-                "notes": session.notes,
-                "cpt_code": session.cpt_code,
-                "cpt_code_manual": session.cpt_code_manual,
-                "dsm_codes": session.dsm_codes,
-                "icd_codes": session.icd_codes,
-                "modifiers": session.modifiers,
-                "is_coded": session.is_coded,
-                "is_ready_for_claim": session.is_ready_for_claim,
-                "created_at": session.created_at,
-                "updated_at": session.updated_at,
-            }
-            session_dicts.append(session_dict)
-
-        # Use safe data service to handle potential data corruption
-        safe_data_service = SafeDataService(db)
-        successful_models, errors = safe_data_service.safe_create_response_models(
-            SessionResponse, session_dicts, "list_sessions"
-        )
-
-        # Log data quality issues
-        safe_data_service.log_data_quality_issues(errors, "list_sessions")
-
-        # Create response
-        if errors and not successful_models:
-            # Complete failure
-            return APIResponse.error_response(
-                errors=[],
-                metadata={
-                    "total_count": len(sessions),
-                    "successful_count": 0,
-                    "failed_count": len(errors),
-                    "clinic_id": clinic_id,
-                    "filters": {
-                        "patient_id": patient_id,
-                        "doctor_id": doctor_id,
-                        "skip": skip,
-                        "limit": limit,
-                    },
-                },
+        # Convert sessions to response models
+        return [
+            SessionResponse(
+                id=session.id,
+                patient_id=session.patient_id,
+                doctor_id=session.doctor_id,
+                session_date=session.session_date.isoformat(),
+                duration=session.duration,
+                service_type=session.service_type.value,
+                is_telehealth=session.is_telehealth,
+                assessment=session.assessment,
+                diagnosis=session.diagnosis,
+                treatment_plan=session.treatment_plan,
+                notes=session.notes,
+                cpt_code=session.cpt_code,
+                cpt_code_manual=session.cpt_code_manual,
+                dsm_codes=session.dsm_codes,
+                icd_codes=session.icd_codes,
+                modifiers=session.modifiers,
+                is_coded=session.is_coded,
+                is_ready_for_claim=session.is_ready_for_claim,
+                created_at=session.created_at.isoformat(),
+                updated_at=session.updated_at.isoformat(),
             )
-        elif errors:
-            # Partial success
-            return safe_data_service.create_partial_success_response(
-                successful_models, errors, "list_sessions"
-            )
-        else:
-            # Complete success
-            return APIResponse.success_response(
-                data=successful_models,
-                metadata={
-                    "total_count": len(successful_models),
-                    "successful_count": len(successful_models),
-                    "failed_count": 0,
-                    "clinic_id": clinic_id,
-                    "filters": {
-                        "patient_id": patient_id,
-                        "doctor_id": doctor_id,
-                        "skip": skip,
-                        "limit": limit,
-                    },
-                },
-            )
+            for session in sessions
+        ]
 
     except Exception as e:
-        import traceback
-
-        error_traceback = traceback.format_exc()
-        logger.error(f"Unexpected error in list_sessions: {e}\n{error_traceback}")
-        return APIResponse.error_response(
-            errors=[],
-            metadata={
-                "error": "Internal server error",
-                "clinic_id": clinic_id,
-                "error_details": str(e),
-                "traceback": error_traceback.split("\n")[-5:],  # Last 5 lines
-            },
+        logger.error(f"Error in list_sessions: {e}")
+        raise HTTPException(
+            status_code=500, detail=f"Error retrieving sessions: {str(e)}"
         )
 
 @router.put("/{session_id}", response_model=SessionResponse)
@@ -335,209 +262,92 @@ async def code_session(
         raise HTTPException(status_code=500, detail=f"Error coding session: {str(e)}")
 
 
-@router.get("/uncoded/list", response_model=APIResponse)
+@router.get("/uncoded/list", response_model=List[SessionResponse])
 async def get_uncoded_sessions(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
-    """Get sessions that need coding - with graceful error handling"""
+    """Get sessions that need coding"""
     try:
         session_service = SessionService(db)
         sessions = session_service.get_uncoded_sessions(clinic_id)
 
         if not sessions:
-            return APIResponse.success_response(
-                data=[],
-                metadata={
-                    "total_count": 0,
-                    "clinic_id": clinic_id,
-                    "filter": "uncoded",
-                },
-            )
+            return []
 
-        # Convert sessions to dictionaries for safe processing
-        session_dicts = []
-        for session in sessions:
-            session_dict = {
-                "id": session.id,
-                "patient_id": session.patient_id,
-                "doctor_id": session.doctor_id,
-                "session_date": session.session_date,
-                "duration": session.duration,
-                "service_type": session.service_type.value,
-                "is_telehealth": session.is_telehealth,
-                "assessment": session.assessment,
-                "diagnosis": session.diagnosis,
-                "treatment_plan": session.treatment_plan,
-                "notes": session.notes,
-                "cpt_code": session.cpt_code,
-                "cpt_code_manual": session.cpt_code_manual,
-                "dsm_codes": session.dsm_codes,
-                "icd_codes": session.icd_codes,
-                "modifiers": session.modifiers,
-                "is_coded": session.is_coded,
-                "is_ready_for_claim": session.is_ready_for_claim,
-                "created_at": session.created_at,
-                "updated_at": session.updated_at,
-            }
-            session_dicts.append(session_dict)
-
-        # Use safe data service to handle potential data corruption
-        safe_data_service = SafeDataService(db)
-        successful_models, errors = safe_data_service.safe_create_response_models(
-            SessionResponse, session_dicts, "get_uncoded_sessions"
-        )
-
-        # Log data quality issues
-        safe_data_service.log_data_quality_issues(errors, "get_uncoded_sessions")
-
-        # Create response
-        if errors and not successful_models:
-            # Complete failure
-            return APIResponse.error_response(
-                errors=[],
-                metadata={
-                    "total_count": len(sessions),
-                    "successful_count": 0,
-                    "failed_count": len(errors),
-                    "clinic_id": clinic_id,
-                    "filter": "uncoded",
-                },
+        # Convert sessions to response models
+        return [
+            SessionResponse(
+                id=session.id,
+                patient_id=session.patient_id,
+                doctor_id=session.doctor_id,
+                session_date=session.session_date.isoformat(),
+                duration=session.duration,
+                service_type=session.service_type.value,
+                is_telehealth=session.is_telehealth,
+                assessment=session.assessment,
+                diagnosis=session.diagnosis,
+                treatment_plan=session.treatment_plan,
+                notes=session.notes,
+                cpt_code=session.cpt_code,
+                cpt_code_manual=session.cpt_code_manual,
+                dsm_codes=session.dsm_codes,
+                icd_codes=session.icd_codes,
+                modifiers=session.modifiers,
+                is_coded=session.is_coded,
+                is_ready_for_claim=session.is_ready_for_claim,
+                created_at=session.created_at.isoformat(),
+                updated_at=session.updated_at.isoformat(),
             )
-        elif errors:
-            # Partial success
-            return safe_data_service.create_partial_success_response(
-                successful_models, errors, "get_uncoded_sessions"
-            )
-        else:
-            # Complete success
-            return APIResponse.success_response(
-                data=successful_models,
-                metadata={
-                    "total_count": len(successful_models),
-                    "successful_count": len(successful_models),
-                    "failed_count": 0,
-                    "clinic_id": clinic_id,
-                    "filter": "uncoded",
-                },
-            )
+            for session in sessions
+        ]
 
     except Exception as e:
-        import traceback
-
-        error_traceback = traceback.format_exc()
-        logger.error(
-            f"Unexpected error in get_uncoded_sessions: {e}\n{error_traceback}"
-        )
-        return APIResponse.error_response(
-            errors=[],
-            metadata={
-                "error": "Internal server error",
-                "clinic_id": clinic_id,
-                "error_details": str(e),
-                "traceback": error_traceback.split("\n")[-5:],  # Last 5 lines
-            },
+        logger.error(f"Error in get_uncoded_sessions: {e}")
+        raise HTTPException(
+            status_code=500, detail=f"Error retrieving uncoded sessions: {str(e)}"
         )
 
 
-@router.get("/ready-for-claim/list", response_model=APIResponse)
+@router.get("/ready-for-claim/list", response_model=List[SessionResponse])
 async def get_sessions_ready_for_claim(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
-    """Get sessions ready for claim generation - with graceful error handling"""
+    """Get sessions ready for claim generation"""
     try:
         session_service = SessionService(db)
         sessions = session_service.get_sessions_ready_for_claim(clinic_id)
 
         if not sessions:
-            return APIResponse.success_response(
-                data=[],
-                metadata={
-                    "total_count": 0,
-                    "clinic_id": clinic_id,
-                    "filter": "ready_for_claim",
-                },
-            )
+            return []
 
-        # Convert sessions to dictionaries for safe processing
-        session_dicts = []
-        for session in sessions:
-            session_dict = {
-                "id": session.id,
-                "patient_id": session.patient_id,
-                "doctor_id": session.doctor_id,
-                "session_date": session.session_date,
-                "duration": session.duration,
-                "service_type": session.service_type.value,
-                "is_telehealth": session.is_telehealth,
-                "assessment": session.assessment,
-                "diagnosis": session.diagnosis,
-                "treatment_plan": session.treatment_plan,
-                "notes": session.notes,
-                "cpt_code": session.cpt_code,
-                "cpt_code_manual": session.cpt_code_manual,
-                "dsm_codes": session.dsm_codes,
-                "icd_codes": session.icd_codes,
-                "modifiers": session.modifiers,
-                "is_coded": session.is_coded,
-                "is_ready_for_claim": session.is_ready_for_claim,
-                "created_at": session.created_at,
-                "updated_at": session.updated_at,
-            }
-            session_dicts.append(session_dict)
-
-        # Use safe data service to handle potential data corruption
-        safe_data_service = SafeDataService(db)
-        successful_models, errors = safe_data_service.safe_create_response_models(
-            SessionResponse, session_dicts, "get_sessions_ready_for_claim"
-        )
-
-        # Log data quality issues
-        safe_data_service.log_data_quality_issues(
-            errors, "get_sessions_ready_for_claim"
-        )
-
-        # Create response
-        if errors and not successful_models:
-            # Complete failure
-            return APIResponse.error_response(
-                errors=[],
-                metadata={
-                    "total_count": len(sessions),
-                    "successful_count": 0,
-                    "failed_count": len(errors),
-                    "clinic_id": clinic_id,
-                    "filter": "ready_for_claim",
-                },
+        # Convert sessions to response models
+        return [
+            SessionResponse(
+                id=session.id,
+                patient_id=session.patient_id,
+                doctor_id=session.doctor_id,
+                session_date=session.session_date.isoformat(),
+                duration=session.duration,
+                service_type=session.service_type.value,
+                is_telehealth=session.is_telehealth,
+                assessment=session.assessment,
+                diagnosis=session.diagnosis,
+                treatment_plan=session.treatment_plan,
+                notes=session.notes,
+                cpt_code=session.cpt_code,
+                cpt_code_manual=session.cpt_code_manual,
+                dsm_codes=session.dsm_codes,
+                icd_codes=session.icd_codes,
+                modifiers=session.modifiers,
+                is_coded=session.is_coded,
+                is_ready_for_claim=session.is_ready_for_claim,
+                created_at=session.created_at.isoformat(),
+                updated_at=session.updated_at.isoformat(),
             )
-        elif errors:
-            # Partial success
-            return safe_data_service.create_partial_success_response(
-                successful_models, errors, "get_sessions_ready_for_claim"
-            )
-        else:
-            # Complete success
-            return APIResponse.success_response(
-                data=successful_models,
-                metadata={
-                    "total_count": len(successful_models),
-                    "successful_count": len(successful_models),
-                    "failed_count": 0,
-                    "clinic_id": clinic_id,
-                    "filter": "ready_for_claim",
-                },
-            )
+            for session in sessions
+        ]
 
     except Exception as e:
-        import traceback
-
-        error_traceback = traceback.format_exc()
-        logger.error(
-            f"Unexpected error in get_sessions_ready_for_claim: {e}\n{error_traceback}"
-        )
-        return APIResponse.error_response(
-            errors=[],
-            metadata={
-                "error": "Internal server error",
-                "clinic_id": clinic_id,
-                "error_details": str(e),
-                "traceback": error_traceback.split("\n")[-5:],  # Last 5 lines
-            },
+        logger.error(f"Error in get_sessions_ready_for_claim: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error retrieving sessions ready for claim: {str(e)}",
         )
 
 @router.get("/suggest-cpt/{duration}")
