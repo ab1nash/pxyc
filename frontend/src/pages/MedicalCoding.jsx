@@ -12,7 +12,7 @@ import { Psychology } from '@mui/icons-material';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPatients } from '../store/slices/patientSlice';
 import { fetchUsers } from '../store/slices/userSlice';
-import { clinicalDocumentationApi, sessionApi } from '../services/enhancedApi';
+import { clinicalDocumentationApi, sessionApi } from '../services/api';
 import SessionsList from '../components/SessionsList';
 import ClinicalDocumentationDialog from '../components/ClinicalDocumentationDialog';
 

@@ -38,7 +38,7 @@ import {
   Cancel,
   Refresh,
 } from '@mui/icons-material';
-import { claimApi, enumsApi } from '../services/enhancedApi';
+import { claimApi, enumsApi } from '../services/api';
 
 const Claims = () => {
   const [claims, setClaims] = useState([]);
