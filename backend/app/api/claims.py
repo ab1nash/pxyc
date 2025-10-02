@@ -10,6 +10,7 @@ import logging
 from app.database import get_db
 from app.services.claim_service import ClaimService
 from app.models.database_models import ClaimStatus
+from app.api.dependencies import get_current_clinic_id
 
 logger = logging.getLogger(__name__)
 
@@ -72,22 +73,24 @@ class ClaimResponse(BaseModel):
     created_at: str
     updated_at: str
 
+
 @router.post("/", response_model=ClaimResponse)
-async def create_claim(claim_data: ClaimCreateRequest, clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def create_claim(claim_data: ClaimCreateRequest, db: Session = Depends(get_db)):
     """Create a new claim"""
     try:
+        clinic_id = get_current_clinic_id()
         claim_service = ClaimService(db)
-        
+
         # Convert to dict
         claim_dict = claim_data.dict()
-        
+
         # Validate data
         errors = claim_service.validate_claim_data(claim_dict)
         if errors:
             raise HTTPException(status_code=400, detail=f"Validation errors: {', '.join(errors)}")
-        
+
         claim = claim_service.create_claim(clinic_id, claim_dict)
-        
+
         return ClaimResponse(
             id=claim.id,
             session_id=claim.session_id,
@@ -114,35 +117,38 @@ async def create_claim(claim_data: ClaimCreateRequest, clinic_id: str = "default
             created_at=claim.created_at.isoformat(),
             updated_at=claim.updated_at.isoformat()
         )
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error creating claim: {str(e)}")
+
 
 @router.post("/from-session/{session_id}")
 async def create_claim_from_session(
     session_id: str,
     additional_data: Optional[ClaimCreateRequest] = None,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Create claim from session data"""
     try:
+        clinic_id = get_current_clinic_id()
         claim_service = ClaimService(db)
-        
+
         additional_dict = additional_data.dict() if additional_data else {}
         claim = claim_service.create_claim_from_session(session_id, clinic_id, additional_dict)
-        
+
         if not claim:
             raise HTTPException(status_code=404, detail="Session not found or not ready for claim")
-        
+
         return {"message": "Claim created successfully", "claim_id": claim.id}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error creating claim from session: {str(e)}")
 
+
 @router.get("/{claim_id}", response_model=ClaimResponse)
-async def get_claim(claim_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_claim(claim_id: str, db: Session = Depends(get_db)):
     """Get claim by ID"""
+    clinic_id = get_current_clinic_id()
     claim_service = ClaimService(db)
     claim = claim_service.get_claim(claim_id, clinic_id)
 
@@ -179,15 +185,15 @@ async def get_claim(claim_id: str, clinic_id: str = "default_clinic", db: Sessio
 
 @router.get("/", response_model=List[ClaimResponse])
 async def list_claims(
-    clinic_id: str = "default_clinic",
     skip: int = 0,
     limit: int = 100,
     status: Optional[str] = None,
     patient_id: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """List claims with optional filtering"""
     try:
+        clinic_id = get_current_clinic_id()
         claim_service = ClaimService(db)
 
         # Convert status string to enum if provided
@@ -258,25 +264,24 @@ async def list_claims(
             status_code=500, detail=f"Error retrieving claims: {str(e)}"
         )
 
+
 @router.put("/{claim_id}", response_model=ClaimResponse)
 async def update_claim(
-    claim_id: str,
-    claim_data: ClaimUpdateRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    claim_id: str, claim_data: ClaimUpdateRequest, db: Session = Depends(get_db)
 ):
     """Update claim information"""
     try:
+        clinic_id = get_current_clinic_id()
         claim_service = ClaimService(db)
-        
+
         # Convert to dict and filter out None values
         update_dict = {k: v for k, v in claim_data.dict().items() if v is not None}
-        
+
         claim = claim_service.update_claim(claim_id, clinic_id, update_dict)
-        
+
         if not claim:
             raise HTTPException(status_code=404, detail="Claim not found")
-        
+
         return ClaimResponse(
             id=claim.id,
             session_id=claim.session_id,
@@ -303,96 +308,94 @@ async def update_claim(
             created_at=claim.created_at.isoformat(),
             updated_at=claim.updated_at.isoformat()
         )
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error updating claim: {str(e)}")
 
+
 @router.post("/{claim_id}/submit")
 async def submit_claim(
-    claim_id: str,
-    submit_data: ClaimSubmitRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    claim_id: str, submit_data: ClaimSubmitRequest, db: Session = Depends(get_db)
 ):
     """Submit a claim for processing"""
     try:
+        clinic_id = get_current_clinic_id()
         claim_service = ClaimService(db)
         claim = claim_service.submit_claim(claim_id, clinic_id)
-        
+
         if not claim:
             raise HTTPException(status_code=404, detail="Claim not found or not in draft status")
-        
+
         return {"message": "Claim submitted successfully", "claim_id": claim_id}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error submitting claim: {str(e)}")
 
+
 @router.post("/{claim_id}/approve")
 async def approve_claim(
-    claim_id: str,
-    approve_data: ClaimApproveRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    claim_id: str, approve_data: ClaimApproveRequest, db: Session = Depends(get_db)
 ):
     """Approve a claim"""
     try:
+        clinic_id = get_current_clinic_id()
         claim_service = ClaimService(db)
         claim = claim_service.approve_claim(claim_id, clinic_id, approve_data.approved_amount)
-        
+
         if not claim:
             raise HTTPException(status_code=404, detail="Claim not found or not in submitted status")
-        
+
         return {"message": "Claim approved successfully", "claim_id": claim_id}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error approving claim: {str(e)}")
 
+
 @router.post("/{claim_id}/deny")
 async def deny_claim(
-    claim_id: str,
-    deny_data: ClaimDenyRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    claim_id: str, deny_data: ClaimDenyRequest, db: Session = Depends(get_db)
 ):
     """Deny a claim"""
     try:
+        clinic_id = get_current_clinic_id()
         claim_service = ClaimService(db)
         claim = claim_service.deny_claim(claim_id, clinic_id, deny_data.denial_reason)
-        
+
         if not claim:
             raise HTTPException(status_code=404, detail="Claim not found or not in submitted status")
-        
+
         return {"message": "Claim denied successfully", "claim_id": claim_id}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error denying claim: {str(e)}")
 
+
 @router.post("/{claim_id}/appeal")
 async def submit_appeal(
-    claim_id: str,
-    appeal_data: ClaimAppealRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    claim_id: str, appeal_data: ClaimAppealRequest, db: Session = Depends(get_db)
 ):
     """Submit an appeal for a denied claim"""
     try:
+        clinic_id = get_current_clinic_id()
         claim_service = ClaimService(db)
         claim = claim_service.submit_appeal(claim_id, clinic_id, appeal_data.appeal_notes)
-        
+
         if not claim:
             raise HTTPException(status_code=404, detail="Claim not found or not denied")
-        
+
         return {"message": "Appeal submitted successfully", "claim_id": claim_id}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error submitting appeal: {str(e)}")
 
+
 @router.get("/denied/list")
-async def get_denied_claims(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_denied_claims(db: Session = Depends(get_db)):
     """Get denied claims"""
+    clinic_id = get_current_clinic_id()
     claim_service = ClaimService(db)
     claims = claim_service.get_denied_claims(clinic_id)
-    
+
     return [
         ClaimResponse(
             id=claim.id,
@@ -423,8 +426,10 @@ async def get_denied_claims(clinic_id: str = "default_clinic", db: Session = Dep
         for claim in claims
     ]
 
+
 @router.get("/statistics/dashboard")
-async def get_claim_statistics(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_claim_statistics(db: Session = Depends(get_db)):
     """Get claim statistics for dashboard"""
+    clinic_id = get_current_clinic_id()
     claim_service = ClaimService(db)
     return claim_service.get_claim_statistics(clinic_id)

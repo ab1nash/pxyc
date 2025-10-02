@@ -1,5 +1,11 @@
 name: Deploy Pxyc to GCP
 
+# Phase 2 Notes:
+# - Each clinic now has its own isolated database
+# - Databases must be created manually on Cloud SQL before deployment
+# - Clinic-to-database mapping is configured in app/clinic_config.py
+# - See docs/Phase2_MultiClinic_Database_Setup.md for details
+
 on:
   push:
     branches:
@@ -12,8 +18,8 @@ env:
   BACKEND_SERVICE_NAME: 'pxyc-backend-prod'
   FRONTEND_BUCKET: 'gs://pxyc-bucket-1'
   INSTANCE_CONNECTION_NAME: 'pxyc-prod:us-central1:pxyc-prod-2'
-  DB_NAME: 'pxyc_db'
-  DB_USER: 'pxyc_app_user' # Use the new database user
+  DB_NAME: 'pxyc_db' # Default/legacy database (Phase 2: each clinic has separate DB)
+  DB_USER: 'pxyc_app_user'
   GENERATE_SOURCEMAP: 'true'
 
 jobs:
@@ -138,15 +144,25 @@ jobs:
           sleep 1
         done
 
-    - name: Run Alembic Migrations
+    - name: Run Database Migrations and Initialization
       env:
         DB_SOCKET_DIR: /tmp/cloudsql
+        INSTANCE_CONNECTION_NAME: ${{ env.INSTANCE_CONNECTION_NAME }}
+        DB_USER: ${{ env.DB_USER }}
+        DB_NAME: ${{ env.DB_NAME }}
       run: |
         # Fetch the password from Google Secret Manager and export it as an environment variable
         export DB_PASSWORD=$(gcloud secrets versions access latest --secret="another-quiet-sunday")
+        export DEFAULT_ADMIN_PASSWORD=$(gcloud secrets versions access latest --secret="heat-waves")
         
-        # Run migrations
         cd backend
-        alembic upgrade head
-        # use --force to drop all tables and re-initialize the database
-        python init_db.py
+        
+        # Run Alembic migrations (if using migrations)
+        # alembic upgrade head
+        
+        # Initialize all configured clinic databases
+        # Phase 2: Each clinic gets its own isolated database
+        # Note: Databases must be created manually on GCP Cloud SQL first
+        python init_db.py --clinic all
+        
+        echo "✅ All clinic databases initialized"

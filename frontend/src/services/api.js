@@ -37,7 +37,7 @@ api.interceptors.response.use(
 
 // Patient API
 export const patientApi = {
-  getPatients: (clinicId) => api.get(`/api/v1/patients?clinic_id=${clinicId}`),
+  getPatients: () => api.get('/api/v1/patients'),
   getPatient: (patientId) => api.get(`/api/v1/patients/${patientId}`),
   createPatient: (patientData) => api.post('/api/v1/patients/', patientData),
   updatePatient: (patientId, patientData) => api.put(`/api/v1/patients/${patientId}`, patientData),
@@ -50,7 +50,7 @@ export const patientApi = {
 
 // Session API
 export const sessionApi = {
-  getSessions: (clinicId) => api.get(`/api/v1/sessions?clinic_id=${clinicId}`),
+  getSessions: () => api.get('/api/v1/sessions'),
   getSession: (sessionId) => api.get(`/api/v1/sessions/${sessionId}`),
   createSession: (sessionData) => api.post('/api/v1/sessions/', sessionData),
   updateSession: (sessionId, sessionData) => api.put(`/api/v1/sessions/${sessionId}`, sessionData),
@@ -78,7 +78,7 @@ export const clinicalDocumentationApi = {
 
 // Claims API
 export const claimApi = {
-  getClaims: (clinicId) => api.get(`/api/v1/claims?clinic_id=${clinicId}`),
+  getClaims: () => api.get('/api/v1/claims'),
   getClaim: (claimId) => api.get(`/api/v1/claims/${claimId}`),
   createClaim: (claimData) => api.post('/api/v1/claims/', claimData),
   updateClaim: (claimId, claimData) => api.put(`/api/v1/claims/${claimId}`, claimData),
@@ -103,14 +103,14 @@ export const medicalCodeApi = {
 
 // User API
 export const userApi = {
-  getUsers: (clinicId) => api.get(`/api/v1/users?clinic_id=${clinicId}`),
+  getUsers: () => api.get('/api/v1/users'),
   getUser: (userId) => api.get(`/api/v1/users/${userId}`),
   createUser: (userData) => api.post('/api/v1/users/', userData),
   updateUser: (userId, userData) => api.put(`/api/v1/users/${userId}`, userData),
   deleteUser: (userId) => api.delete(`/api/v1/users/${userId}`),
-  getDoctors: (clinicId) => api.get(`/api/v1/users/role/doctors?clinic_id=${clinicId}`),
-  getAdmins: (clinicId) => api.get(`/api/v1/users/role/admins?clinic_id=${clinicId}`),
-  getBillers: (clinicId) => api.get(`/api/v1/users/role/billers?clinic_id=${clinicId}`),
+  getDoctors: () => api.get('/api/v1/users/role/doctors'),
+  getAdmins: () => api.get('/api/v1/users/role/admins'),
+  getBillers: () => api.get('/api/v1/users/role/billers'),
 };
 
 // Enums API

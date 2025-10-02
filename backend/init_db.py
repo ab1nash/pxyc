@@ -7,7 +7,14 @@ import argparse
 # Add the app directory to the Python path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from app.database import SessionLocal, Base, engine
+from app.database import (
+    get_engine,
+    get_db_session,
+    create_tables as create_tables_for_clinic,
+    drop_tables as drop_tables_for_clinic,
+    Base,
+)
+from app.clinic_config import get_clinic_config
 from app.services.user_service import UserService
 from app.services.patient_service import PatientService
 from app.services.session_service import SessionService
@@ -20,38 +27,57 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def create_db_tables():
-    """Create all database tables."""
+def create_db_tables(clinic_id: str = "default_clinic"):
+    """
+    Create all database tables for a specific clinic.
+
+    Args:
+        clinic_id: The clinic identifier
+    """
     try:
-        logger.info("Creating database tables...")
-        Base.metadata.create_all(bind=engine)
-        logger.info("✅ Database tables created successfully.")
+        logger.info(f"Creating database tables for clinic: {clinic_id}...")
+        create_tables_for_clinic(clinic_id)
+        logger.info(f"✅ Database tables created successfully for {clinic_id}.")
     except Exception as e:
-        logger.error(f"❌ Error creating database tables: {e}")
+        logger.error(f"❌ Error creating database tables for {clinic_id}: {e}")
         raise
 
 
-def drop_db_tables():
-    """Drop all database tables."""
+def drop_db_tables(clinic_id: str = "default_clinic"):
+    """
+    Drop all database tables for a specific clinic.
+
+    Args:
+        clinic_id: The clinic identifier
+    """
     try:
-        logger.info("Dropping all database tables...")
-        Base.metadata.drop_all(bind=engine)
-        logger.info("✅ Database tables dropped successfully.")
+        logger.info(f"Dropping all database tables for clinic: {clinic_id}...")
+        drop_tables_for_clinic(clinic_id)
+        logger.info(f"✅ Database tables dropped successfully for {clinic_id}.")
     except Exception as e:
-        logger.error(f"❌ Error dropping database tables: {e}")
+        logger.error(f"❌ Error dropping database tables for {clinic_id}: {e}")
         raise
 
 
-def init_db():
-    db = SessionLocal()
+def init_db(clinic_id: str = "default_clinic"):
+    """
+    Initialize database with sample data for a specific clinic.
+
+    Args:
+        clinic_id: The clinic identifier (used to connect to the right DB)
+    """
+    db = get_db_session(clinic_id)
     try:
         user_repo = UserRepository(db)
         # Check if there are any users in the database
-        if user_repo.count(clinic_id="default_clinic") > 0:
-            logger.info("Database already seeded. Skipping initialization.")
+        # Since we're already connected to the clinic's DB, we just use the default clinic_id
+        if user_repo.count(clinic_id=clinic_id) > 0:
+            logger.info(
+                f"Database for {clinic_id} already seeded. Skipping initialization."
+            )
             return
 
-        logger.info("Database is empty. Seeding with initial data...")
+        logger.info(f"Database for {clinic_id} is empty. Seeding with initial data...")
 
         # Provision essential data
         # 1. Create a default admin user
@@ -64,11 +90,12 @@ def init_db():
                 "Using default admin password. Set DEFAULT_ADMIN_PASSWORD environment variable."
             )
 
+        # Within each clinic DB, we still store the clinic_id for data integrity
         admin_user = user_service.create_user(
-            "default_clinic",
+            clinic_id,
             {
                 "username": "admin",
-                "email": "admin@pxyc.com",
+                "email": f"admin@{clinic_id}.com",
                 "full_name": "System Administrator",
                 "role": "admin",
                 "hashed_password": admin_password,
@@ -78,10 +105,10 @@ def init_db():
         logger.info(f"Created admin user: {admin_user.username}")
 
         doctor_user = user_service.create_user(
-            "default_clinic",
+            clinic_id,
             {
                 "username": "drtaylor",
-                "email": "drtaylor@pxyc.com",
+                "email": f"drtaylor@{clinic_id}.com",
                 "full_name": "Dr. Evelyn Taylor",
                 "role": "doctor",
                 "hashed_password": admin_password,  # Using same password for simplicity
@@ -118,7 +145,7 @@ def init_db():
             **insurance1.dict(),
             "created_by": admin_user.id,
         }
-        patient1 = patient_service.create_patient("default_clinic", patient1_data)
+        patient1 = patient_service.create_patient(clinic_id, patient1_data)
 
         logger.info(f"Created patient: {patient1.first_name} {patient1.last_name}")
 
@@ -147,7 +174,7 @@ def init_db():
             **insurance2.dict(),
             "created_by": admin_user.id,
         }
-        patient2 = patient_service.create_patient("default_clinic", patient2_data)
+        patient2 = patient_service.create_patient(clinic_id, patient2_data)
 
         logger.info(f"Created patient: {patient2.first_name} {patient2.last_name}")
 
@@ -177,7 +204,7 @@ def init_db():
             **insurance3.dict(),
             "created_by": admin_user.id,
         }
-        patient3 = patient_service.create_patient("default_clinic", patient3_data)
+        patient3 = patient_service.create_patient(clinic_id, patient3_data)
         logger.info(f"Created patient: {patient3.first_name} {patient3.last_name}")
 
         demographics4 = Demographics(
@@ -205,7 +232,7 @@ def init_db():
             **insurance4.dict(),
             "created_by": admin_user.id,
         }
-        patient4 = patient_service.create_patient("default_clinic", patient4_data)
+        patient4 = patient_service.create_patient(clinic_id, patient4_data)
         logger.info(f"Created patient: {patient4.first_name} {patient4.last_name}")
 
         # Add pre-authorization details for all patients
@@ -214,7 +241,7 @@ def init_db():
         # Patient 1 (John Doe) - Active pre-auth with some sessions used
         patient_service.add_pre_authorization(
             patient1.id,
-            "default_clinic",
+            clinic_id,
             {
                 "auth_number": "AUTH001-2024",
                 "service_type": ServiceType.INDIVIDUAL_THERAPY,
@@ -230,7 +257,7 @@ def init_db():
         # Patient 2 (Jane Smith) - Active pre-auth with more sessions available
         patient_service.add_pre_authorization(
             patient2.id,
-            "default_clinic",
+            clinic_id,
             {
                 "auth_number": "AUTH002-2024",
                 "service_type": ServiceType.INDIVIDUAL_THERAPY,
@@ -246,7 +273,7 @@ def init_db():
         # Patient 3 (Michael Johnson) - EXPIRED pre-auth
         patient_service.add_pre_authorization(
             patient3.id,
-            "default_clinic",
+            clinic_id,
             {
                 "auth_number": "AUTH003-2023",
                 "service_type": ServiceType.INDIVIDUAL_THERAPY,
@@ -265,7 +292,7 @@ def init_db():
         expiring_date = (datetime.utcnow() + timedelta(days=10)).strftime("%Y-%m-%d")
         patient_service.add_pre_authorization(
             patient4.id,
-            "default_clinic",
+            clinic_id,
             {
                 "auth_number": "AUTH004-2024",
                 "service_type": ServiceType.INDIVIDUAL_THERAPY,
@@ -294,7 +321,7 @@ def init_db():
             "session_date": datetime.utcnow() - timedelta(days=7),
             "cpt_code": "90834",
         }
-        session1 = session_service.create_session("default_clinic", session1_data)
+        session1 = session_service.create_session(clinic_id, session1_data)
         logger.info(
             f"Created session for patient {patient1.id} on {session1.session_date}"
         )
@@ -310,7 +337,7 @@ def init_db():
             "session_date": datetime.utcnow() - timedelta(days=5),
             "cpt_code": "90837",
         }
-        session2 = session_service.create_session("default_clinic", session2_data)
+        session2 = session_service.create_session(clinic_id, session2_data)
         logger.info(
             f"Created session for patient {patient2.id} on {session2.session_date}"
         )
@@ -326,7 +353,7 @@ def init_db():
             "session_date": datetime.utcnow(),
             "cpt_code": "90834",
         }
-        session3 = session_service.create_session("default_clinic", session3_data)
+        session3 = session_service.create_session(clinic_id, session3_data)
         logger.info(
             f"Created session for patient {patient1.id} on {session3.session_date}"
         )
@@ -343,7 +370,7 @@ def init_db():
             "session_date": datetime.utcnow() - timedelta(days=14),
             "cpt_code": "90834",
         }
-        session4 = session_service.create_session("default_clinic", session4_data)
+        session4 = session_service.create_session(clinic_id, session4_data)
         logger.info(
             f"Created session for patient {patient3.id} on {session4.session_date}"
         )
@@ -359,14 +386,14 @@ def init_db():
             "session_date": datetime.utcnow() - timedelta(days=3),
             "cpt_code": "90834",
         }
-        session5 = session_service.create_session("default_clinic", session5_data)
+        session5 = session_service.create_session(clinic_id, session5_data)
         logger.info(
             f"Created session for patient {patient4.id} on {session5.session_date}"
         )
 
         # 4. Populate medical codes
         medical_code_repo = MedicalCodeRepository(db)
-        medical_code_repo.populate_initial_codes("default_clinic")
+        medical_code_repo.populate_initial_codes(clinic_id)
         logger.info("Populated initial medical codes.")
 
         logger.info("✅ Initial data populated successfully!")
@@ -379,19 +406,55 @@ def init_db():
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Initialize the Pxyc Database.")
+    parser = argparse.ArgumentParser(
+        description="Initialize the Pxyc Database for a specific clinic."
+    )
     parser.add_argument(
         "--force",
         action="store_true",
         help="Drop all tables and re-initialize the database.",
     )
+    parser.add_argument(
+        "--clinic",
+        type=str,
+        default="default_clinic",
+        help="Clinic ID to initialize (default: default_clinic). Use 'all' to initialize all configured clinics.",
+    )
     args = parser.parse_args()
 
-    logger.info("🚀 Initializing Pxyc Database...")
-    if args.force:
-        logger.warning("🚨 --force flag detected. Dropping all tables.")
-        drop_db_tables()
+    # Get list of clinics to initialize
+    if args.clinic == "all":
+        clinic_config = get_clinic_config()
+        clinics = clinic_config.get_all_clinics()
+        logger.info(f"🚀 Initializing databases for all clinics: {', '.join(clinics)}")
+    else:
+        clinics = [args.clinic]
+        logger.info(f"🚀 Initializing database for clinic: {args.clinic}")
 
-    create_db_tables()
-    init_db()
-    logger.info("✅ Database initialization check complete!")
+    # Initialize each clinic database
+    for clinic_id in clinics:
+        logger.info(f"\n{'='*60}")
+        logger.info(f"Processing clinic: {clinic_id}")
+        logger.info(f"{'='*60}")
+
+        try:
+            if args.force:
+                logger.warning(
+                    f"🚨 --force flag detected. Dropping all tables for {clinic_id}."
+                )
+                drop_db_tables(clinic_id)
+
+            create_db_tables(clinic_id)
+            init_db(clinic_id)
+            logger.info(f"✅ Database initialization complete for {clinic_id}!")
+        except Exception as e:
+            logger.error(f"❌ Failed to initialize {clinic_id}: {e}")
+            if len(clinics) == 1:
+                # If only one clinic, propagate the error
+                raise
+            # Otherwise, continue with other clinics
+            continue
+
+    logger.info(f"\n{'='*60}")
+    logger.info("✅ All database initialization tasks complete!")
+    logger.info(f"{'='*60}")

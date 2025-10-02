@@ -199,7 +199,7 @@ class TestLiveAPIConnection:
         results = []
         
         def make_request():
-            response = requests.get(f"{self.base_url}/api/v1/patients/?clinic_id=default_clinic")
+            response = requests.get(f"{self.base_url}/api/v1/patients/")
             results.append(response.status_code)
         
         threads = []

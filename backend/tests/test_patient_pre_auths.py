@@ -382,7 +382,7 @@ class TestPatientPreAuthAPI:
     def test_get_patients_with_pre_auths_api(self, client):
         """Test GET /api/v1/patients/ endpoint with pre-auths"""
         # This test requires a running database with sample data
-        response = client.get("/api/v1/patients/?clinic_id=default_clinic&include_pre_auths=true")
+        response = client.get("/api/v1/patients/?include_pre_auths=true")
         
         # Should return 200
         assert response.status_code == 200
@@ -407,7 +407,7 @@ class TestPatientPreAuthAPI:
     @pytest.mark.api
     def test_get_patients_without_pre_auths_api(self, client):
         """Test GET /api/v1/patients/ endpoint without pre-auths"""
-        response = client.get("/api/v1/patients/?clinic_id=default_clinic&include_pre_auths=false")
+        response = client.get("/api/v1/patients/?include_pre_auths=false")
         
         assert response.status_code == 200
         
@@ -422,7 +422,7 @@ class TestPatientPreAuthAPI:
     @pytest.mark.api
     def test_get_patients_default_behavior(self, client):
         """Test that include_pre_auths defaults to true"""
-        response = client.get("/api/v1/patients/?clinic_id=default_clinic")
+        response = client.get("/api/v1/patients/")
         
         assert response.status_code == 200
         

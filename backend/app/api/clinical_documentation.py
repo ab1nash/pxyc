@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.services.session_service import SessionService
 from app.models.database_models import ServiceType
+from app.api.dependencies import get_current_clinic_id
 
 router = APIRouter()
 
@@ -55,15 +56,16 @@ class CPTSuggestionRequest(BaseModel):
     assessment: Optional[str] = None
     diagnosis: Optional[str] = None
 
+
 @router.post("/sessions/{session_id}/documentation", response_model=ClinicalDocumentationResponse)
 async def add_clinical_documentation(
     session_id: str,
     documentation: ClinicalDocumentationRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Add clinical documentation to a session"""
     try:
+        clinic_id = get_current_clinic_id()
         session_service = SessionService(db)
 
         # Get the session
@@ -142,14 +144,12 @@ async def add_clinical_documentation(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error adding clinical documentation: {str(e)}")
 
+
 @router.get("/sessions/{session_id}/documentation", response_model=ClinicalDocumentationResponse)
-async def get_clinical_documentation(
-    session_id: str,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
-):
+async def get_clinical_documentation(session_id: str, db: Session = Depends(get_db)):
     """Get clinical documentation for a session"""
     try:
+        clinic_id = get_current_clinic_id()
         session_service = SessionService(db)
 
         # Get the session
@@ -208,15 +208,16 @@ async def get_clinical_documentation(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error getting clinical documentation: {str(e)}")
 
+
 @router.put("/sessions/{session_id}/documentation", response_model=ClinicalDocumentationResponse)
 async def update_clinical_documentation(
     session_id: str,
     documentation: ClinicalDocumentationRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Update clinical documentation for a session"""
     try:
+        clinic_id = get_current_clinic_id()
         session_service = SessionService(db)
 
         # Get the session
@@ -295,16 +296,16 @@ async def update_clinical_documentation(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error updating clinical documentation: {str(e)}")
 
+
 @router.post("/suggest-cpt-codes")
 async def suggest_cpt_codes(
-    request: CPTSuggestionRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    request: CPTSuggestionRequest, db: Session = Depends(get_db)
 ):
     """Suggest CPT codes based on session details"""
     try:
+        clinic_id = get_current_clinic_id()
         session_service = SessionService(db)
-        
+
         suggestions = session_service.suggest_cpt_codes(
             request.session_duration,
             request.service_type,
@@ -312,22 +313,20 @@ async def suggest_cpt_codes(
             request.assessment,
             request.diagnosis
         )
-        
+
         return {"suggested_cpt_codes": suggestions}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error suggesting CPT codes: {str(e)}")
 
+
 @router.get("/patients/{patient_id}/documentation", response_model=List[ClinicalDocumentationResponse])
 async def get_patient_documentation(
-    patient_id: str,
-    clinic_id: str = "default_clinic",
-    skip: int = 0,
-    limit: int = 100,
-    db: Session = Depends(get_db)
+    patient_id: str, skip: int = 0, limit: int = 100, db: Session = Depends(get_db)
 ):
     """Get all clinical documentation for a patient"""
     try:
+        clinic_id = get_current_clinic_id()
         session_service = SessionService(db)
 
         # Get sessions for the patient

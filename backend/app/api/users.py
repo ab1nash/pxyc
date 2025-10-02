@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.services.user_service import UserService
 from app.models.database_models import UserRole
+from app.api.dependencies import get_current_clinic_id
 
 router = APIRouter()
 
@@ -56,23 +57,25 @@ class UserLoginResponse(BaseModel):
     token_type: str
     user: UserResponse
 
+
 @router.post("/", response_model=UserResponse)
-async def create_user(user_data: UserCreateRequest, clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def create_user(user_data: UserCreateRequest, db: Session = Depends(get_db)):
     """Create a new user"""
     try:
+        clinic_id = get_current_clinic_id()
         user_service = UserService(db)
-        
+
         # Convert to dict
         user_dict = user_data.dict()
         user_dict['hashed_password'] = user_dict.pop('password')  # Rename password to hashed_password
-        
+
         # Validate data
         errors = user_service.validate_user_data(user_dict)
         if errors:
             raise HTTPException(status_code=400, detail=f"Validation errors: {', '.join(errors)}")
-        
+
         user = user_service.create_user(clinic_id, user_dict)
-        
+
         return UserResponse(
             id=user.id,
             username=user.username,
@@ -86,25 +89,27 @@ async def create_user(user_data: UserCreateRequest, clinic_id: str = "default_cl
             created_at=user.created_at.isoformat(),
             updated_at=user.updated_at.isoformat()
         )
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error creating user: {str(e)}")
 
+
 @router.post("/login", response_model=UserLoginResponse)
-async def login_user(login_data: UserLoginRequest, clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def login_user(login_data: UserLoginRequest, db: Session = Depends(get_db)):
     """Authenticate user and return access token"""
     try:
+        clinic_id = get_current_clinic_id()
         user_service = UserService(db)
-        
+
         user = user_service.authenticate_user(login_data.username, login_data.password, clinic_id)
-        
+
         if not user:
             raise HTTPException(status_code=401, detail="Invalid username or password")
-        
+
         # In a real implementation, you would generate a JWT token here
         # For now, we'll return a simple response
         access_token = "mock_jwt_token_here"
-        
+
         return UserLoginResponse(
             access_token=access_token,
             token_type="bearer",
@@ -122,19 +127,21 @@ async def login_user(login_data: UserLoginRequest, clinic_id: str = "default_cli
                 updated_at=user.updated_at.isoformat()
             )
         )
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error authenticating user: {str(e)}")
 
+
 @router.get("/{user_id}", response_model=UserResponse)
-async def get_user(user_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_user(user_id: str, db: Session = Depends(get_db)):
     """Get user by ID"""
+    clinic_id = get_current_clinic_id()
     user_service = UserService(db)
     user = user_service.get_user(user_id, clinic_id)
-    
+
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    
+
     return UserResponse(
         id=user.id,
         username=user.username,
@@ -149,17 +156,18 @@ async def get_user(user_id: str, clinic_id: str = "default_clinic", db: Session 
         updated_at=user.updated_at.isoformat()
     )
 
+
 @router.get("/", response_model=List[UserResponse])
 async def list_users(
-    clinic_id: str = "default_clinic",
     skip: int = 0,
     limit: int = 100,
     role: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """List users with optional role filtering"""
+    clinic_id = get_current_clinic_id()
     user_service = UserService(db)
-    
+
     # Convert role string to enum if provided
     role_enum = None
     if role:
@@ -167,9 +175,9 @@ async def list_users(
             role_enum = UserRole(role)
         except ValueError:
             raise HTTPException(status_code=400, detail=f"Invalid role: {role}")
-    
+
     users = user_service.get_users(clinic_id, skip, limit, role_enum)
-    
+
     return [
         UserResponse(
             id=user.id,
@@ -187,25 +195,24 @@ async def list_users(
         for user in users
     ]
 
+
 @router.put("/{user_id}", response_model=UserResponse)
 async def update_user(
-    user_id: str,
-    user_data: UserUpdateRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    user_id: str, user_data: UserUpdateRequest, db: Session = Depends(get_db)
 ):
     """Update user information"""
     try:
+        clinic_id = get_current_clinic_id()
         user_service = UserService(db)
-        
+
         # Convert to dict and filter out None values
         update_dict = {k: v for k, v in user_data.dict().items() if v is not None}
-        
+
         user = user_service.update_user(user_id, clinic_id, update_dict)
-        
+
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
-        
+
         return UserResponse(
             id=user.id,
             username=user.username,
@@ -219,57 +226,62 @@ async def update_user(
             created_at=user.created_at.isoformat(),
             updated_at=user.updated_at.isoformat()
         )
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error updating user: {str(e)}")
+
 
 @router.post("/{user_id}/change-password")
 async def change_password(
     user_id: str,
     password_data: UserChangePasswordRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Change user password"""
     try:
+        clinic_id = get_current_clinic_id()
         user_service = UserService(db)
-        
+
         success = user_service.change_password(
             user_id, 
             clinic_id, 
             password_data.old_password, 
             password_data.new_password
         )
-        
+
         if not success:
             raise HTTPException(status_code=400, detail="Invalid old password")
-        
+
         return {"message": "Password changed successfully"}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error changing password: {str(e)}")
 
+
 @router.post("/{user_id}/deactivate")
-async def deactivate_user(user_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def deactivate_user(user_id: str, db: Session = Depends(get_db)):
     """Deactivate a user"""
     try:
+        clinic_id = get_current_clinic_id()
         user_service = UserService(db)
         user = user_service.deactivate_user(user_id, clinic_id)
-        
+
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
-        
+
         return {"message": "User deactivated successfully"}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error deactivating user: {str(e)}")
 
+
 @router.get("/role/doctors")
-async def get_doctors(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_doctors(db: Session = Depends(get_db)):
     """Get all doctors in clinic"""
+    clinic_id = get_current_clinic_id()
     user_service = UserService(db)
     doctors = user_service.get_doctors(clinic_id)
-    
+
     return [
         UserResponse(
             id=user.id,
@@ -287,12 +299,14 @@ async def get_doctors(clinic_id: str = "default_clinic", db: Session = Depends(g
         for user in doctors
     ]
 
+
 @router.get("/role/admins")
-async def get_admins(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_admins(db: Session = Depends(get_db)):
     """Get all admins in clinic"""
+    clinic_id = get_current_clinic_id()
     user_service = UserService(db)
     admins = user_service.get_admins(clinic_id)
-    
+
     return [
         UserResponse(
             id=user.id,
@@ -310,12 +324,14 @@ async def get_admins(clinic_id: str = "default_clinic", db: Session = Depends(ge
         for user in admins
     ]
 
+
 @router.get("/role/billers")
-async def get_billers(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_billers(db: Session = Depends(get_db)):
     """Get all billers in clinic"""
+    clinic_id = get_current_clinic_id()
     user_service = UserService(db)
     billers = user_service.get_billers(clinic_id)
-    
+
     return [
         UserResponse(
             id=user.id,
@@ -333,8 +349,10 @@ async def get_billers(clinic_id: str = "default_clinic", db: Session = Depends(g
         for user in billers
     ]
 
+
 @router.get("/statistics/dashboard")
-async def get_user_statistics(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_user_statistics(db: Session = Depends(get_db)):
     """Get user statistics for dashboard"""
+    clinic_id = get_current_clinic_id()
     user_service = UserService(db)
     return user_service.get_user_statistics(clinic_id)

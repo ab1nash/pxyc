@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.services.patient_service import PatientService
 from app.core.data_core.data_schema import Demographics, InsuranceInfo, PreAuthorization
+from app.api.dependencies import get_current_clinic_id
 
 router = APIRouter()
 
@@ -36,11 +37,11 @@ class PatientResponse(BaseModel):
 @router.post("/", response_model=PatientResponse)
 async def create_patient(
     patient_data: PatientCreateRequest,
-    clinic_id: str = "default_clinic",
     db: Session = Depends(get_db),
 ):
     """Create a new patient"""
     try:
+        clinic_id = get_current_clinic_id()
         patient_service = PatientService(db)
 
         # Convert Pydantic models to dict and flatten
@@ -97,10 +98,9 @@ async def create_patient(
 
 
 @router.get("/{patient_id}", response_model=PatientResponse)
-async def get_patient(
-    patient_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)
-):
+async def get_patient(patient_id: str, db: Session = Depends(get_db)):
     """Get patient by ID"""
+    clinic_id = get_current_clinic_id()
     patient_service = PatientService(db)
     patient = patient_service.get_patient(patient_id, clinic_id)
 
@@ -169,13 +169,13 @@ async def get_patient(
 
 @router.get("/", response_model=List[PatientResponse])
 async def list_patients(
-    clinic_id: str = "default_clinic",
     skip: int = 0,
     limit: int = 100,
     include_pre_auths: bool = True,
     db: Session = Depends(get_db),
 ):
     """List all patients for a clinic"""
+    clinic_id = get_current_clinic_id()
     patient_service = PatientService(db)
 
     if include_pre_auths:
@@ -236,11 +236,11 @@ async def list_patients(
 async def update_patient(
     patient_id: str,
     patient_data: PatientUpdateRequest,
-    clinic_id: str = "default_clinic",
     db: Session = Depends(get_db),
 ):
     """Update patient information"""
     try:
+        clinic_id = get_current_clinic_id()
         patient_service = PatientService(db)
 
         # Convert Pydantic models to dict and flatten
@@ -300,10 +300,9 @@ async def update_patient(
 
 
 @router.delete("/{patient_id}")
-async def delete_patient(
-    patient_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)
-):
+async def delete_patient(patient_id: str, db: Session = Depends(get_db)):
     """Delete patient"""
+    clinic_id = get_current_clinic_id()
     patient_service = PatientService(db)
     success = patient_service.delete_patient(patient_id, clinic_id)
 
@@ -314,10 +313,9 @@ async def delete_patient(
 
 
 @router.get("/{patient_id}/pre-auths", response_model=List[PreAuthorization])
-async def get_patient_pre_auths(
-    patient_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)
-):
+async def get_patient_pre_auths(patient_id: str, db: Session = Depends(get_db)):
     """Get patient's pre-authorizations"""
+    clinic_id = get_current_clinic_id()
     patient_service = PatientService(db)
     pre_auths = patient_service.get_patient_pre_auths(patient_id, clinic_id)
 
@@ -331,11 +329,11 @@ async def get_patient_pre_auths(
 async def add_pre_auth(
     patient_id: str,
     pre_auth: PreAuthorization,
-    clinic_id: str = "default_clinic",
     db: Session = Depends(get_db),
 ):
     """Add pre-authorization to patient"""
     try:
+        clinic_id = get_current_clinic_id()
         patient_service = PatientService(db)
 
         # Convert Pydantic model to dict
@@ -367,11 +365,11 @@ async def update_pre_auth(
     patient_id: str,
     pre_auth_id: str,
     pre_auth: PreAuthorization,
-    clinic_id: str = "default_clinic",
     db: Session = Depends(get_db),
 ):
     """Update pre-authorization for patient"""
     try:
+        clinic_id = get_current_clinic_id()
         patient_service = PatientService(db)
 
         # Convert Pydantic model to dict
@@ -404,11 +402,11 @@ async def update_pre_auth(
 async def delete_pre_auth(
     patient_id: str,
     pre_auth_id: str,
-    clinic_id: str = "default_clinic",
     db: Session = Depends(get_db),
 ):
     """Delete pre-authorization for patient"""
     try:
+        clinic_id = get_current_clinic_id()
         patient_service = PatientService(db)
 
         result = patient_service.delete_pre_authorization(
