@@ -88,8 +88,21 @@ pxyc/
 ### Prerequisites
 - Python 3.8+
 - Node.js 16+
-- PostgreSQL 12+
+- PostgreSQL 12+ (production) or SQLite (local dev)
 - Google Gemini API key
+
+### Phase 2: Multi-Clinic Architecture
+
+Pxyc implements **one database per clinic** for HIPAA-compliant data isolation. Each clinic has its own isolated database with no possibility of cross-clinic data access.
+
+**Quick Start for Local Development:**
+```bash
+cd backend
+python init_db.py --clinic all
+```
+
+For complete setup instructions, deployment, and configuration options, see:
+📖 **[Multi-Clinic Setup Guide](docs/MULTI_CLINIC_SETUP.md)**
 
 ### Backend Setup
 
