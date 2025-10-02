@@ -10,7 +10,11 @@ import logging
 from app.database import get_db
 from app.services.claim_service import ClaimService
 from app.models.database_models import ClaimStatus
-from app.api.dependencies import get_current_clinic_id
+from app.core.auth_core.auth_middleware import (
+    get_current_auth_context,
+    get_db_for_auth_context,
+    AuthContext,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -75,10 +79,14 @@ class ClaimResponse(BaseModel):
 
 
 @router.post("/", response_model=ClaimResponse)
-async def create_claim(claim_data: ClaimCreateRequest, db: Session = Depends(get_db)):
+async def create_claim(
+    claim_data: ClaimCreateRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Create a new claim"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         claim_service = ClaimService(db)
 
         # Convert to dict
@@ -126,11 +134,12 @@ async def create_claim(claim_data: ClaimCreateRequest, db: Session = Depends(get
 async def create_claim_from_session(
     session_id: str,
     additional_data: Optional[ClaimCreateRequest] = None,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Create claim from session data"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         claim_service = ClaimService(db)
 
         additional_dict = additional_data.dict() if additional_data else {}
@@ -146,9 +155,13 @@ async def create_claim_from_session(
 
 
 @router.get("/{claim_id}", response_model=ClaimResponse)
-async def get_claim(claim_id: str, db: Session = Depends(get_db)):
+async def get_claim(
+    claim_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Get claim by ID"""
-    clinic_id = get_current_clinic_id()
+    clinic_id = auth_context.clinic_id
     claim_service = ClaimService(db)
     claim = claim_service.get_claim(claim_id, clinic_id)
 
@@ -189,11 +202,12 @@ async def list_claims(
     limit: int = 100,
     status: Optional[str] = None,
     patient_id: Optional[str] = None,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """List claims with optional filtering"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         claim_service = ClaimService(db)
 
         # Convert status string to enum if provided
@@ -267,11 +281,14 @@ async def list_claims(
 
 @router.put("/{claim_id}", response_model=ClaimResponse)
 async def update_claim(
-    claim_id: str, claim_data: ClaimUpdateRequest, db: Session = Depends(get_db)
+    claim_id: str,
+    claim_data: ClaimUpdateRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Update claim information"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         claim_service = ClaimService(db)
 
         # Convert to dict and filter out None values
@@ -315,11 +332,14 @@ async def update_claim(
 
 @router.post("/{claim_id}/submit")
 async def submit_claim(
-    claim_id: str, submit_data: ClaimSubmitRequest, db: Session = Depends(get_db)
+    claim_id: str,
+    submit_data: ClaimSubmitRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Submit a claim for processing"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         claim_service = ClaimService(db)
         claim = claim_service.submit_claim(claim_id, clinic_id)
 
@@ -334,11 +354,14 @@ async def submit_claim(
 
 @router.post("/{claim_id}/approve")
 async def approve_claim(
-    claim_id: str, approve_data: ClaimApproveRequest, db: Session = Depends(get_db)
+    claim_id: str,
+    approve_data: ClaimApproveRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Approve a claim"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         claim_service = ClaimService(db)
         claim = claim_service.approve_claim(claim_id, clinic_id, approve_data.approved_amount)
 
@@ -353,11 +376,14 @@ async def approve_claim(
 
 @router.post("/{claim_id}/deny")
 async def deny_claim(
-    claim_id: str, deny_data: ClaimDenyRequest, db: Session = Depends(get_db)
+    claim_id: str,
+    deny_data: ClaimDenyRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Deny a claim"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         claim_service = ClaimService(db)
         claim = claim_service.deny_claim(claim_id, clinic_id, deny_data.denial_reason)
 
@@ -372,11 +398,14 @@ async def deny_claim(
 
 @router.post("/{claim_id}/appeal")
 async def submit_appeal(
-    claim_id: str, appeal_data: ClaimAppealRequest, db: Session = Depends(get_db)
+    claim_id: str,
+    appeal_data: ClaimAppealRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Submit an appeal for a denied claim"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         claim_service = ClaimService(db)
         claim = claim_service.submit_appeal(claim_id, clinic_id, appeal_data.appeal_notes)
 
@@ -390,9 +419,12 @@ async def submit_appeal(
 
 
 @router.get("/denied/list")
-async def get_denied_claims(db: Session = Depends(get_db)):
+async def get_denied_claims(
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Get denied claims"""
-    clinic_id = get_current_clinic_id()
+    clinic_id = auth_context.clinic_id
     claim_service = ClaimService(db)
     claims = claim_service.get_denied_claims(clinic_id)
 
@@ -428,8 +460,11 @@ async def get_denied_claims(db: Session = Depends(get_db)):
 
 
 @router.get("/statistics/dashboard")
-async def get_claim_statistics(db: Session = Depends(get_db)):
+async def get_claim_statistics(
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Get claim statistics for dashboard"""
-    clinic_id = get_current_clinic_id()
+    clinic_id = auth_context.clinic_id
     claim_service = ClaimService(db)
     return claim_service.get_claim_statistics(clinic_id)

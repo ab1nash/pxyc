@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 
 from app.repositories.patient_repository import PatientRepository
-from app.models.database_models import Patient, PreAuthorization, ServiceType
+from app.models.database_models import Patient, PreAuthorization
 
 
 class PatientService:
@@ -75,9 +75,7 @@ class PatientService:
                     {
                         "id": pa.id,
                         "auth_number": pa.auth_number,
-                        "service_type": (
-                            pa.service_type.value if pa.service_type else None
-                        ),
+                        "service_type": pa.service_type,
                         "approved_sessions": pa.approved_sessions,
                         "used_sessions": pa.used_sessions,
                         "start_date": pa.start_date,
@@ -156,18 +154,8 @@ class PatientService:
             if field not in pre_auth_data or not pre_auth_data[field]:
                 raise ValueError(f"Missing required field: {field}")
 
-        # Normalize service_type to Enum
-        if isinstance(pre_auth_data.get("service_type"), ServiceType):
-            pass
-        else:
-            try:
-                pre_auth_data["service_type"] = ServiceType(
-                    str(pre_auth_data["service_type"])
-                )
-            except Exception:
-                raise ValueError(
-                    f"Invalid service_type: {pre_auth_data['service_type']}"
-                )
+        # service_type is now a string field - no validation needed
+        # Just ensure it's present and non-empty (checked above in required_fields)
 
         return self.patient_repo.add_pre_authorization(patient_id, clinic_id, pre_auth_data)
 

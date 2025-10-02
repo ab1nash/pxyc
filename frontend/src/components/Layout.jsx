@@ -12,6 +12,7 @@ import {
   CssBaseline,
   IconButton,
   Tooltip,
+  Divider,
 } from '@mui/material';
 import {
   Dashboard as DashboardIcon,
@@ -19,10 +20,17 @@ import {
   Schedule as ScheduleIcon,
   MedicalServices as MedicalIcon,
   Receipt as ClaimsIcon,
+  AdminPanelSettings as UserManagementIcon,
   Menu as MenuIcon,
   ChevronLeft as ChevronLeftIcon,
+  Business as BusinessIcon,
+  Logout as LogoutIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { logout } from '../store/slices/authSlice';
+import { getClinicDisplayName } from '../utils/clinicUtils';
+import { useTheme } from '../contexts/ThemeContext';
 
 const drawerWidth = 240;
 const collapsedDrawerWidth = 64;
@@ -33,16 +41,32 @@ const menuItems = [
   { text: 'Schedule', icon: <ScheduleIcon />, path: '/schedule' },
   { text: 'Medical Coding', icon: <MedicalIcon />, path: '/medical-coding' },
   { text: 'Claims', icon: <ClaimsIcon />, path: '/claims' },
+  { text: 'Manage', icon: <UserManagementIcon />, path: '/user-management', adminOnly: true },
 ];
 
 const Layout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const dispatch = useDispatch();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const { user } = useSelector((state) => state.auth);
+  const { colors } = useTheme();
 
   const toggleDrawer = () => {
     setIsCollapsed(!isCollapsed);
   };
+
+  const handleLogout = async () => {
+    await dispatch(logout());
+    navigate('/login');
+  };
+
+  const clinicName = user?.clinic_id ? getClinicDisplayName(user.clinic_id) : 'Unknown Clinic';
+
+  // Filter menu items based on user role
+  const visibleMenuItems = menuItems.filter(item =>
+    !item.adminOnly || user?.role === 'admin'
+  );
 
   return (
     <Box sx={{ display: 'flex' }}>
@@ -53,12 +77,35 @@ const Layout = ({ children }) => {
           width: `calc(100% - ${isCollapsed ? collapsedDrawerWidth : drawerWidth}px)`,
           ml: `${isCollapsed ? collapsedDrawerWidth : drawerWidth}px`,
           transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          background: colors.gradient,
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.1)',
         }}
       >
         <Toolbar>
-          <Typography variant="h6" noWrap component="div">
+          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1, fontWeight: 600 }}>
             Pxyc - Behavioral Health RCM
           </Typography>
+
+          {/* User info and logout */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant="body2" sx={{ color: 'white', fontWeight: 500 }}>
+              {user?.full_name || user?.username}
+            </Typography>
+
+            <Tooltip title="Logout">
+              <IconButton
+                color="inherit"
+                onClick={handleLogout}
+                sx={{
+                  '&:hover': {
+                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                  },
+                }}
+              >
+                <LogoutIcon />
+              </IconButton>
+            </Tooltip>
+          </Box>
         </Toolbar>
       </AppBar>
       
@@ -73,7 +120,9 @@ const Layout = ({ children }) => {
             transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
             overflowX: 'hidden',
             borderRight: '1px solid',
-            borderColor: 'divider',
+            borderColor: colors.border,
+            background: colors.cardBackground,
+            boxShadow: '2px 0 10px rgba(0, 0, 0, 0.1)',
           },
         }}
         variant="permanent"
@@ -101,9 +150,14 @@ const Layout = ({ children }) => {
             </IconButton>
           </Box>
         </Toolbar>
-        <Box sx={{ overflow: 'auto' }}>
-          <List>
-            {menuItems.map((item) => (
+        <Box sx={{
+          overflow: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          height: '100%'
+        }}>
+          <List sx={{ flexGrow: 1 }}>
+            {visibleMenuItems.map((item) => (
               <Tooltip
                 key={item.text}
                 title={isCollapsed ? item.text : ''}
@@ -120,17 +174,19 @@ const Layout = ({ children }) => {
                     px: isCollapsed ? 1.5 : 2,
                     transition: 'all 0.2s ease-in-out',
                     borderRadius: 1,
+                    margin: '4px 8px',
                     '&:hover': {
-                      backgroundColor: 'action.hover',
+                      backgroundColor: colors.hover,
                       '& .MuiListItemIcon-root': {
-                        color: 'primary.main',
+                        color: colors.primary,
                       },
                     },
                     '&.Mui-selected': {
-                      backgroundColor: 'primary.main',
+                      background: colors.gradient,
                       color: 'white',
                       '&:hover': {
-                        backgroundColor: 'primary.dark',
+                        background: colors.gradient,
+                        filter: 'brightness(1.1)',
                       },
                       '& .MuiListItemIcon-root': {
                         color: 'white',
@@ -151,6 +207,48 @@ const Layout = ({ children }) => {
               </Tooltip>
             ))}
           </List>
+
+          {/* Clinic name at bottom - shows current user's clinic */}
+          <Box sx={{
+            mt: 'auto',
+            p: 2,
+            borderTop: '1px solid',
+            borderColor: 'divider',
+            backgroundColor: 'background.paper'
+          }}>
+            <Tooltip
+              title={isCollapsed ? clinicName : ''}
+              placement="right"
+              arrow
+            >
+              <Box sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: isCollapsed ? 'center' : 'flex-start',
+                gap: 1,
+                color: 'text.secondary',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+              }}>
+                <BusinessIcon sx={{ fontSize: 16 }} />
+                {!isCollapsed && (
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontSize: '0.875rem',
+                      fontWeight: 500,
+                      color: 'text.secondary',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {clinicName}
+                  </Typography>
+                )}
+              </Box>
+            </Tooltip>
+          </Box>
         </Box>
       </Drawer>
       
@@ -158,7 +256,8 @@ const Layout = ({ children }) => {
         component="main"
         sx={{
           flexGrow: 1,
-          bgcolor: 'background.default',
+          background: colors.background,
+          minHeight: '100vh',
           p: 3,
           width: `calc(100% - ${isCollapsed ? collapsedDrawerWidth : drawerWidth}px)`,
           transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',

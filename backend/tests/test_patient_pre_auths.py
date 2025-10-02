@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.database import get_db
 from app.services.patient_service import PatientService
-from app.models.database_models import Patient, PreAuthorization, ServiceType
+from app.models.database_models import Patient, PreAuthorization
 
 
 class TestPatientPreAuths:
@@ -88,7 +88,7 @@ class TestPatientPreAuths:
                 patient_id="patient-1",
                 clinic_id="default_clinic",
                 auth_number="AUTH001",
-                service_type=ServiceType.INDIVIDUAL_THERAPY,
+                service_type="Individual Therapy",
                 approved_sessions=12,
                 used_sessions=3,
                 start_date="2024-01-01",
@@ -96,29 +96,31 @@ class TestPatientPreAuths:
                 is_active=True,
                 payer_name="Blue Cross Blue Shield",
                 created_at=datetime.now(),
-                updated_at=datetime.now()
+                updated_at=datetime.now(),
             ),
             PreAuthorization(
                 id="preauth-2",
                 patient_id="patient-2",
                 clinic_id="default_clinic",
                 auth_number="AUTH002",
-                service_type=ServiceType.INDIVIDUAL_THERAPY,
+                service_type="Individual Therapy",
                 approved_sessions=12,
                 used_sessions=9,
                 start_date=(today - timedelta(days=80)).strftime("%Y-%m-%d"),
-                end_date=(today + timedelta(days=10)).strftime("%Y-%m-%d"),  # Expiring soon
+                end_date=(today + timedelta(days=10)).strftime(
+                    "%Y-%m-%d"
+                ),  # Expiring soon
                 is_active=True,
                 payer_name="Aetna",
                 created_at=datetime.now(),
-                updated_at=datetime.now()
+                updated_at=datetime.now(),
             ),
             PreAuthorization(
                 id="preauth-3",
                 patient_id="patient-1",
                 clinic_id="default_clinic",
                 auth_number="AUTH003",
-                service_type=ServiceType.GROUP_THERAPY,
+                service_type="Group Therapy",
                 approved_sessions=8,
                 used_sessions=2,
                 start_date=(today - timedelta(days=30)).strftime("%Y-%m-%d"),
@@ -126,45 +128,45 @@ class TestPatientPreAuths:
                 is_active=True,
                 payer_name="Blue Cross Blue Shield",
                 created_at=datetime.now(),
-                updated_at=datetime.now()
-            )
+                updated_at=datetime.now(),
+            ),
         ]
 
     def test_get_patients_with_pre_auths(self, patient_service, sample_patients, sample_pre_auths):
         """Test getting patients with pre-authorizations included"""
         # Mock the get_patients method
         patient_service.get_patients = Mock(return_value=sample_patients)
-        
+
         # Mock the get_patient_pre_auths method
         def mock_get_patient_pre_auths(patient_id, clinic_id, active_only=False):
             return [pa for pa in sample_pre_auths if pa.patient_id == patient_id]
-        
+
         patient_service.get_patient_pre_auths = Mock(side_effect=mock_get_patient_pre_auths)
-        
+
         # Call the method
         result = patient_service.get_patients_with_pre_auths("default_clinic")
-        
+
         # Assertions
         assert len(result) == 2
-        
+
         # Check patient 1 (has 2 pre-auths)
         patient_1 = next(p for p in result if p["id"] == "patient-1")
         assert patient_1["demographics"]["first_name"] == "John"
         assert patient_1["demographics"]["last_name"] == "Doe"
         assert len(patient_1["pre_auths"]) == 2
-        
+
         # Check pre-auth details for patient 1
         pre_auth_1 = next(pa for pa in patient_1["pre_auths"] if pa["auth_number"] == "AUTH001")
         assert pre_auth_1["service_type"] == "individual_therapy"
         assert pre_auth_1["approved_sessions"] == 12
         assert pre_auth_1["used_sessions"] == 3
         assert pre_auth_1["is_active"] == True
-        
+
         # Check patient 2 (has 1 pre-auth)
         patient_2 = next(p for p in result if p["id"] == "patient-2")
         assert patient_2["demographics"]["first_name"] == "Jane"
         assert len(patient_2["pre_auths"]) == 1
-        
+
         # Verify get_patient_pre_auths was called for each patient
         assert patient_service.get_patient_pre_auths.call_count == 2
 
@@ -172,21 +174,21 @@ class TestPatientPreAuths:
         """Test that pre-auth data is properly structured"""
         patient_service.get_patients = Mock(return_value=sample_patients[:1])
         patient_service.get_patient_pre_auths = Mock(return_value=sample_pre_auths[:1])
-        
+
         result = patient_service.get_patients_with_pre_auths("default_clinic")
-        
+
         pre_auth = result[0]["pre_auths"][0]
-        
+
         # Check all required fields are present
         required_fields = [
             "id", "auth_number", "service_type", "approved_sessions", 
             "used_sessions", "start_date", "end_date", "is_active", 
             "payer_name", "created_at", "updated_at"
         ]
-        
+
         for field in required_fields:
             assert field in pre_auth, f"Missing field: {field}"
-        
+
         # Check data types
         assert isinstance(pre_auth["approved_sessions"], int)
         assert isinstance(pre_auth["used_sessions"], int)
@@ -197,9 +199,9 @@ class TestPatientPreAuths:
         """Test handling of patients with no pre-authorizations"""
         patient_service.get_patients = Mock(return_value=sample_patients)
         patient_service.get_patient_pre_auths = Mock(return_value=[])
-        
+
         result = patient_service.get_patients_with_pre_auths("default_clinic")
-        
+
         # All patients should have empty pre_auths arrays
         for patient in result:
             assert patient["pre_auths"] == []
@@ -222,12 +224,12 @@ class TestPatientPreAuths:
             created_at=datetime.now(),
             updated_at=datetime.now()
         )
-        
+
         patient_service.get_patients = Mock(return_value=sample_patients[:1])
         patient_service.get_patient_pre_auths = Mock(return_value=[inactive_pre_auth])
-        
+
         result = patient_service.get_patients_with_pre_auths("default_clinic")
-        
+
         # Verify inactive pre-auth is included
         pre_auths = result[0]["pre_auths"]
         assert len(pre_auths) == 1

@@ -1,3 +1,17 @@
+:root {
+  /* Default theme colors - will be overridden by theme context */
+  --primary-color: #667eea;
+  --secondary-color: #764ba2;
+  --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --light-gradient: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  --background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  --card-background: #ffffff;
+  --text: #374151;
+  --text-secondary: #6b7280;
+  --border: #e5e7eb;
+  --hover: rgba(102, 126, 234, 0.1);
+  --selected: rgba(102, 126, 234, 0.2);
+}
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
@@ -5,6 +19,8 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background: var(--background);
+    color: var(--text);
 }
 
 code {
@@ -14,4 +30,43 @@ code {
 
 * {
   box-sizing: border-box;
+}
+
+/* Global theme-aware styles */
+.theme-card {
+  background: var(--card-background);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--border);
+}
+
+.theme-button {
+  background: var(--gradient);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 24px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.theme-button:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.theme-input {
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 15px;
+  transition: all 0.2s;
+  outline: none;
+}
+
+.theme-input:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
 }

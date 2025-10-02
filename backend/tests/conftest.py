@@ -6,6 +6,8 @@ import sys
 import os
 from fastapi.testclient import TestClient
 from unittest.mock import Mock, patch
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 # Add the backend directory to Python path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -56,3 +58,50 @@ def mock_patient_data():
         },
         "notes": "Test patient notes"
     }
+
+
+@pytest.fixture
+def setup_test_databases():
+    """
+    Set up in-memory test databases for tenant isolation testing.
+    Creates separate databases for clinic_a and clinic_b, plus metadata database.
+    """
+    from app.database import Base, _clinic_engines, _clinic_session_makers
+    from app.metadata_db import metadata_engine, metadata_session_maker, MetadataBase
+
+    # Create in-memory SQLite databases for test clinics
+    test_clinics = ["clinic_a", "clinic_b"]
+
+    for clinic_id in test_clinics:
+        # Create in-memory database
+        engine = create_engine(
+            "sqlite:///:memory:", connect_args={"check_same_thread": False}
+        )
+
+        # Store in global cache
+        _clinic_engines[clinic_id] = engine
+        _clinic_session_makers[clinic_id] = sessionmaker(
+            autocommit=False, autoflush=False, bind=engine
+        )
+
+        # Create all tables
+        Base.metadata.create_all(bind=engine)
+
+    # Also create metadata database for user registry
+    if metadata_engine:
+        MetadataBase.metadata.drop_all(bind=metadata_engine)
+        MetadataBase.metadata.create_all(bind=metadata_engine)
+
+    yield
+
+    # Cleanup clinic databases
+    for clinic_id in test_clinics:
+        if clinic_id in _clinic_engines:
+            _clinic_engines[clinic_id].dispose()
+            del _clinic_engines[clinic_id]
+        if clinic_id in _clinic_session_makers:
+            del _clinic_session_makers[clinic_id]
+
+    # Cleanup metadata database
+    if metadata_engine:
+        MetadataBase.metadata.drop_all(bind=metadata_engine)

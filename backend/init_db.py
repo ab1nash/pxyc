@@ -20,11 +20,30 @@ from app.services.patient_service import PatientService
 from app.services.session_service import SessionService
 from app.repositories.user_repository import UserRepository
 from app.repositories.medical_code_repository import MedicalCodeRepository
-from app.models.database_models import UserRole, ServiceType
+from app.models.database_models import UserRole
 from app.core.data_core.data_schema import Demographics, InsuranceInfo
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def add_riverside_wellness_sample_data(clinic_id: str):
+    """
+    Add additional sample data specifically for Riverside Wellness clinic.
+    This provides more comprehensive test data for the Riverside Wellness clinic.
+
+    Args:
+        clinic_id: The clinic identifier (should be 'riverside_wellness')
+    """
+    if clinic_id != "riverside_wellness":
+        return
+
+    logger.info("Adding additional sample data for Riverside Wellness...")
+
+    # Since we use the same base data from init_db for all clinics,
+    # Riverside Wellness already has sufficient sample data
+    # This function can be expanded in the future if clinic-specific data is needed
+    logger.info("✅ Riverside Wellness uses standard sample data")
 
 
 def create_db_tables(clinic_id: str = "default_clinic"):
@@ -83,19 +102,22 @@ def init_db(clinic_id: str = "default_clinic"):
         # 1. Create a default admin user
         user_service = UserService(db)
 
-        # Get admin password from environment variable
-        admin_password = os.getenv("DEFAULT_ADMIN_PASSWORD", "supersecretpassword")
-        if admin_password == "supersecretpassword":
-            logger.warning(
-                "Using default admin password. Set DEFAULT_ADMIN_PASSWORD environment variable."
-            )
+        # Use hardcoded default password for development
+        admin_password = "admin123"
+        logger.info("Using development default password: admin123")
 
         # Within each clinic DB, we still store the clinic_id for data integrity
+        # Use simple 'admin' for default_clinic, prefixed for others
+        admin_username = (
+            "admin" if clinic_id == "default_clinic" else f"admin_{clinic_id}"
+        )
+        admin_email = f"admin@{clinic_id}.com"
+
         admin_user = user_service.create_user(
             clinic_id,
             {
-                "username": "admin",
-                "email": f"admin@{clinic_id}.com",
+                "username": admin_username,
+                "email": admin_email,
                 "full_name": "System Administrator",
                 "role": "admin",
                 "hashed_password": admin_password,
@@ -104,11 +126,17 @@ def init_db(clinic_id: str = "default_clinic"):
         )
         logger.info(f"Created admin user: {admin_user.username}")
 
+        # Use simple 'drtaylor' for default_clinic, prefixed for others
+        doctor_username = (
+            "drtaylor" if clinic_id == "default_clinic" else f"drtaylor_{clinic_id}"
+        )
+        doctor_email = f"drtaylor@{clinic_id}.com"
+
         doctor_user = user_service.create_user(
             clinic_id,
             {
-                "username": "drtaylor",
-                "email": f"drtaylor@{clinic_id}.com",
+                "username": doctor_username,
+                "email": doctor_email,
                 "full_name": "Dr. Evelyn Taylor",
                 "role": "doctor",
                 "hashed_password": admin_password,  # Using same password for simplicity
@@ -244,7 +272,7 @@ def init_db(clinic_id: str = "default_clinic"):
             clinic_id,
             {
                 "auth_number": "AUTH001-2024",
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "approved_sessions": 12,
                 "used_sessions": 3,
                 "start_date": "2024-01-01",
@@ -260,7 +288,7 @@ def init_db(clinic_id: str = "default_clinic"):
             clinic_id,
             {
                 "auth_number": "AUTH002-2024",
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "approved_sessions": 16,
                 "used_sessions": 5,
                 "start_date": "2024-02-01",
@@ -276,7 +304,7 @@ def init_db(clinic_id: str = "default_clinic"):
             clinic_id,
             {
                 "auth_number": "AUTH003-2023",
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "approved_sessions": 10,
                 "used_sessions": 8,
                 "start_date": "2023-06-01",
@@ -295,7 +323,7 @@ def init_db(clinic_id: str = "default_clinic"):
             clinic_id,
             {
                 "auth_number": "AUTH004-2024",
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "approved_sessions": 8,
                 "used_sessions": 6,
                 "start_date": "2024-09-01",
@@ -314,7 +342,7 @@ def init_db(clinic_id: str = "default_clinic"):
             "patient_id": patient1.id,
             "doctor_id": doctor_user.id,
             "duration": 45,
-            "service_type": ServiceType.INDIVIDUAL_THERAPY,
+            "service_type": "Individual Therapy",
             "assessment": "Patient reports feelings of anxiety and stress related to work.",
             "diagnosis": "Generalized Anxiety Disorder (F41.1)",
             "treatment_plan": "Continue weekly cognitive behavioral therapy sessions. Patient to practice mindfulness exercises.",
@@ -330,7 +358,7 @@ def init_db(clinic_id: str = "default_clinic"):
             "patient_id": patient2.id,
             "doctor_id": doctor_user.id,
             "duration": 60,
-            "service_type": ServiceType.INDIVIDUAL_THERAPY,
+            "service_type": "Individual Therapy",
             "assessment": "Patient is making progress with coping mechanisms for depression.",
             "diagnosis": "Major Depressive Disorder, recurrent, moderate (F33.1)",
             "treatment_plan": "Explore underlying causes of recent depressive episode. Adjust medication if necessary.",
@@ -346,7 +374,7 @@ def init_db(clinic_id: str = "default_clinic"):
             "patient_id": patient1.id,
             "doctor_id": doctor_user.id,
             "duration": 45,
-            "service_type": ServiceType.INDIVIDUAL_THERAPY,
+            "service_type": "Individual Therapy",
             "assessment": "Follow-up session. Patient reports improvement in managing anxiety.",
             "diagnosis": "Generalized Anxiety Disorder (F41.1)",
             "treatment_plan": "Reinforce CBT techniques. Discussed strategies for handling workplace stressors.",
@@ -363,7 +391,7 @@ def init_db(clinic_id: str = "default_clinic"):
             "patient_id": patient3.id,
             "doctor_id": doctor_user.id,
             "duration": 50,
-            "service_type": ServiceType.INDIVIDUAL_THERAPY,
+            "service_type": "Individual Therapy",
             "assessment": "Patient struggling with work-life balance and stress management.",
             "diagnosis": "Adjustment Disorder with Mixed Anxiety and Depressed Mood (F43.23)",
             "treatment_plan": "Focus on stress reduction techniques and coping strategies for workplace challenges.",
@@ -379,7 +407,7 @@ def init_db(clinic_id: str = "default_clinic"):
             "patient_id": patient4.id,
             "doctor_id": doctor_user.id,
             "duration": 45,
-            "service_type": ServiceType.INDIVIDUAL_THERAPY,
+            "service_type": "Individual Therapy",
             "assessment": "Young adult presenting with academic stress and social anxiety.",
             "diagnosis": "Social Anxiety Disorder (F40.10)",
             "treatment_plan": "CBT approach focusing on exposure therapy and social skills development.",
@@ -397,6 +425,9 @@ def init_db(clinic_id: str = "default_clinic"):
         logger.info("Populated initial medical codes.")
 
         logger.info("✅ Initial data populated successfully!")
+
+        # 5. Add additional sample data for specific clinics
+        add_riverside_wellness_sample_data(clinic_id)
 
     except Exception as e:
         logger.error(f"❌ Error populating initial data: {e}")

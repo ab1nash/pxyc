@@ -15,10 +15,14 @@ This directory contains industry-standard API connection tests using **pytest** 
 
 ```
 tests/
-├── conftest.py              # Pytest configuration and fixtures
-├── test_api_connection.py   # Unit tests with mocks
-├── test_live_api.py         # Integration tests against live API
-└── README.md               # This file
+├── conftest.py                    # Pytest configuration and fixtures
+├── test_api_connection.py         # Unit tests with mocks
+├── test_live_api.py               # Integration tests against live API
+├── test_tenant_isolation.py       # Tenant/clinic isolation tests
+├── test_error_handling.py         # Error handling tests
+├── test_patient_pre_auths.py      # Patient pre-authorization tests
+├── test_scheduler_*.py            # Scheduler tests
+└── README.md                     # This file
 ```
 
 ## Running Tests
@@ -46,8 +50,20 @@ pytest tests/test_live_api.py -v
 
 ### All Tests
 ```bash
-# Run both unit and integration tests
+# Run all tests
+pytest tests/ -v
+
+# Run only API tests
 pytest tests/ -v -m api
+
+# Run only database tests
+pytest tests/ -v -m database
+
+# Run only auth tests
+pytest tests/ -v -m auth
+
+# Run tenant isolation tests specifically
+pytest tests/test_tenant_isolation.py -v
 ```
 
 ## Test Categories
@@ -61,6 +77,14 @@ pytest tests/ -v -m api
 - **TestLiveAPIConnection**: Tests against running API server
 - Real HTTP requests to verify actual functionality
 - Performance testing with concurrent requests
+
+### Tenant Isolation Tests (`test_tenant_isolation.py`) ⭐ NEW
+- **TestTenantIsolation**: Verifies one-database-per-tenant architecture
+  - `test_user_isolation_between_clinics`: Users cannot cross clinic boundaries
+  - `test_patient_isolation_between_clinics`: Patients cannot cross clinic boundaries
+  - `test_list_users_only_returns_clinic_users`: List operations are scoped correctly
+- Critical for HIPAA compliance and data isolation
+- Verifies auth context properly routes to correct clinic database
 
 ## Mocking Strategy
 
@@ -97,6 +121,8 @@ def mock_patient_data():
 - `@pytest.mark.unit`: Unit tests
 - `@pytest.mark.integration`: Integration tests
 - `@pytest.mark.slow`: Slow-running tests
+- `@pytest.mark.auth`: Authentication/authorization tests
+- `@pytest.mark.database`: Database-related tests
 
 ## Coverage
 

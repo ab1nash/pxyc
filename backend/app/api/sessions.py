@@ -9,8 +9,11 @@ import logging
 
 from app.database import get_db
 from app.services.session_service import SessionService
-from app.models.database_models import ServiceType
-from app.api.dependencies import get_current_clinic_id
+from app.core.auth_core.auth_middleware import (
+    get_current_auth_context,
+    get_db_for_auth_context,
+    AuthContext,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -71,11 +74,13 @@ class SessionResponse(BaseModel):
 
 @router.post("/", response_model=SessionResponse)
 async def create_session(
-    session_data: SessionCreateRequest, db: Session = Depends(get_db)
+    session_data: SessionCreateRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Create a new session"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
 
         # Convert session_data to dict
@@ -94,7 +99,7 @@ async def create_session(
             doctor_id=session.doctor_id,
             session_date=session.session_date.isoformat(),
             duration=session.duration,
-            service_type=session.service_type.value,
+            service_type=session.service_type,
             is_telehealth=session.is_telehealth,
             assessment=session.assessment,
             diagnosis=session.diagnosis,
@@ -108,7 +113,7 @@ async def create_session(
             is_coded=session.is_coded,
             is_ready_for_claim=session.is_ready_for_claim,
             created_at=session.created_at.isoformat(),
-            updated_at=session.updated_at.isoformat()
+            updated_at=session.updated_at.isoformat(),
         )
 
     except Exception as e:
@@ -116,9 +121,13 @@ async def create_session(
 
 
 @router.get("/{session_id}", response_model=SessionResponse)
-async def get_session(session_id: str, db: Session = Depends(get_db)):
+async def get_session(
+    session_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Get session by ID"""
-    clinic_id = get_current_clinic_id()
+    clinic_id = auth_context.clinic_id
     session_service = SessionService(db)
     session = session_service.get_session(session_id, clinic_id)
 
@@ -131,7 +140,7 @@ async def get_session(session_id: str, db: Session = Depends(get_db)):
         doctor_id=session.doctor_id,
         session_date=session.session_date.isoformat(),
         duration=session.duration,
-        service_type=session.service_type.value,
+        service_type=session.service_type,
         is_telehealth=session.is_telehealth,
         assessment=session.assessment,
         diagnosis=session.diagnosis,
@@ -145,7 +154,7 @@ async def get_session(session_id: str, db: Session = Depends(get_db)):
         is_coded=session.is_coded,
         is_ready_for_claim=session.is_ready_for_claim,
         created_at=session.created_at.isoformat(),
-        updated_at=session.updated_at.isoformat()
+        updated_at=session.updated_at.isoformat(),
     )
 
 
@@ -155,11 +164,12 @@ async def list_sessions(
     limit: int = 100,
     patient_id: Optional[str] = None,
     doctor_id: Optional[str] = None,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """List sessions with optional filtering"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
         sessions = session_service.get_sessions(
             clinic_id, skip, limit, patient_id, doctor_id
@@ -176,7 +186,7 @@ async def list_sessions(
                 doctor_id=session.doctor_id,
                 session_date=session.session_date.isoformat(),
                 duration=session.duration,
-                service_type=session.service_type.value,
+                service_type=session.service_type,
                 is_telehealth=session.is_telehealth,
                 assessment=session.assessment,
                 diagnosis=session.diagnosis,
@@ -204,11 +214,14 @@ async def list_sessions(
 
 @router.put("/{session_id}", response_model=SessionResponse)
 async def update_session(
-    session_id: str, session_data: SessionUpdateRequest, db: Session = Depends(get_db)
+    session_id: str,
+    session_data: SessionUpdateRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Update session information"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
 
         # Convert to dict and filter out None values
@@ -225,7 +238,7 @@ async def update_session(
             doctor_id=session.doctor_id,
             session_date=session.session_date.isoformat(),
             duration=session.duration,
-            service_type=session.service_type.value,
+            service_type=session.service_type,
             is_telehealth=session.is_telehealth,
             assessment=session.assessment,
             diagnosis=session.diagnosis,
@@ -239,7 +252,7 @@ async def update_session(
             is_coded=session.is_coded,
             is_ready_for_claim=session.is_ready_for_claim,
             created_at=session.created_at.isoformat(),
-            updated_at=session.updated_at.isoformat()
+            updated_at=session.updated_at.isoformat(),
         )
 
     except Exception as e:
@@ -248,11 +261,14 @@ async def update_session(
 
 @router.post("/{session_id}/code")
 async def code_session(
-    session_id: str, coding_data: SessionCodingRequest, db: Session = Depends(get_db)
+    session_id: str,
+    coding_data: SessionCodingRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Code a session with medical codes"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
 
         coding_dict = coding_data.dict()
@@ -268,10 +284,13 @@ async def code_session(
 
 
 @router.get("/uncoded/list", response_model=List[SessionResponse])
-async def get_uncoded_sessions(db: Session = Depends(get_db)):
+async def get_uncoded_sessions(
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Get sessions that need coding"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
         sessions = session_service.get_uncoded_sessions(clinic_id)
 
@@ -286,7 +305,7 @@ async def get_uncoded_sessions(db: Session = Depends(get_db)):
                 doctor_id=session.doctor_id,
                 session_date=session.session_date.isoformat(),
                 duration=session.duration,
-                service_type=session.service_type.value,
+                service_type=session.service_type,
                 is_telehealth=session.is_telehealth,
                 assessment=session.assessment,
                 diagnosis=session.diagnosis,
@@ -313,10 +332,13 @@ async def get_uncoded_sessions(db: Session = Depends(get_db)):
 
 
 @router.get("/ready-for-claim/list", response_model=List[SessionResponse])
-async def get_sessions_ready_for_claim(db: Session = Depends(get_db)):
+async def get_sessions_ready_for_claim(
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Get sessions ready for claim generation"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
         sessions = session_service.get_sessions_ready_for_claim(clinic_id)
 
@@ -331,7 +353,7 @@ async def get_sessions_ready_for_claim(db: Session = Depends(get_db)):
                 doctor_id=session.doctor_id,
                 session_date=session.session_date.isoformat(),
                 duration=session.duration,
-                service_type=session.service_type.value,
+                service_type=session.service_type,
                 is_telehealth=session.is_telehealth,
                 assessment=session.assessment,
                 diagnosis=session.diagnosis,
@@ -359,9 +381,13 @@ async def get_sessions_ready_for_claim(db: Session = Depends(get_db)):
 
 
 @router.get("/suggest-cpt/{duration}")
-async def suggest_cpt_code(duration: int, db: Session = Depends(get_db)):
+async def suggest_cpt_code(
+    duration: int,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Suggest CPT code for session duration"""
-    clinic_id = get_current_clinic_id()
+    clinic_id = auth_context.clinic_id
     session_service = SessionService(db)
     suggested_code = session_service.suggest_cpt_code(duration)
 

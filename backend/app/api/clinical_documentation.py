@@ -8,8 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.services.session_service import SessionService
-from app.models.database_models import ServiceType
-from app.api.dependencies import get_current_clinic_id
+from app.core.auth_core.auth_middleware import (
+    get_current_auth_context,
+    get_db_for_auth_context,
+    AuthContext,
+)
 
 router = APIRouter()
 
@@ -61,11 +64,12 @@ class CPTSuggestionRequest(BaseModel):
 async def add_clinical_documentation(
     session_id: str,
     documentation: ClinicalDocumentationRequest,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Add clinical documentation to a session"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
 
         # Get the session
@@ -96,10 +100,10 @@ async def add_clinical_documentation(
         # Get suggested CPT codes
         suggested_cpt_codes = session_service.suggest_cpt_codes(
             updated_session.duration,
-            updated_session.service_type.value,
+            updated_session.service_type,
             updated_session.is_telehealth,
             documentation.assessment,
-            documentation.diagnosis
+            documentation.diagnosis,
         )
 
         # Get patient and doctor info
@@ -122,7 +126,7 @@ async def add_clinical_documentation(
             session_date=updated_session.session_date.date().isoformat(),
             session_time=updated_session.session_date.time().strftime("%H:%M"),
             duration=updated_session.duration,
-            service_type=updated_session.service_type.value,
+            service_type=updated_session.service_type,
             is_telehealth=updated_session.is_telehealth,
             assessment=updated_session.assessment,
             diagnosis=updated_session.diagnosis,
@@ -146,10 +150,14 @@ async def add_clinical_documentation(
 
 
 @router.get("/sessions/{session_id}/documentation", response_model=ClinicalDocumentationResponse)
-async def get_clinical_documentation(session_id: str, db: Session = Depends(get_db)):
+async def get_clinical_documentation(
+    session_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Get clinical documentation for a session"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
 
         # Get the session
@@ -171,10 +179,10 @@ async def get_clinical_documentation(session_id: str, db: Session = Depends(get_
         # Get suggested CPT codes
         suggested_cpt_codes = session_service.suggest_cpt_codes(
             session.duration,
-            session.service_type.value,
+            session.service_type,
             session.is_telehealth,
             session.assessment,
-            session.diagnosis
+            session.diagnosis,
         )
 
         return ClinicalDocumentationResponse(
@@ -186,7 +194,7 @@ async def get_clinical_documentation(session_id: str, db: Session = Depends(get_
             session_date=session.session_date.date().isoformat(),
             session_time=session.session_date.time().strftime("%H:%M"),
             duration=session.duration,
-            service_type=session.service_type.value,
+            service_type=session.service_type,
             is_telehealth=session.is_telehealth,
             assessment=session.assessment,
             diagnosis=session.diagnosis,
@@ -213,11 +221,12 @@ async def get_clinical_documentation(session_id: str, db: Session = Depends(get_
 async def update_clinical_documentation(
     session_id: str,
     documentation: ClinicalDocumentationRequest,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Update clinical documentation for a session"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
 
         # Get the session
@@ -248,10 +257,10 @@ async def update_clinical_documentation(
         # Get suggested CPT codes
         suggested_cpt_codes = session_service.suggest_cpt_codes(
             updated_session.duration,
-            updated_session.service_type.value,
+            updated_session.service_type,
             updated_session.is_telehealth,
             documentation.assessment,
-            documentation.diagnosis
+            documentation.diagnosis,
         )
 
         # Get patient and doctor info
@@ -274,7 +283,7 @@ async def update_clinical_documentation(
             session_date=updated_session.session_date.date().isoformat(),
             session_time=updated_session.session_date.time().strftime("%H:%M"),
             duration=updated_session.duration,
-            service_type=updated_session.service_type.value,
+            service_type=updated_session.service_type,
             is_telehealth=updated_session.is_telehealth,
             assessment=updated_session.assessment,
             diagnosis=updated_session.diagnosis,
@@ -299,11 +308,13 @@ async def update_clinical_documentation(
 
 @router.post("/suggest-cpt-codes")
 async def suggest_cpt_codes(
-    request: CPTSuggestionRequest, db: Session = Depends(get_db)
+    request: CPTSuggestionRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Suggest CPT codes based on session details"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
 
         suggestions = session_service.suggest_cpt_codes(
@@ -322,11 +333,15 @@ async def suggest_cpt_codes(
 
 @router.get("/patients/{patient_id}/documentation", response_model=List[ClinicalDocumentationResponse])
 async def get_patient_documentation(
-    patient_id: str, skip: int = 0, limit: int = 100, db: Session = Depends(get_db)
+    patient_id: str,
+    skip: int = 0,
+    limit: int = 100,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Get all clinical documentation for a patient"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
 
         # Get sessions for the patient
@@ -348,37 +363,39 @@ async def get_patient_documentation(
             # Get suggested CPT codes
             suggested_cpt_codes = session_service.suggest_cpt_codes(
                 session.duration,
-                session.service_type.value,
+                session.service_type,
                 session.is_telehealth,
                 session.assessment,
-                session.diagnosis
+                session.diagnosis,
             )
 
-            documentation_list.append(ClinicalDocumentationResponse(
-                id=session.id,
-                patient_id=session.patient_id,
-                patient_name=patient_name,
-                doctor_id=session.doctor_id,
-                doctor_name=doctor_name,
-                session_date=session.session_date.date().isoformat(),
-                session_time=session.session_date.time().strftime("%H:%M"),
-                duration=session.duration,
-                service_type=session.service_type.value,
-                is_telehealth=session.is_telehealth,
-                assessment=session.assessment,
-                diagnosis=session.diagnosis,
-                treatment_plan=session.treatment_plan,
-                notes=session.notes,
-                cpt_codes=[session.cpt_code] if session.cpt_code else [],
-                dsm_codes=session.dsm_codes,
-                icd_codes=session.icd_codes,
-                modifiers=session.modifiers,
-                is_coded=session.is_coded,
-                is_ready_for_claim=session.is_ready_for_claim,
-                suggested_cpt_codes=suggested_cpt_codes,
-                created_at=session.created_at.isoformat(),
-                updated_at=session.updated_at.isoformat()
-            ))
+            documentation_list.append(
+                ClinicalDocumentationResponse(
+                    id=session.id,
+                    patient_id=session.patient_id,
+                    patient_name=patient_name,
+                    doctor_id=session.doctor_id,
+                    doctor_name=doctor_name,
+                    session_date=session.session_date.date().isoformat(),
+                    session_time=session.session_date.time().strftime("%H:%M"),
+                    duration=session.duration,
+                    service_type=session.service_type,
+                    is_telehealth=session.is_telehealth,
+                    assessment=session.assessment,
+                    diagnosis=session.diagnosis,
+                    treatment_plan=session.treatment_plan,
+                    notes=session.notes,
+                    cpt_codes=[session.cpt_code] if session.cpt_code else [],
+                    dsm_codes=session.dsm_codes,
+                    icd_codes=session.icd_codes,
+                    modifiers=session.modifiers,
+                    is_coded=session.is_coded,
+                    is_ready_for_claim=session.is_ready_for_claim,
+                    suggested_cpt_codes=suggested_cpt_codes,
+                    created_at=session.created_at.isoformat(),
+                    updated_at=session.updated_at.isoformat(),
+                )
+            )
 
         return documentation_list
 

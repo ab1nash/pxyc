@@ -6,10 +6,13 @@ from typing import List, Optional
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.database import get_db
 from app.services.patient_service import PatientService
 from app.core.data_core.data_schema import Demographics, InsuranceInfo, PreAuthorization
-from app.api.dependencies import get_current_clinic_id
+from app.core.auth_core.auth_middleware import (
+    get_current_auth_context,
+    get_db_for_auth_context,
+    AuthContext,
+)
 
 router = APIRouter()
 
@@ -37,11 +40,12 @@ class PatientResponse(BaseModel):
 @router.post("/", response_model=PatientResponse)
 async def create_patient(
     patient_data: PatientCreateRequest,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Create a new patient"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         patient_service = PatientService(db)
 
         # Convert Pydantic models to dict and flatten
@@ -98,9 +102,13 @@ async def create_patient(
 
 
 @router.get("/{patient_id}", response_model=PatientResponse)
-async def get_patient(patient_id: str, db: Session = Depends(get_db)):
+async def get_patient(
+    patient_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Get patient by ID"""
-    clinic_id = get_current_clinic_id()
+    clinic_id = auth_context.clinic_id
     patient_service = PatientService(db)
     patient = patient_service.get_patient(patient_id, clinic_id)
 
@@ -123,7 +131,7 @@ async def get_patient(patient_id: str, db: Session = Depends(get_db)):
             PreAuthorization(
                 id=pa.id,
                 auth_number=pa.auth_number,
-                service_type=pa.service_type.value if pa.service_type else None,
+                service_type=pa.service_type,
                 approved_sessions=pa.approved_sessions,
                 used_sessions=pa.used_sessions,
                 start_date=pa.start_date,
@@ -172,10 +180,11 @@ async def list_patients(
     skip: int = 0,
     limit: int = 100,
     include_pre_auths: bool = True,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """List all patients for a clinic"""
-    clinic_id = get_current_clinic_id()
+    clinic_id = auth_context.clinic_id
     patient_service = PatientService(db)
 
     if include_pre_auths:
@@ -236,11 +245,12 @@ async def list_patients(
 async def update_patient(
     patient_id: str,
     patient_data: PatientUpdateRequest,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Update patient information"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         patient_service = PatientService(db)
 
         # Convert Pydantic models to dict and flatten
@@ -300,9 +310,13 @@ async def update_patient(
 
 
 @router.delete("/{patient_id}")
-async def delete_patient(patient_id: str, db: Session = Depends(get_db)):
+async def delete_patient(
+    patient_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Delete patient"""
-    clinic_id = get_current_clinic_id()
+    clinic_id = auth_context.clinic_id
     patient_service = PatientService(db)
     success = patient_service.delete_patient(patient_id, clinic_id)
 
@@ -313,9 +327,13 @@ async def delete_patient(patient_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/{patient_id}/pre-auths", response_model=List[PreAuthorization])
-async def get_patient_pre_auths(patient_id: str, db: Session = Depends(get_db)):
+async def get_patient_pre_auths(
+    patient_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Get patient's pre-authorizations"""
-    clinic_id = get_current_clinic_id()
+    clinic_id = auth_context.clinic_id
     patient_service = PatientService(db)
     pre_auths = patient_service.get_patient_pre_auths(patient_id, clinic_id)
 
@@ -329,11 +347,12 @@ async def get_patient_pre_auths(patient_id: str, db: Session = Depends(get_db)):
 async def add_pre_auth(
     patient_id: str,
     pre_auth: PreAuthorization,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Add pre-authorization to patient"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         patient_service = PatientService(db)
 
         # Convert Pydantic model to dict
@@ -365,11 +384,12 @@ async def update_pre_auth(
     patient_id: str,
     pre_auth_id: str,
     pre_auth: PreAuthorization,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Update pre-authorization for patient"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         patient_service = PatientService(db)
 
         # Convert Pydantic model to dict
@@ -402,11 +422,12 @@ async def update_pre_auth(
 async def delete_pre_auth(
     patient_id: str,
     pre_auth_id: str,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Delete pre-authorization for patient"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         patient_service = PatientService(db)
 
         result = patient_service.delete_pre_authorization(

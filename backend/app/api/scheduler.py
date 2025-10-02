@@ -11,8 +11,15 @@ from sqlalchemy import and_, or_
 from app.database import get_db
 from app.services.session_service import SessionService
 from app.services.patient_service import PatientService
-from app.models.database_models import ServiceType, Session as SessionModel, Patient, PreAuthorization, User
-from app.api.dependencies import get_current_clinic_id
+from app.models.database_models import (
+    Session,
+    User,
+)
+from app.core.auth_core.auth_middleware import (
+    get_current_auth_context,
+    get_db_for_auth_context,
+    AuthContext,
+)
 
 router = APIRouter()
 
@@ -61,11 +68,13 @@ class ScheduleResponse(BaseModel):
 
 @router.post("/appointments", response_model=AppointmentResponse)
 async def create_appointment(
-    appointment_data: AppointmentCreateRequest, db: Session = Depends(get_db)
+    appointment_data: AppointmentCreateRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Create a new appointment"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
         patient_service = PatientService(db)
 
@@ -141,11 +150,12 @@ async def get_schedule(
     doctor_id: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Get schedule for a date range"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
         patient_service = PatientService(db)
 
@@ -226,10 +236,14 @@ async def get_schedule(
 
 
 @router.get("/appointments/{appointment_id}", response_model=AppointmentResponse)
-async def get_appointment(appointment_id: str, db: Session = Depends(get_db)):
+async def get_appointment(
+    appointment_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Get appointment by ID"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
         patient_service = PatientService(db)
 
@@ -281,11 +295,12 @@ async def get_appointment(appointment_id: str, db: Session = Depends(get_db)):
 async def update_appointment(
     appointment_id: str,
     appointment_data: AppointmentUpdateRequest,
-    db: Session = Depends(get_db),
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ):
     """Update an appointment"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
         patient_service = PatientService(db)
 
@@ -369,10 +384,14 @@ async def update_appointment(
 
 
 @router.delete("/appointments/{appointment_id}")
-async def delete_appointment(appointment_id: str, db: Session = Depends(get_db)):
+async def delete_appointment(
+    appointment_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
     """Delete an appointment"""
     try:
-        clinic_id = get_current_clinic_id()
+        clinic_id = auth_context.clinic_id
         session_service = SessionService(db)
 
         success = session_service.delete_session(appointment_id, clinic_id)

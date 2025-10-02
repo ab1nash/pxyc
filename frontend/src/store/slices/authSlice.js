@@ -11,26 +11,66 @@ const initialState = {
 // Async thunks
 export const login = createAsyncThunk(
   'auth/login',
-  async (credentials) => {
-    const response = await authApi.login(credentials);
-    localStorage.setItem('auth_token', response.data.token);
-    return response.data;
+  async (credentials, { rejectWithValue }) => {
+    try {
+      const response = await authApi.login(credentials);
+      // Store tokens
+      localStorage.setItem('access_token', response.data.access_token);
+      localStorage.setItem('refresh_token', response.data.refresh_token);
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.detail || 'Login failed'
+      );
+    }
   }
 );
 
 export const logout = createAsyncThunk(
   'auth/logout',
   async () => {
-    await authApi.logout();
-    localStorage.removeItem('auth_token');
+    try {
+      await authApi.logout();
+    } catch (error) {
+      console.error('Logout API call failed:', error);
+    }
+    // Always clear tokens on logout
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    localStorage.removeItem('remember_me');
   }
 );
 
 export const getCurrentUser = createAsyncThunk(
   'auth/getCurrentUser',
-  async () => {
-    const response = await authApi.getCurrentUser();
-    return response.data;
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await authApi.getCurrentUser();
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.detail || 'Failed to get current user'
+      );
+    }
+  }
+);
+
+export const refreshToken = createAsyncThunk(
+  'auth/refreshToken',
+  async (_, { rejectWithValue }) => {
+    try {
+      const refreshToken = localStorage.getItem('refresh_token');
+      if (!refreshToken) {
+        throw new Error('No refresh token available');
+      }
+      const response = await authApi.refreshToken({ refresh_token: refreshToken });
+      localStorage.setItem('access_token', response.data.access_token);
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.detail || 'Token refresh failed'
+      );
+    }
   }
 );
 
@@ -51,16 +91,17 @@ const authSlice = createSlice({
       // Login
       .addCase(login.pending, (state) => {
         state.loading = true;
-        state.error = null;
+        // Don't clear error immediately - let it persist until login completes
       })
       .addCase(login.fulfilled, (state, action) => {
         state.loading = false;
         state.user = action.payload.user;
         state.isAuthenticated = true;
+        state.error = null; // Clear error on successful login
       })
       .addCase(login.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.error.message || 'Login failed';
+        state.error = action.payload || action.error.message || 'Login failed';
         state.isAuthenticated = false;
       })
       // Logout
@@ -87,7 +128,17 @@ const authSlice = createSlice({
       })
       .addCase(getCurrentUser.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.error.message || 'Failed to get current user';
+        state.error = action.payload || action.error.message || 'Failed to get current user';
+        state.isAuthenticated = false;
+      })
+      // Refresh token
+      .addCase(refreshToken.fulfilled, (state, action) => {
+        // Token refreshed successfully, no state change needed
+        state.error = null;
+      })
+      .addCase(refreshToken.rejected, (state) => {
+        // Refresh failed, logout user
+        state.user = null;
         state.isAuthenticated = false;
       });
   },

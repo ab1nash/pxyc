@@ -1,25 +1,29 @@
 """
 API dependencies for FastAPI endpoints
+
+DEPRECATED: This file is deprecated. Use app.core.auth_core.auth_middleware instead.
+
+The get_current_clinic_id() function has been replaced by the AuthContext system.
+All API endpoints should now use:
+  - get_current_auth_context() to get the authenticated user's context
+  - get_db_for_auth_context() to get the database session for the user's clinic
+
+See IMPLEMENTATION_SUMMARY.md for migration details.
 """
 
-# For now, we use a hardcoded clinic_id. 
-# This will be replaced with actual authentication-based clinic resolution
-# when the authentication layer is fully implemented.
-# 
-# According to the design document, the backend will determine which DB 
-# to connect to based on the authenticated user, and the frontend will 
-# have no knowledge of clinic_id.
+import warnings
+
 
 def get_current_clinic_id() -> str:
     """
-    Get the clinic_id for the current request.
-    
-    TODO: This should be replaced with actual logic that:
-    1. Gets the authenticated user from the request context
-    2. Looks up the user's clinic_id from the database
-    3. Returns the appropriate clinic_id
-    
-    For now, returns a hardcoded value for backwards compatibility.
-    """
-    return "default_clinic"
+    DEPRECATED: Use get_current_auth_context() instead.
 
+    This function is kept only for backwards compatibility and will be removed in a future version.
+    All new code should use the AuthContext system from app.core.auth_core.auth_middleware.
+    """
+    warnings.warn(
+        "get_current_clinic_id() is deprecated. Use get_current_auth_context() instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return "default_clinic"

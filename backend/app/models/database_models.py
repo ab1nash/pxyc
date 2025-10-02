@@ -25,12 +25,10 @@ class ClaimStatus(PyEnum):
     PENDING = "pending"
 
 
-class ServiceType(PyEnum):
-    INDIVIDUAL_THERAPY = "individual_therapy"
-    GROUP_THERAPY = "group_therapy"
-    FAMILY_THERAPY = "family_therapy"
-    CRISIS_INTERVENTION = "crisis_intervention"
-    TELEHEALTH = "telehealth"
+# ServiceType enum removed - now using plain string fields for flexibility
+# Keeping this as a reference for common service types, but not enforcing as enum
+# Common service types: "Individual Therapy", "Group Therapy", "Family Therapy",
+# "Crisis Intervention", "Telehealth", "Assessment", "Follow-up"
 
 
 class CodeType(PyEnum):
@@ -43,7 +41,7 @@ class CodeType(PyEnum):
 # User table
 class User(Base):
     __tablename__ = "users"
-    
+
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     username = Column(String(50), unique=True, nullable=False)
     email = Column(String(255), unique=True, nullable=False)
@@ -55,9 +53,10 @@ class User(Base):
     license_number = Column(String(50))
     specialization = Column(String(100))
     clinic_id = Column(String, nullable=False)
+    last_login = Column(DateTime, nullable=True)  # Track last successful login
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
+
     # Relationships
     sessions = relationship("Session", back_populates="doctor")
     created_patients = relationship("Patient", back_populates="created_by_user")
@@ -107,25 +106,27 @@ class Patient(Base):
 # Pre-authorization table
 class PreAuthorization(Base):
     __tablename__ = "pre_authorizations"
-    
+
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     patient_id = Column(String, ForeignKey("patients.id"), nullable=False)
     clinic_id = Column(String, nullable=False)
-    
+
     auth_number = Column(String(50), nullable=False)
-    service_type = Column(Enum(ServiceType), nullable=False)
+    service_type = Column(
+        String(50), nullable=False
+    )  # Changed from Enum to String for flexibility
     approved_sessions = Column(Integer, nullable=False)
     used_sessions = Column(Integer, default=0)
     start_date = Column(String(10), nullable=False)
     end_date = Column(String(10), nullable=False)
     is_active = Column(Boolean, default=True)
-    
+
     # Additional details
     payer_name = Column(String(200))
     notes = Column(Text)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
+
     # Relationships
     patient = relationship("Patient", back_populates="pre_auths")
 
@@ -133,38 +134,40 @@ class PreAuthorization(Base):
 # Session table
 class Session(Base):
     __tablename__ = "sessions"
-    
+
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     patient_id = Column(String, ForeignKey("patients.id"), nullable=False)
     doctor_id = Column(String, ForeignKey("users.id"), nullable=False)
     clinic_id = Column(String, nullable=False)
-    
+
     # Session details
     session_date = Column(DateTime, nullable=False)
     duration = Column(Integer, nullable=False)  # minutes
-    service_type = Column(Enum(ServiceType), nullable=False)
+    service_type = Column(
+        String(50), nullable=False
+    )  # Changed from Enum to String for flexibility
     is_telehealth = Column(Boolean, default=False)
-    
+
     # Clinical documentation
     assessment = Column(Text, nullable=False)
     diagnosis = Column(Text, nullable=False)
     treatment_plan = Column(Text, nullable=False)
     notes = Column(Text)
-    
+
     # Coding (can be manual or AI-suggested)
     cpt_code = Column(String(10))
     cpt_code_manual = Column(Boolean, default=False)  # True if manually entered
     dsm_codes = Column(JSON)  # List of DSM codes
     icd_codes = Column(JSON)  # List of ICD codes
     modifiers = Column(JSON)  # List of modifiers
-    
+
     # Status
     is_coded = Column(Boolean, default=False)
     is_ready_for_claim = Column(Boolean, default=False)
-    
+
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
+
     # Relationships
     patient = relationship("Patient", back_populates="sessions")
     doctor = relationship("User", back_populates="sessions")

@@ -407,7 +407,7 @@ class TestAPIEndpoints:
         mock_session.session_date = datetime(2025, 9, 21, 12, 0, 0)
         mock_session.duration = 60
         mock_session.service_type = Mock()
-        mock_session.service_type.value = "individual_therapy"
+        mock_session.service_type = "Individual Therapy"
         mock_session.is_telehealth = True
         mock_session.assessment = "Patient assessment"
         mock_session.diagnosis = "Anxiety disorder"

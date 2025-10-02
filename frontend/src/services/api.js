@@ -12,7 +12,7 @@ const api = axios.create({
 // Request interceptor for auth token
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('auth_token');
+    const token = localStorage.getItem('access_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -23,21 +23,49 @@ api.interceptors.request.use(
   }
 );
 
-// Response interceptor for error handling
+// Response interceptor for error handling and token refresh
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('auth_token');
-      window.location.href = '/login';
+  async (error) => {
+    const originalRequest = error.config;
+
+    // If 401 and we haven't retried yet, try to refresh token
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+
+      const refreshToken = localStorage.getItem('refresh_token');
+      if (refreshToken) {
+        try {
+          const response = await axios.post('/api/v1/auth/refresh', {
+            refresh_token: refreshToken,
+          });
+          const { access_token } = response.data;
+          localStorage.setItem('access_token', access_token);
+
+          // Retry original request with new token
+          originalRequest.headers.Authorization = `Bearer ${access_token}`;
+          return axios(originalRequest);
+        } catch (refreshError) {
+          // Refresh failed, logout user
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          // Don't redirect here - let the component handle it
+          return Promise.reject(refreshError);
+        }
+      } else {
+        // No refresh token, clear tokens
+        localStorage.removeItem('access_token');
+        // Don't redirect here - let the component handle it
+      }
     }
+
     return Promise.reject(error);
   }
 );
 
 // Patient API
 export const patientApi = {
-  getPatients: () => api.get('/api/v1/patients'),
+  getPatients: () => api.get('/api/v1/patients/'),
   getPatient: (patientId) => api.get(`/api/v1/patients/${patientId}`),
   createPatient: (patientData) => api.post('/api/v1/patients/', patientData),
   updatePatient: (patientId, patientData) => api.put(`/api/v1/patients/${patientId}`, patientData),
@@ -50,7 +78,7 @@ export const patientApi = {
 
 // Session API
 export const sessionApi = {
-  getSessions: () => api.get('/api/v1/sessions'),
+  getSessions: () => api.get('/api/v1/sessions/'),
   getSession: (sessionId) => api.get(`/api/v1/sessions/${sessionId}`),
   createSession: (sessionData) => api.post('/api/v1/sessions/', sessionData),
   updateSession: (sessionId, sessionData) => api.put(`/api/v1/sessions/${sessionId}`, sessionData),
@@ -68,7 +96,7 @@ export const schedulerApi = {
 
 // Clinical Documentation API
 export const clinicalDocumentationApi = {
-  getSessions: () => api.get('/api/v1/sessions'),
+  getSessions: () => api.get('/api/v1/sessions/'),
   getDocumentation: (sessionId) => api.get(`/api/v1/clinical-documentation/sessions/${sessionId}/documentation`),
   addDocumentation: (sessionId, documentation) => api.post(`/api/v1/clinical-documentation/sessions/${sessionId}/documentation`, documentation),
   updateDocumentation: (sessionId, documentation) => api.put(`/api/v1/clinical-documentation/sessions/${sessionId}/documentation`, documentation),
@@ -78,7 +106,7 @@ export const clinicalDocumentationApi = {
 
 // Claims API
 export const claimApi = {
-  getClaims: () => api.get('/api/v1/claims'),
+  getClaims: () => api.get('/api/v1/claims/'),
   getClaim: (claimId) => api.get(`/api/v1/claims/${claimId}`),
   createClaim: (claimData) => api.post('/api/v1/claims/', claimData),
   updateClaim: (claimId, claimData) => api.put(`/api/v1/claims/${claimId}`, claimData),
@@ -103,7 +131,7 @@ export const medicalCodeApi = {
 
 // User API
 export const userApi = {
-  getUsers: () => api.get('/api/v1/users'),
+  getUsers: () => api.get('/api/v1/users/'),
   getUser: (userId) => api.get(`/api/v1/users/${userId}`),
   createUser: (userData) => api.post('/api/v1/users/', userData),
   updateUser: (userId, userData) => api.put(`/api/v1/users/${userId}`, userData),
@@ -126,6 +154,11 @@ export const authApi = {
   login: (credentials) => api.post('/api/v1/auth/login', credentials),
   logout: () => api.post('/api/v1/auth/logout'),
   getCurrentUser: () => api.get('/api/v1/auth/me'),
+  refreshToken: (data) => api.post('/api/v1/auth/refresh', data),
+  validateToken: () => api.post('/api/v1/auth/validate-token'),
+  changePassword: (data) => api.post('/api/v1/auth/change-password', data),
+  forgotPassword: (data) => api.post('/api/v1/auth/forgot-password', data),
+  resetPassword: (data) => api.post('/api/v1/auth/reset-password', data),
 };
 
 export default api;

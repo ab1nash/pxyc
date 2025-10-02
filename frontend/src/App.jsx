@@ -4,6 +4,8 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { Provider } from 'react-redux';
 import { store } from './store/store';
+import { ThemeProvider as CustomThemeProvider, useTheme } from './contexts/ThemeContext';
+import CSSThemeProvider from './components/ThemeProvider';
 
 // Import pages
 import Dashboard from './pages/Dashboard';
@@ -12,44 +14,177 @@ import EditPatient from './pages/EditPatient';
 import Schedule from './pages/Schedule';
 import MedicalCoding from './pages/MedicalCoding';
 import Claims from './pages/Claims';
+import Login from './pages/Login';
+import UserManagement from './pages/UserManagement';
 import Layout from './components/Layout';
+import ProtectedRoute from './components/ProtectedRoute';
 
-// Create theme
-const theme = createTheme({
+// Create dynamic theme based on custom colors
+const createDynamicTheme = (colors) => createTheme({
   palette: {
     primary: {
-      main: '#1976d2',
+      main: colors.primary,
+      light: colors.primary + '20',
+      dark: colors.secondary,
     },
     secondary: {
-      main: '#dc004e',
+      main: colors.secondary,
     },
     background: {
-      default: '#f5f5f5',
+      default: '#f8fafc',
+    },
+    text: {
+      primary: colors.text,
+      secondary: colors.textSecondary,
     },
   },
   typography: {
     fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
   },
+  components: {
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: 8,
+          textTransform: 'none',
+          fontWeight: 600,
+        },
+        contained: {
+          background: colors.gradient,
+          '&:hover': {
+            background: colors.gradient,
+            filter: 'brightness(1.1)',
+          },
+        },
+      },
+    },
+    MuiCard: {
+      styleOverrides: {
+        root: {
+          borderRadius: 12,
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.1)',
+        },
+      },
+    },
+    MuiAppBar: {
+      styleOverrides: {
+        root: {
+          background: colors.gradient,
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.1)',
+        },
+      },
+    },
+  },
 });
+
+// Component that uses the theme context
+const ThemedApp = () => {
+  const { colors } = useTheme();
+  const theme = createDynamicTheme(colors);
+
+  return (
+    <CSSThemeProvider>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Router>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/login" element={<Login />} />
+
+            {/* Protected routes with Layout */}
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Dashboard />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Dashboard />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/patients"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <PatientIntake />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/patients/:patientId/edit"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <EditPatient />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/schedule"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Schedule />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/medical-coding"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <MedicalCoding />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/claims"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Claims />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/user-management"
+              element={
+                <ProtectedRoute requireRole="admin">
+                  <Layout>
+                    <UserManagement />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </Router>
+      </ThemeProvider>
+    </CSSThemeProvider>
+  );
+};
 
 function App() {
   return (
     <Provider store={store}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <Router>
-          <Layout>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/patients" element={<PatientIntake />} />
-              <Route path="/patients/:patientId/edit" element={<EditPatient />} />
-              <Route path="/schedule" element={<Schedule />} />
-              <Route path="/medical-coding" element={<MedicalCoding />} />
-              <Route path="/claims" element={<Claims />} />
-            </Routes>
-          </Layout>
-        </Router>
-      </ThemeProvider>
+      <CustomThemeProvider>
+        <ThemedApp />
+      </CustomThemeProvider>
     </Provider>
   );
 }

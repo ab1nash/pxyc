@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.database import Base, engine, SessionLocal
-from app.models.database_models import UserRole, ServiceType
+from app.models.database_models import UserRole
 from app.repositories.medical_code_repository import MedicalCodeRepository
 
 
@@ -73,7 +73,7 @@ def create_sample_data():
                     "email": "test.admin@pxyc.com",
                     "full_name": "Test System Administrator",
                     "role": "admin",
-                    "hashed_password": "hashed_password_here",  # In real app, hash this
+                    "hashed_password": "admin123",
                     "phone": "555-123-4567",
                 },
             )
@@ -88,7 +88,7 @@ def create_sample_data():
                     "email": "test.dr.smith@pxyc.com",
                     "full_name": "Dr. Jane Smith (Test)",
                     "role": "doctor",
-                    "hashed_password": "hashed_password_here",
+                    "hashed_password": "admin123",
                     "phone": "555-123-4568",
                     "license_number": "MD123456",
                     "specialization": "Clinical Psychology",
@@ -219,7 +219,7 @@ def create_sample_data():
             "default_clinic",
             {
                 "auth_number": "TEST-AUTH001-2024",
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "approved_sessions": 12,
                 "used_sessions": 3,
                 "start_date": "2024-01-01",
@@ -235,7 +235,7 @@ def create_sample_data():
             "default_clinic",
             {
                 "auth_number": "TEST-AUTH002-2024",
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "approved_sessions": 16,
                 "used_sessions": 5,
                 "start_date": "2024-02-01",
@@ -252,7 +252,7 @@ def create_sample_data():
             "default_clinic",
             {
                 "auth_number": "TEST-AUTH003-2024",
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "approved_sessions": 12,
                 "used_sessions": 9,
                 "start_date": "2024-09-01",
@@ -268,7 +268,7 @@ def create_sample_data():
             "default_clinic",
             {
                 "auth_number": "TEST-AUTH004-2023",
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "approved_sessions": 10,
                 "used_sessions": 8,
                 "start_date": "2023-06-01",
@@ -284,7 +284,7 @@ def create_sample_data():
             "default_clinic",
             {
                 "auth_number": "TEST-AUTH005-2024",
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "approved_sessions": 8,
                 "used_sessions": 6,
                 "start_date": "2024-08-01",
@@ -302,7 +302,7 @@ def create_sample_data():
                 "doctor_id": doctor_user.id,
                 "session_date": datetime.now() - timedelta(days=1),
                 "duration": 50,
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "is_telehealth": False,
                 "assessment": "Patient presents with symptoms of anxiety and depression. Reports difficulty sleeping and concentrating.",
                 "diagnosis": "Major depressive disorder, single episode, moderate",
@@ -317,7 +317,7 @@ def create_sample_data():
                 "doctor_id": doctor_user.id,
                 "session_date": datetime.now() - timedelta(days=2),
                 "duration": 60,
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "is_telehealth": True,
                 "assessment": "Patient reports improvement in mood and sleep patterns. Continuing with current treatment approach.",
                 "diagnosis": "Generalized anxiety disorder",
@@ -333,7 +333,7 @@ def create_sample_data():
                 "doctor_id": doctor_user.id,
                 "session_date": datetime.now() - timedelta(days=14),
                 "duration": 50,
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "is_telehealth": False,
                 "assessment": "Patient struggling with work-life balance and stress management. Previous therapy sessions noted in expired pre-auth.",
                 "diagnosis": "Adjustment Disorder with Mixed Anxiety and Depressed Mood (F43.23)",
@@ -348,7 +348,7 @@ def create_sample_data():
                 "doctor_id": doctor_user.id,
                 "session_date": datetime.now() - timedelta(days=3),
                 "duration": 45,
-                "service_type": ServiceType.INDIVIDUAL_THERAPY,
+                "service_type": "Individual Therapy",
                 "is_telehealth": False,
                 "assessment": "Young adult presenting with academic stress and social anxiety. Making good progress with current treatment plan.",
                 "diagnosis": "Social Anxiety Disorder (F40.10)",

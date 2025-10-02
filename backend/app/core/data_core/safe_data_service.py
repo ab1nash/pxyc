@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 class SafeDataService:
     """Service for safely handling data transformation and API responses"""
-    
+
     def __init__(self, db: Session):
         self.db = db
 
@@ -25,7 +25,7 @@ class SafeDataService:
         """
         errors = []
         transformed_data = {}
-        
+
         # Required fields with safe extraction
         required_fields = {
             'id': str,
@@ -46,33 +46,33 @@ class SafeDataService:
             'created_at': datetime,
             'updated_at': datetime
         }
-        
+
         # Optional list fields that need special handling
         list_fields = {
             'dsm_codes': List[str],
             'icd_codes': List[str],
             'modifiers': List[str]
         }
-        
+
         # Transform required fields
         for field, field_type in required_fields.items():
             original_value = session_data.get(field)
-            
+
             if field_type == str:
                 value, field_errors = DataValidator.safe_extract_string(original_value, field)
                 transformed_data[field] = value
                 errors.extend(field_errors)
-                
+
             elif field_type == int:
                 value, field_errors = DataValidator.safe_extract_int(original_value, field)
                 transformed_data[field] = value
                 errors.extend(field_errors)
-                
+
             elif field_type == bool:
                 value, field_errors = DataValidator.safe_extract_bool(original_value, field)
                 transformed_data[field] = value
                 errors.extend(field_errors)
-                
+
             elif field_type == datetime:
                 value, field_errors = DataValidator.safe_extract_datetime(original_value, field)
                 if value:
@@ -86,24 +86,25 @@ class SafeDataService:
                         "type": "warning"
                     })
                 errors.extend(field_errors)
-        
+
         # Transform list fields with special handling for JSON corruption
         for field, field_type in list_fields.items():
             original_value = session_data.get(field)
-            
+
             if field_type == List[str]:
                 value, field_errors = DataValidator.safe_extract_string_list(original_value, field)
                 transformed_data[field] = value
                 errors.extend(field_errors)
-                
+
                 # Log data corruption for monitoring
                 if field_errors and any(e.get("type") == "warning" for e in field_errors):
                     log_data_corruption(field, original_value, "session_data")
-        
-        # Handle service_type enum conversion
+
+        # Handle service_type - now always a string
         if 'service_type' in transformed_data:
             service_type = transformed_data['service_type']
             if hasattr(service_type, 'value'):
+                # Legacy enum support - convert to string
                 transformed_data['service_type'] = service_type.value
             elif isinstance(service_type, str):
                 # Already a string, keep as is
@@ -116,7 +117,7 @@ class SafeDataService:
                     "original_value": service_type,
                     "type": "warning"
                 })
-        
+
         return transformed_data, errors
 
     def safe_create_response_models(self, model_class: Type, data_list: List[Dict[str, Any]], context: str = "unknown") -> Tuple[List[Any], List[Dict[str, Any]]]:
@@ -126,11 +127,11 @@ class SafeDataService:
         """
         successful_models = []
         all_errors = []
-        
+
         for i, raw_data in enumerate(data_list):
             # First transform the data
             transformed_data, transform_errors = self.safe_transform_session_data(raw_data)
-            
+
             if not transformed_data:
                 all_errors.append({
                     "index": i,
@@ -139,12 +140,12 @@ class SafeDataService:
                     "warnings": []
                 })
                 continue
-            
+
             # Try to create the model
             try:
                 model_instance = model_class(**transformed_data)
                 successful_models.append(model_instance)
-                
+
                 # Add transformation warnings as model warnings
                 if transform_errors:
                     all_errors.append({
@@ -153,7 +154,7 @@ class SafeDataService:
                         "errors": [],
                         "warnings": transform_errors
                     })
-                    
+
             except Exception as e:
                 logger.error(f"Failed to create {model_class.__name__} for {context}[{i}]: {e}")
                 all_errors.append({
@@ -167,7 +168,7 @@ class SafeDataService:
                     }],
                     "warnings": transform_errors
                 })
-        
+
         return successful_models, all_errors
 
     def create_safe_api_response(self, data: Any = None, errors: List[Dict[str, Any]] = None, warnings: List[Dict[str, Any]] = None, metadata: Dict[str, Any] = None) -> APIResponse:
@@ -175,23 +176,23 @@ class SafeDataService:
         Create a safe API response with proper error handling
         """
         builder = ResponseBuilder()
-        
+
         if data is not None:
             builder.add_data(data)
-        
+
         if errors:
             error_details = handle_validation_errors(errors, "api_response")
             for error in error_details:
                 builder.add_error(error.field, error.message, error.original_value)
-        
+
         if warnings:
             for warning in warnings:
                 builder.add_warning(warning.get("field", "unknown"), warning.get("message", "Warning"), warning.get("original_value"))
-        
+
         if metadata:
             for key, value in metadata.items():
                 builder.add_metadata(key, value)
-        
+
         return builder.build()
 
     def create_partial_success_response(self, successful_data: List[Any], errors: List[Dict[str, Any]], context: str = "data_processing") -> APIResponse:
@@ -204,12 +205,12 @@ class SafeDataService:
             "failed_count": len(errors),
             "context": context
         }
-        
+
         # Add error summary to metadata
         if errors:
             error_summary = self._create_error_summary(errors)
             metadata["error_summary"] = error_summary
-        
+
         return self.create_safe_api_response(
             data=successful_data,
             errors=errors,
@@ -220,7 +221,7 @@ class SafeDataService:
         """Create a summary of errors for metadata"""
         if not errors:
             return "No errors"
-        
+
         error_counts = {}
         for error_group in errors:
             for error in error_group.get("errors", []):
@@ -228,14 +229,14 @@ class SafeDataService:
                 if field not in error_counts:
                     error_counts[field] = 0
                 error_counts[field] += 1
-        
+
         summary_parts = []
         for field, count in error_counts.items():
             if count == 1:
                 summary_parts.append(f"{field}: 1 error")
             else:
                 summary_parts.append(f"{field}: {count} errors")
-        
+
         return "; ".join(summary_parts)
 
     def log_data_quality_issues(self, errors: List[Dict[str, Any]], context: str = "unknown"):
