@@ -21,11 +21,12 @@ Note: Usernames must be globally unique across all clinics.
       Default admin usernames are 'admin' for default_clinic and 'admin_<clinic_id>' for others.
 """
 import sys
+import os
 import argparse
 from sqlalchemy.orm import Session
 
 # Add app to path
-sys.path.insert(0, '.')
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from app.metadata_db import (
     create_metadata_tables,
@@ -360,4 +361,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

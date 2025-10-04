@@ -83,8 +83,10 @@ jobs:
       if: steps.cache-frontend-build.outputs.cache-hit != 'true'
       run: |
         cd frontend
+        echo "Cache miss detected - building frontend..."
         npm ci
-        CI=false npm run build 
+        CI=false npm run build
+        echo "Frontend build completed!" 
 
     - name: Deploy Frontend to Google Cloud Storage
       run: |-
