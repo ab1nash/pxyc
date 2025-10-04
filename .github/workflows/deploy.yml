@@ -173,13 +173,12 @@ jobs:
         # Run Alembic migrations (if using migrations)
         # alembic upgrade head
         
-        # Initialize metadata database (user registry)
-        echo "🔧 Initializing metadata database..."
-        python init_auth_system.py --all
-        
-        # Initialize all configured clinic databases
-        # Phase 2: Each clinic gets its own isolated database
-        # Note: Databases must be created manually on GCP Cloud SQL first
+        # Step 1: Initialize all clinic databases first (creates tables and schema)
+        echo "🏥 Initializing clinic databases..."
         python init_db.py --clinic all --force
         
-        echo "✅ All databases initialized (metadata + clinic databases)"
+        # Step 2: Initialize metadata database and sync users from clinic databases
+        echo "🔧 Initializing metadata database and syncing users..."
+        python init_auth_system.py --all
+        
+        echo "✅ All databases initialized (clinic databases + metadata + user sync)"
