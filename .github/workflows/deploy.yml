@@ -46,65 +46,15 @@ jobs:
       uses: 'google-github-actions/setup-gcloud@v2'
 
     # --- Backend Deployment ---
-    - name: Generate Backend Content Hash
-      id: backend-hash
-      run: |-
-        # Create hash of backend source files to detect changes
-        HASH=$(find ./backend -type f \( -name "*.py" -o -name "requirements.txt" -o -name "Dockerfile" \) -exec sha256sum {} \; | sort | sha256sum | cut -d' ' -f1 | cut -c1-12)
-        echo "hash=$HASH" >> $GITHUB_OUTPUT
-        echo "Backend content hash: $HASH"
-
-    - name: Check if Backend Image Exists
-      id: check-backend-image
-      run: |-
-        IMAGE_TAG="gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}"
-        echo "Checking for image: $IMAGE_TAG"
-        if gcloud container images describe "$IMAGE_TAG" --quiet &>/dev/null; then
-          echo "exists=true" >> $GITHUB_OUTPUT
-          echo "✅ Backend image already exists, skipping build"
-        else
-          echo "exists=false" >> $GITHUB_OUTPUT
-          echo "❌ Backend image not found, will build"
-        fi
-
     - name: Build and Push Backend Docker Image
-      if: steps.check-backend-image.outputs.exists != 'true'
       run: |-
-        echo "Building new backend image..."
         gcloud builds submit ./backend \
-          --tag "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}" \
           --tag "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:latest"
-        echo "Backend build completed!"
 
     - name: Deploy Backend to Cloud Run
-      id: deploy-backend
-      continue-on-error: true
       run: |-
-        echo "🚀 Deploying backend with image: gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}"
         gcloud run deploy ${{ env.BACKEND_SERVICE_NAME }} \
-          --image "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}" \
-          --platform managed \
-          --region ${{ env.GCP_REGION }} \
-          --allow-unauthenticated \
-          --add-cloudsql-instances "${{ env.INSTANCE_CONNECTION_NAME }}" \
-          --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }},FIREBASE_PROJECT_ID=${{ env.GCP_PROJECT_ID }},METADATA_DB_URL=postgresql+psycopg2://${{ env.METADATA_DB_USER }}@/${{ env.METADATA_DB_NAME }}?host=/cloudsql/${{ env.INSTANCE_CONNECTION_NAME }},DB_SOCKET_DIR=/cloudsql" \
-          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest,FIREBASE_CREDENTIALS_JSON=firebase-credentials:latest,METADATA_DB_PASSWORD=space-ghost:latest,CLINIC_DB_MAPPING=clinic-config:latest"
-
-    - name: Force Rebuild and Deploy on Failure
-      if: steps.deploy-backend.outcome == 'failure'
-      run: |-
-        echo "❌ Initial deployment failed, likely due to missing image. Force rebuilding..."
-        
-        # Force rebuild the image
-        echo "🔨 Building backend image (forced rebuild)..."
-        gcloud builds submit ./backend \
-          --tag "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}" \
-          --tag "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:latest"
-        
-        # Retry deployment
-        echo "🚀 Retrying backend deployment..."
-        gcloud run deploy ${{ env.BACKEND_SERVICE_NAME }} \
-          --image "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}" \
+          --image "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:latest" \
           --platform managed \
           --region ${{ env.GCP_REGION }} \
           --allow-unauthenticated \
