@@ -11,12 +11,42 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.pool import StaticPool
 import os
+from urllib.parse import quote_plus
 from dotenv import load_dotenv
 
 load_dotenv()
 
+
 # Metadata database URL - separate from clinic databases
-METADATA_DB_URL = os.getenv("METADATA_DB_URL", "sqlite:///pxyc_metadata.db")
+def get_metadata_db_url() -> str:
+    """
+    Construct the metadata database URL dynamically.
+    In production (Cloud SQL), this reads password from secrets.
+    In development, this uses the METADATA_DB_URL env var or defaults to SQLite.
+    """
+    # First check if METADATA_DB_URL is explicitly set (for backwards compatibility)
+    explicit_url = os.getenv("METADATA_DB_URL")
+    if explicit_url:
+        return explicit_url
+
+    # Check if we're in Cloud SQL environment
+    if os.getenv("METADATA_DB_USER") and os.getenv("METADATA_DB_NAME"):
+        db_user = os.getenv("METADATA_DB_USER")
+        db_pass = quote_plus(os.getenv("METADATA_DB_PASSWORD", ""))
+        db_name = os.getenv("METADATA_DB_NAME")
+        db_socket_dir = os.getenv("DB_SOCKET_DIR", "/cloudsql")
+        instance_connection_name = os.getenv("INSTANCE_CONNECTION_NAME")
+
+        return (
+            f"postgresql+psycopg2://{db_user}:{db_pass}@/{db_name}"
+            f"?host={db_socket_dir}/{instance_connection_name}"
+        )
+
+    # Default to SQLite for local development
+    return "sqlite:///pxyc_metadata.db"
+
+
+METADATA_DB_URL = get_metadata_db_url()
 
 # Create engine for metadata database
 if METADATA_DB_URL.startswith("sqlite"):
@@ -91,4 +121,3 @@ def init_metadata_db():
     except Exception as e:
         print(f"❌ Error initializing metadata database: {e}")
         return False
-
