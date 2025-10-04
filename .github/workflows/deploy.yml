@@ -20,6 +20,8 @@ env:
   INSTANCE_CONNECTION_NAME: 'pxyc-prod:us-central1:pxyc-prod-2'
   DB_NAME: 'pxyc_db' # Default/legacy database (Phase 2: each clinic has separate DB)
   DB_USER: 'pxyc_app_user'
+  METADATA_DB_NAME: 'pxyc_metadata'
+  METADATA_DB_USER: 'metadata_user'
   GENERATE_SOURCEMAP: 'true'
 
 jobs:
@@ -56,8 +58,8 @@ jobs:
           --region ${{ env.GCP_REGION }} \
           --allow-unauthenticated \
           --add-cloudsql-instances "${{ env.INSTANCE_CONNECTION_NAME }}" \
-          --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }}" \
-          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest"
+          --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }},FIREBASE_PROJECT_ID=${{ env.GCP_PROJECT_ID }},METADATA_DB_URL=postgresql+psycopg2://${{ env.METADATA_DB_USER }}@/${{ env.METADATA_DB_NAME }}?host=/cloudsql/${{ env.INSTANCE_CONNECTION_NAME }}" \
+          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest,FIREBASE_CREDENTIALS_JSON=firebase-credentials:latest,METADATA_DB_PASSWORD=space-ghost:latest"
 
     # --- Frontend Deployment ---
     # --- TODO: Fix CI and remove bypass
@@ -90,8 +92,8 @@ jobs:
 
     - name: Invalidate CDN Cache (Optional but Recommended)
       run: |-
-        # TODO: After setting up the Load Balancer, get the URL map name and uncomment this.
-        # gcloud compute url-maps caches invalidate --path "/*" --url-map="YOUR_LOAD_BALANCER_URL_MAP_NAME"
+        # Invalidate CDN cache for faster frontend updates
+        gcloud compute url-maps caches invalidate --path "/*" --url-map="pxyc-frontend-url-map"
         
   migrate-database:
     runs-on: ubuntu-latest
@@ -150,19 +152,25 @@ jobs:
         INSTANCE_CONNECTION_NAME: ${{ env.INSTANCE_CONNECTION_NAME }}
         DB_USER: ${{ env.DB_USER }}
         DB_NAME: ${{ env.DB_NAME }}
+        METADATA_DB_URL: postgresql+psycopg2://${{ env.METADATA_DB_USER }}@/${{ env.METADATA_DB_NAME }}?host=/cloudsql/${{ env.INSTANCE_CONNECTION_NAME }}
       run: |
-        # Fetch the password from Google Secret Manager and export it as an environment variable
+        # Fetch the passwords from Google Secret Manager and export them as environment variables
         export DB_PASSWORD=$(gcloud secrets versions access latest --secret="another-quiet-sunday")
         export DEFAULT_ADMIN_PASSWORD=$(gcloud secrets versions access latest --secret="heat-waves")
+        export METADATA_DB_PASSWORD=$(gcloud secrets versions access latest --secret="space-ghost")
         
         cd backend
         
         # Run Alembic migrations (if using migrations)
         # alembic upgrade head
         
+        # Initialize metadata database (user registry)
+        echo "🔧 Initializing metadata database..."
+        python init_auth_system.py --all
+        
         # Initialize all configured clinic databases
         # Phase 2: Each clinic gets its own isolated database
         # Note: Databases must be created manually on GCP Cloud SQL first
         python init_db.py --clinic all --force
         
-        echo "✅ All clinic databases initialized"
+        echo "✅ All databases initialized (metadata + clinic databases)"
