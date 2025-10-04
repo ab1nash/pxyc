@@ -91,10 +91,11 @@ jobs:
         gsutil -m rsync -d -r ./frontend/build ${{ env.FRONTEND_BUCKET }}
 
     - name: Invalidate CDN Cache (Optional but Recommended)
+      continue-on-error: true
       run: |-
         # Invalidate CDN cache for faster frontend updates
-        # This invalidates the CDN cache for the frontend backend bucket
-        gcloud compute backend-buckets invalidate-cache pxyc-frontend-backend-bucket --path="/*"
+        # This invalidates the CDN cache through the URL map
+        gcloud compute url-maps invalidate-cdn-cache pxyc-frontend-url-map --path="/*" --async
         
   migrate-database:
     runs-on: ubuntu-latest
