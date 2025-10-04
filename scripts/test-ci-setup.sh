@@ -2,11 +2,22 @@
 
 # Test CI Setup Script
 # This script helps verify that the CI pipeline will work correctly
+# Can be run from project root: ./scripts/test-ci-setup.sh
 
 set -e
 
+# Get the directory where the script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Get the project root directory (parent of scripts/)
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# Change to project root
+cd "$PROJECT_ROOT"
+
 echo "🚀 Testing CI Setup for Pxyc Project"
 echo "====================================="
+echo "Project Root: $PROJECT_ROOT"
+echo ""
 
 # Colors for output
 RED='\033[0;31m'
@@ -72,7 +83,7 @@ echo ""
 echo "🔧 Testing Backend Setup..."
 
 # Test backend dependencies
-cd backend
+cd "$PROJECT_ROOT/backend"
 if [ -f "requirements.txt" ]; then
     print_status "Backend requirements.txt exists" 0
 else
@@ -93,7 +104,7 @@ else
     print_warning "Pytest not found. Install with: pip install pytest"
 fi
 
-cd ..
+cd "$PROJECT_ROOT"
 
 echo ""
 echo "🎨 Testing Frontend Setup..."
@@ -113,14 +124,14 @@ else
 fi
 
 # Test if we can build the frontend
-cd frontend
+cd "$PROJECT_ROOT/frontend"
 if npm run build --silent 2>/dev/null; then
     print_status "Frontend can be built successfully" 0
 else
     print_warning "Frontend build failed. Check for errors above."
 fi
 
-cd ..
+cd "$PROJECT_ROOT"
 
 echo ""
 echo "🧪 Testing Test Infrastructure..."
@@ -139,14 +150,14 @@ else
 fi
 
 # Check Playwright
-cd frontend
+cd "$PROJECT_ROOT/frontend"
 if npx playwright --version 2>/dev/null; then
     print_status "Playwright is available" 0
 else
     print_warning "Playwright not found. Install with: npx playwright install"
 fi
 
-cd ..
+cd "$PROJECT_ROOT"
 
 echo ""
 echo "🔍 Testing Database Setup..."
@@ -162,7 +173,7 @@ echo ""
 echo "🌐 Testing Service Startup..."
 
 # Test if we can start the backend (briefly)
-cd backend
+cd "$PROJECT_ROOT/backend"
 timeout 10s python3 -m uvicorn main:app --host 0.0.0.0 --port 8001 &
 BACKEND_PID=$!
 sleep 5
@@ -175,21 +186,21 @@ fi
 
 # Kill the backend process
 kill $BACKEND_PID 2>/dev/null || true
-cd ..
+cd "$PROJECT_ROOT"
 
 echo ""
 echo "📊 CI Setup Summary"
 echo "==================="
 
 # Count test files
-BACKEND_TESTS=$(find backend/tests -name "test_*.py" | wc -l)
-FRONTEND_TESTS=$(find frontend/tests -name "*.spec.js" | wc -l)
+BACKEND_TESTS=$(find backend/tests -name "test_*.py" 2>/dev/null | wc -l)
+FRONTEND_TESTS=$(find frontend/tests -name "*.spec.js" 2>/dev/null | wc -l)
 
 echo "Backend test files: $BACKEND_TESTS"
 echo "Frontend test files: $FRONTEND_TESTS"
 
 # Check workflow files
-WORKFLOW_FILES=$(find .github/workflows -name "*.yml" | wc -l)
+WORKFLOW_FILES=$(find .github/workflows -name "*.yml" 2>/dev/null | wc -l)
 echo "GitHub workflow files: $WORKFLOW_FILES"
 
 echo ""

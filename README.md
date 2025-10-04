@@ -214,7 +214,7 @@ This project includes a comprehensive CI/CD pipeline with the following workflow
 
 ```bash
 # Test CI setup
-./test-ci-setup.sh
+./scripts/test-ci-setup.sh
 
 # Run all tests
 ./run-all-tests.sh
@@ -222,7 +222,60 @@ This project includes a comprehensive CI/CD pipeline with the following workflow
 # Individual test suites
 cd backend && pytest tests/ -v
 cd frontend && npm test
-cd frontend && npm run test:e2e
+./scripts/run-e2e-tests.sh
+```
+
+## Utility Scripts
+
+All utility scripts are located in the `scripts/` directory and should be run from the project root.
+
+### Development & Testing
+
+**`test-ci-setup.sh`** - Verify CI/CD prerequisites and environment setup
+```bash
+./scripts/test-ci-setup.sh
+```
+
+**`test_db_connection.py`** - Test database connection strings (with password masking)
+```bash
+python scripts/test_db_connection.py
+```
+
+**`test_database.py`** - Test database setup and basic functionality
+```bash
+python scripts/test_database.py
+```
+
+**`stop_backend.sh`** - Stop all running backend processes
+```bash
+./scripts/stop_backend.sh
+```
+
+### Frontend Scripts
+
+**`run-e2e-tests.sh`** - Run Playwright E2E tests
+```bash
+./scripts/run-e2e-tests.sh              # Headless mode
+./scripts/run-e2e-tests.sh --headed     # With visible browser
+./scripts/run-e2e-tests.sh --ui         # UI mode
+./scripts/run-e2e-tests.sh --debug      # Debug mode
+```
+
+**`setup-frontend-env.sh`** - Setup frontend environment variables
+```bash
+./scripts/setup-frontend-env.sh
+```
+
+### Deployment & Infrastructure
+
+**`check_cloudrun_config.sh`** - Check Cloud Run service configuration
+```bash
+./scripts/check_cloudrun_config.sh
+```
+
+**`setup_load_balancer.sh`** - Setup Google Cloud Load Balancer
+```bash
+./scripts/setup_load_balancer.sh
 ```
 
 ## Contributing
@@ -237,7 +290,7 @@ cd frontend && npm run test:e2e
 
 ### Development Workflow
 
-1. **Before coding**: Run `./test-ci-setup.sh` to verify your environment
+1. **Before coding**: Run `./scripts/test-ci-setup.sh` to verify your environment
 2. **During development**: Run relevant tests frequently
 3. **Before committing**: Run `./run-all-tests.sh` to ensure everything passes
 4. **After pushing**: Monitor GitHub Actions for CI results

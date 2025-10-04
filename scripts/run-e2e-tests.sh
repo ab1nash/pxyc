@@ -2,10 +2,22 @@
 
 # E2E Test Runner Script
 # This script handles Node.js version requirements and runs Playwright tests
+# Can be run from project root: ./scripts/run-e2e-tests.sh
 
 set -e
 
+# Get the directory where the script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Get the project root directory (parent of scripts/)
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# Change to frontend directory
+cd "$PROJECT_ROOT/frontend"
+
 echo "🚀 Starting E2E Test Runner..."
+echo "Project Root: $PROJECT_ROOT"
+echo "Frontend Directory: $PROJECT_ROOT/frontend"
+echo ""
 
 # Check Node.js version
 NODE_VERSION=$(node -v | cut -d'v' -f2 | cut -d'.' -f1)
