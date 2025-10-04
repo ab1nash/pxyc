@@ -58,8 +58,8 @@ jobs:
           --region ${{ env.GCP_REGION }} \
           --allow-unauthenticated \
           --add-cloudsql-instances "${{ env.INSTANCE_CONNECTION_NAME }}" \
-          --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }},FIREBASE_PROJECT_ID=${{ env.GCP_PROJECT_ID }},METADATA_DB_URL=postgresql+psycopg2://${{ env.METADATA_DB_USER }}@/${{ env.METADATA_DB_NAME }}?host=/cloudsql/${{ env.INSTANCE_CONNECTION_NAME }}" \
-          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest,FIREBASE_CREDENTIALS_JSON=firebase-credentials:latest,METADATA_DB_PASSWORD=space-ghost:latest"
+          --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }},FIREBASE_PROJECT_ID=${{ env.GCP_PROJECT_ID }},METADATA_DB_URL=postgresql+psycopg2://${{ env.METADATA_DB_USER }}@/${{ env.METADATA_DB_NAME }}?host=/cloudsql/${{ env.INSTANCE_CONNECTION_NAME }},DB_SOCKET_DIR=/cloudsql" \
+          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest,FIREBASE_CREDENTIALS_JSON=firebase-credentials:latest,METADATA_DB_PASSWORD=space-ghost:latest,CLINIC_DB_MAPPING=clinic-config:latest"
 
     # --- Frontend Deployment ---
     # --- TODO: Fix CI and remove bypass
@@ -93,7 +93,8 @@ jobs:
     - name: Invalidate CDN Cache (Optional but Recommended)
       run: |-
         # Invalidate CDN cache for faster frontend updates
-        gcloud compute url-maps caches invalidate --path "/*" --url-map="pxyc-frontend-url-map"
+        # This invalidates the CDN cache for the frontend backend bucket
+        gcloud compute backend-buckets invalidate-cache pxyc-frontend-backend-bucket --path="/*"
         
   migrate-database:
     runs-on: ubuntu-latest
