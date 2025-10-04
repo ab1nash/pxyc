@@ -65,10 +65,33 @@ def create_db_tables(clinic_id: str = "default_clinic"):
 def drop_db_tables(clinic_id: str = "default_clinic"):
     """
     Drop all database tables for a specific clinic.
+    Also cleans up central registry entries for this clinic.
 
     Args:
         clinic_id: The clinic identifier
     """
+    # Clean up central registry entries for this clinic
+    from app.metadata_db import get_metadata_session
+    from app.repositories.user_registry_repository import UserRegistryRepository
+
+    metadata_db = get_metadata_session()
+    try:
+        registry_repo = UserRegistryRepository(metadata_db)
+        # Get all users for this clinic
+        clinic_users = registry_repo.get_by_clinic(clinic_id)
+        for user in clinic_users:
+            registry_repo.delete(user.username)
+        logger.info(
+            f"✅ Cleaned up {len(clinic_users)} registry entries for {clinic_id}"
+        )
+    except Exception as e:
+        logger.warning(
+            f"⚠️  Warning: Could not clean up registry entries for {clinic_id}: {e}"
+        )
+    finally:
+        metadata_db.close()
+
+    # Drop clinic database tables
     try:
         logger.info(f"Dropping all database tables for clinic: {clinic_id}...")
         drop_tables_for_clinic(clinic_id)
@@ -113,18 +136,36 @@ def init_db(clinic_id: str = "default_clinic"):
         )
         admin_email = f"admin@{clinic_id}.com"
 
-        admin_user = user_service.create_user(
-            clinic_id,
-            {
-                "username": admin_username,
-                "email": admin_email,
-                "full_name": "System Administrator",
-                "role": "admin",
-                "hashed_password": admin_password,
-                "phone": "000-000-0000",
-            },
-        )
-        logger.info(f"Created admin user: {admin_user.username}")
+        try:
+            admin_user = user_service.create_user(
+                clinic_id,
+                {
+                    "username": admin_username,
+                    "email": admin_email,
+                    "full_name": "System Administrator",
+                    "role": "admin",
+                    "hashed_password": admin_password,
+                    "phone": "000-000-0000",
+                },
+            )
+            logger.info(f"Created admin user: {admin_user.username}")
+        except ValueError as e:
+            if "already exists" in str(e):
+                logger.info(
+                    f"Admin user '{admin_username}' already exists, skipping creation"
+                )
+                # Get the existing admin user
+                admin_user = user_service.get_user_by_username(
+                    admin_username, clinic_id
+                )
+                if not admin_user:
+                    logger.error(
+                        f"Admin user '{admin_username}' should exist but was not found"
+                    )
+                    raise
+            else:
+                logger.error(f"Error creating admin user: {e}")
+                raise
 
         # Use simple 'drtaylor' for default_clinic, prefixed for others
         doctor_username = (
@@ -132,18 +173,36 @@ def init_db(clinic_id: str = "default_clinic"):
         )
         doctor_email = f"drtaylor@{clinic_id}.com"
 
-        doctor_user = user_service.create_user(
-            clinic_id,
-            {
-                "username": doctor_username,
-                "email": doctor_email,
-                "full_name": "Dr. Evelyn Taylor",
-                "role": "doctor",
-                "hashed_password": admin_password,  # Using same password for simplicity
-                "phone": "111-222-3333",
-            },
-        )
-        logger.info(f"Created doctor user: {doctor_user.username}")
+        try:
+            doctor_user = user_service.create_user(
+                clinic_id,
+                {
+                    "username": doctor_username,
+                    "email": doctor_email,
+                    "full_name": "Dr. Evelyn Taylor",
+                    "role": "doctor",
+                    "hashed_password": admin_password,  # Using same password for simplicity
+                    "phone": "111-222-3333",
+                },
+            )
+            logger.info(f"Created doctor user: {doctor_user.username}")
+        except ValueError as e:
+            if "already exists" in str(e):
+                logger.info(
+                    f"Doctor user '{doctor_username}' already exists, skipping creation"
+                )
+                # Get the existing doctor user
+                doctor_user = user_service.get_user_by_username(
+                    doctor_username, clinic_id
+                )
+                if not doctor_user:
+                    logger.error(
+                        f"Doctor user '{doctor_username}' should exist but was not found"
+                    )
+                    raise
+            else:
+                logger.error(f"Error creating doctor user: {e}")
+                raise
 
         # 2. Create some patients
         patient_service = PatientService(db)
