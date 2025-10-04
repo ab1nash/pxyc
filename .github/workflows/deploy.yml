@@ -58,12 +58,13 @@ jobs:
       id: check-backend-image
       run: |-
         IMAGE_TAG="gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}"
-        if gcloud container images describe "$IMAGE_TAG" &>/dev/null; then
+        echo "Checking for image: $IMAGE_TAG"
+        if gcloud container images describe "$IMAGE_TAG" --quiet &>/dev/null; then
           echo "exists=true" >> $GITHUB_OUTPUT
-          echo "Backend image already exists, skipping build"
+          echo "✅ Backend image already exists, skipping build"
         else
           echo "exists=false" >> $GITHUB_OUTPUT
-          echo "Backend image not found, will build"
+          echo "❌ Backend image not found, will build"
         fi
 
     - name: Build and Push Backend Docker Image
@@ -76,7 +77,32 @@ jobs:
         echo "Backend build completed!"
 
     - name: Deploy Backend to Cloud Run
+      id: deploy-backend
+      continue-on-error: true
       run: |-
+        echo "🚀 Deploying backend with image: gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}"
+        gcloud run deploy ${{ env.BACKEND_SERVICE_NAME }} \
+          --image "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}" \
+          --platform managed \
+          --region ${{ env.GCP_REGION }} \
+          --allow-unauthenticated \
+          --add-cloudsql-instances "${{ env.INSTANCE_CONNECTION_NAME }}" \
+          --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }},FIREBASE_PROJECT_ID=${{ env.GCP_PROJECT_ID }},METADATA_DB_URL=postgresql+psycopg2://${{ env.METADATA_DB_USER }}@/${{ env.METADATA_DB_NAME }}?host=/cloudsql/${{ env.INSTANCE_CONNECTION_NAME }},DB_SOCKET_DIR=/cloudsql" \
+          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest,FIREBASE_CREDENTIALS_JSON=firebase-credentials:latest,METADATA_DB_PASSWORD=space-ghost:latest,CLINIC_DB_MAPPING=clinic-config:latest"
+
+    - name: Force Rebuild and Deploy on Failure
+      if: steps.deploy-backend.outcome == 'failure'
+      run: |-
+        echo "❌ Initial deployment failed, likely due to missing image. Force rebuilding..."
+        
+        # Force rebuild the image
+        echo "🔨 Building backend image (forced rebuild)..."
+        gcloud builds submit ./backend \
+          --tag "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}" \
+          --tag "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:latest"
+        
+        # Retry deployment
+        echo "🚀 Retrying backend deployment..."
         gcloud run deploy ${{ env.BACKEND_SERVICE_NAME }} \
           --image "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:${{ steps.backend-hash.outputs.hash }}" \
           --platform managed \
