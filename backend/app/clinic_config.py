@@ -24,33 +24,33 @@ class ClinicConfig:
     2. A JSON file specified by CLINIC_DB_CONFIG_FILE
     3. Default in-memory mapping for development
     """
-    
+
     def __init__(self):
         self._clinic_db_map: Dict[str, Dict[str, str]] = {}
         self._load_config()
-    
+
     def _load_config(self):
         """Load clinic-to-database mapping from configuration sources"""
-        
+
         # Try loading from JSON file first
         config_file = os.getenv("CLINIC_DB_CONFIG_FILE")
         if config_file and os.path.exists(config_file):
             with open(config_file, 'r') as f:
                 self._clinic_db_map = json.load(f)
             return
-        
+
         # Try loading from environment variable
         clinic_mapping_json = os.getenv("CLINIC_DB_MAPPING")
         if clinic_mapping_json:
             self._clinic_db_map = json.loads(clinic_mapping_json)
             return
-        
+
         # Default configuration for development/testing
         self._load_default_dev_config()
-    
+
     def _load_default_dev_config(self):
         """Load default development configuration with multiple test clinics"""
-        
+
         # Check if we're in GCP environment
         if os.getenv("INSTANCE_CONNECTION_NAME"):
             # GCP Cloud SQL configuration
@@ -58,7 +58,7 @@ class ClinicConfig:
             db_user = os.getenv("DB_USER", "postgres")
             db_socket_dir = os.getenv("DB_SOCKET_DIR", "/cloudsql")
             instance_connection_name = os.getenv("INSTANCE_CONNECTION_NAME")
-            
+
             # For now, use the same instance but different databases
             # In production, you'd configure different instances per clinic
             self._clinic_db_map = {
@@ -113,7 +113,7 @@ class ClinicConfig:
                     "db_type": "sqlite"
                 }
             }
-    
+
     def get_database_url(self, clinic_id: str) -> Optional[str]:
         """
         Get the database URL for a specific clinic.
@@ -126,38 +126,55 @@ class ClinicConfig:
         """
         if clinic_id not in self._clinic_db_map:
             return None
-        
+
         clinic_config = self._clinic_db_map[clinic_id]
-        
+
         if clinic_config["db_type"] == "sqlite":
             db_path = clinic_config["db_path"]
             return f"sqlite:///{db_path}"
-        
+
         elif clinic_config["db_type"] == "postgresql":
             from urllib.parse import quote_plus
-            
+
+            # Validate required fields for PostgreSQL configuration
+            required_fields = [
+                "db_user",
+                "db_name",
+                "db_socket_dir",
+                "instance_connection_name",
+            ]
+            missing_fields = [
+                field for field in required_fields if field not in clinic_config
+            ]
+
+            if missing_fields:
+                raise ValueError(
+                    f"Missing required fields in clinic configuration for {clinic_id}: {missing_fields}. "
+                    f"Please check your CLINIC_DB_MAPPING secret or clinic configuration file."
+                )
+
             db_user = clinic_config["db_user"]
             # Get password from environment (should be from Secret Manager in production)
             db_pass = quote_plus(os.getenv("DB_PASSWORD", ""))
             db_name = clinic_config["db_name"]
             db_socket_dir = clinic_config["db_socket_dir"]
             instance_connection_name = clinic_config["instance_connection_name"]
-            
+
             return (
                 f"postgresql+psycopg2://{db_user}:{db_pass}@/{db_name}"
                 f"?host={db_socket_dir}/{instance_connection_name}"
             )
-        
+
         return None
-    
+
     def get_all_clinics(self) -> list[str]:
         """Get list of all configured clinic IDs"""
         return list(self._clinic_db_map.keys())
-    
+
     def clinic_exists(self, clinic_id: str) -> bool:
         """Check if a clinic configuration exists"""
         return clinic_id in self._clinic_db_map
-    
+
     def add_clinic(self, clinic_id: str, config: Dict[str, str]):
         """
         Add a new clinic configuration.
@@ -167,7 +184,7 @@ class ClinicConfig:
             config: Database configuration dictionary
         """
         self._clinic_db_map[clinic_id] = config
-    
+
     def save_config(self, filepath: str):
         """
         Save the current configuration to a JSON file.
@@ -189,4 +206,3 @@ def get_clinic_config() -> ClinicConfig:
     if _clinic_config is None:
         _clinic_config = ClinicConfig()
     return _clinic_config
-
