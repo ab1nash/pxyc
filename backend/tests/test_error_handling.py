@@ -376,29 +376,29 @@ class TestSafeDataService:
 
 class TestAPIEndpoints:
     """Test API endpoints with error handling"""
-    
+
     @pytest.fixture
     def mock_db(self):
         """Mock database session"""
         return Mock()
-    
+
     @pytest.fixture
     def mock_session_service(self):
         """Mock session service"""
         service = Mock()
         return service
-    
+
     @pytest.fixture
     def mock_claim_service(self):
         """Mock claim service"""
         service = Mock()
         return service
-    
+
     @pytest.mark.asyncio
     async def test_list_sessions_with_corrupted_data(self, mock_db, mock_session_service):
         """Test list_sessions endpoint with corrupted data"""
         from app.api.sessions import list_sessions
-        
+
         # Mock session data with corruption
         mock_session = Mock()
         mock_session.id = "session_1"
@@ -407,7 +407,7 @@ class TestAPIEndpoints:
         mock_session.session_date = datetime(2025, 9, 21, 12, 0, 0)
         mock_session.duration = 60
         mock_session.service_type = Mock()
-        mock_session.service_type.value = "individual_therapy"
+        mock_session.service_type = "Individual Therapy"
         mock_session.is_telehealth = True
         mock_session.assessment = "Patient assessment"
         mock_session.diagnosis = "Anxiety disorder"
@@ -422,39 +422,39 @@ class TestAPIEndpoints:
         mock_session.is_ready_for_claim = True
         mock_session.created_at = datetime(2025, 9, 21, 12, 0, 0)
         mock_session.updated_at = datetime(2025, 9, 21, 12, 0, 0)
-        
+
         mock_session_service.get_sessions.return_value = [mock_session]
-        
+
         with patch('app.api.sessions.SessionService', return_value=mock_session_service):
-            response = await list_sessions("default_clinic", 0, 100, None, None, mock_db)
-        
+            response = await list_sessions(0, 100, None, None, mock_db)
+
         assert isinstance(response, APIResponse)
         assert response.success is True  # Should succeed with warnings
         assert len(response.data) == 1
         assert response.data[0].dsm_codes == ["11"]  # Should extract code from object
         # The system handles the data transformation gracefully, so warnings may be in errors instead
         assert len(response.errors) > 0 or len(response.warnings) > 0  # Should have some feedback about data transformation
-    
+
     @pytest.mark.asyncio
     async def test_list_sessions_empty(self, mock_db, mock_session_service):
         """Test list_sessions endpoint with empty results"""
         from app.api.sessions import list_sessions
-        
+
         mock_session_service.get_sessions.return_value = []
-        
+
         with patch('app.api.sessions.SessionService', return_value=mock_session_service):
-            response = await list_sessions("default_clinic", 0, 100, None, None, mock_db)
-        
+            response = await list_sessions(0, 100, None, None, mock_db)
+
         assert isinstance(response, APIResponse)
         assert response.success is True
         assert response.data == []
         assert response.metadata["total_count"] == 0
-    
+
     @pytest.mark.asyncio
     async def test_list_claims_with_corrupted_data(self, mock_db, mock_claim_service):
         """Test list_claims endpoint with corrupted data"""
         from app.api.claims import list_claims
-        
+
         # Mock claim data with corruption
         mock_claim = Mock()
         mock_claim.id = "claim_1"
@@ -482,12 +482,12 @@ class TestAPIEndpoints:
         mock_claim.notes = None
         mock_claim.created_at = datetime(2025, 9, 21, 12, 0, 0)
         mock_claim.updated_at = datetime(2025, 9, 21, 12, 0, 0)
-        
+
         mock_claim_service.get_claims.return_value = [mock_claim]
-        
+
         with patch('app.api.claims.ClaimService', return_value=mock_claim_service):
-            response = await list_claims("default_clinic", 0, 100, None, None, mock_db)
-        
+            response = await list_claims(0, 100, None, None, mock_db)
+
         assert isinstance(response, APIResponse)
         # The claims endpoint may fail completely due to missing required fields
         # This is expected behavior when the mock data doesn't match the ClaimResponse model
@@ -495,15 +495,15 @@ class TestAPIEndpoints:
         assert response.data is None
         # The system logs errors but doesn't include them in the response for complete failures
         assert response.metadata["failed_count"] > 0  # Should indicate failures in metadata
-    
+
     @pytest.mark.asyncio
     async def test_list_claims_invalid_status(self, mock_db, mock_claim_service):
         """Test list_claims endpoint with invalid status"""
         from app.api.claims import list_claims
-        
+
         with patch('app.api.claims.ClaimService', return_value=mock_claim_service):
-            response = await list_claims("default_clinic", 0, 100, "invalid_status", None, mock_db)
-        
+            response = await list_claims(0, 100, "invalid_status", None, mock_db)
+
         assert isinstance(response, APIResponse)
         assert response.success is False
         assert "Invalid status" in response.metadata["error"]

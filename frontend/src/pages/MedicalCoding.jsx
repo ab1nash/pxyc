@@ -12,7 +12,7 @@ import { Psychology } from '@mui/icons-material';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPatients } from '../store/slices/patientSlice';
 import { fetchUsers } from '../store/slices/userSlice';
-import { clinicalDocumentationApi, sessionApi } from '../services/enhancedApi';
+import { clinicalDocumentationApi, sessionApi } from '../services/api';
 import SessionsList from '../components/SessionsList';
 import ClinicalDocumentationDialog from '../components/ClinicalDocumentationDialog';
 
@@ -79,9 +79,9 @@ const MedicalCoding = () => {
       }
       setError(null);
       const response = await sessionApi.getSessions('default_clinic');
-      // The API returns data in response.data.data structure
-      const sessionsData = response.data?.data || response.data || [];
-      setSessions(sessionsData);
+      // Handle both old APIResponse format and new direct array format
+      const sessionsData = response.data?.data || response.data || response || [];
+      setSessions(Array.isArray(sessionsData) ? sessionsData : []);
     } catch (err) {
       console.error('Error loading sessions:', err);
       setError('Failed to load sessions. Please try again.');

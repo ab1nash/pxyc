@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 
 from .base_repository import BaseRepository
-from app.models.database_models import MedicalCode, CodeType, ServiceType
+from app.models.database_models import MedicalCode, CodeType
 
 
 class MedicalCodeRepository(BaseRepository[MedicalCode]):
@@ -200,7 +200,7 @@ class MedicalCodeRepository(BaseRepository[MedicalCode]):
                 "min_duration": 16,
                 "max_duration": 37,
                 "modifiers": ["95", "GT"],
-                "requirements": {ServiceType.INDIVIDUAL_THERAPY.value: True},
+                "requirements": {"Individual Therapy": True},
             },
             {
                 "code": "90834",
@@ -210,7 +210,7 @@ class MedicalCodeRepository(BaseRepository[MedicalCode]):
                 "min_duration": 38,
                 "max_duration": 52,
                 "modifiers": ["95", "GT"],
-                "requirements": {ServiceType.INDIVIDUAL_THERAPY.value: True},
+                "requirements": {"Individual Therapy": True},
             },
             {
                 "code": "90837",
@@ -220,7 +220,7 @@ class MedicalCodeRepository(BaseRepository[MedicalCode]):
                 "min_duration": 53,
                 "max_duration": 89,
                 "modifiers": ["95", "GT"],
-                "requirements": {ServiceType.INDIVIDUAL_THERAPY.value: True},
+                "requirements": {"Individual Therapy": True},
             },
             {
                 "code": "90847",
@@ -230,7 +230,7 @@ class MedicalCodeRepository(BaseRepository[MedicalCode]):
                 "min_duration": 45,
                 "max_duration": 90,
                 "modifiers": ["95", "GT"],
-                "requirements": {ServiceType.FAMILY_THERAPY.value: True},
+                "requirements": {"Family Therapy": True},
             },
         ]
 

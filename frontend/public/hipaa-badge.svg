@@ -1,0 +1,31 @@
+<!-- HIPAA Compliance Badge - Based on common healthcare industry standard -->
+<!-- Source: Inspired by HIPAA Journal compliance badges -->
+<!-- Requirements: Must have HIPAA compliance program and link to patient rights -->
+<svg width="140" height="50" viewBox="0 0 140 50" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="140" height="50" rx="6" fill="#1e3a8a"/>
+  
+  <!-- Shield Icon -->
+  <g transform="translate(12, 10)">
+    <path d="M15 5 L15 15 Q15 22 7.5 25 Q0 22 0 15 L0 5 L7.5 2 L15 5 Z" 
+          fill="white" opacity="0.9"/>
+    <path d="M7.5 8 L7.5 18 M3 13 L12 13" 
+          stroke="#1e3a8a" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  
+  <!-- Text -->
+  <text x="42" y="22" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="white">
+    HIPAA
+  </text>
+  <text x="42" y="37" font-family="Arial, sans-serif" font-size="11" font-weight="500" fill="white" opacity="0.95">
+    COMPLIANT
+  </text>
+  
+  <!-- Checkmark -->
+  <g transform="translate(115, 15)">
+    <circle cx="10" cy="10" r="10" fill="#10b981" opacity="0.9"/>
+    <path d="M6 10 L9 13 L14 7" stroke="white" stroke-width="2" 
+          stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>
+

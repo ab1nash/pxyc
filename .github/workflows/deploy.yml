@@ -1,5 +1,11 @@
 name: Deploy Pxyc to GCP
 
+# Phase 2 Notes:
+# - Each clinic now has its own isolated database
+# - Databases must be created manually on Cloud SQL before deployment
+# - Clinic-to-database mapping is configured in app/clinic_config.py
+# - See docs/Phase2_MultiClinic_Database_Setup.md for details
+
 on:
   push:
     branches:
@@ -12,8 +18,11 @@ env:
   BACKEND_SERVICE_NAME: 'pxyc-backend-prod'
   FRONTEND_BUCKET: 'gs://pxyc-bucket-1'
   INSTANCE_CONNECTION_NAME: 'pxyc-prod:us-central1:pxyc-prod-2'
-  DB_NAME: 'pxyc_db'
-  DB_USER: 'pxyc_app_user' # Use the new database user
+  DB_NAME: 'pxyc_db' # Default/legacy database (Phase 2: each clinic has separate DB)
+  DB_USER: 'pxyc_app_user'
+  METADATA_DB_NAME: 'pxyc_metadata'
+  METADATA_DB_USER: 'metadata_user'
+  GENERATE_SOURCEMAP: 'true'
 
 jobs:
   build-and-deploy:
@@ -39,18 +48,19 @@ jobs:
     # --- Backend Deployment ---
     - name: Build and Push Backend Docker Image
       run: |-
-        gcloud builds submit ./backend --tag "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}"
+        gcloud builds submit ./backend \
+          --tag "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:latest"
 
     - name: Deploy Backend to Cloud Run
       run: |-
         gcloud run deploy ${{ env.BACKEND_SERVICE_NAME }} \
-          --image "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}" \
+          --image "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:latest" \
           --platform managed \
           --region ${{ env.GCP_REGION }} \
           --allow-unauthenticated \
           --add-cloudsql-instances "${{ env.INSTANCE_CONNECTION_NAME }}" \
-          --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }}" \
-          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest"
+          --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }},FIREBASE_PROJECT_ID=${{ env.GCP_PROJECT_ID }},DB_SOCKET_DIR=/cloudsql,METADATA_DB_USER=${{ env.METADATA_DB_USER }},METADATA_DB_NAME=${{ env.METADATA_DB_NAME }}" \
+          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest,FIREBASE_CREDENTIALS_JSON=firebase-credentials:latest,METADATA_DB_PASSWORD=space-ghost:latest,CLINIC_DB_MAPPING=clinic-config:latest"
 
     # --- Frontend Deployment ---
     # --- TODO: Fix CI and remove bypass
@@ -66,7 +76,7 @@ jobs:
       uses: actions/cache@v3
       with:
         path: frontend/build
-        key: ${{ runner.os }}-frontend-build-${{ hashFiles('frontend/src/**', 'frontend/public/**', 'frontend/package.json', 'frontend/package-lock.json') }}
+        key: ${{ runner.os }}-frontend-build-${{ hashFiles('frontend/package-lock.json', 'frontend/src/**/*.js', 'frontend/src/**/*.jsx', 'frontend/src/**/*.ts', 'frontend/src/**/*.tsx', 'frontend/src/**/*.css', 'frontend/public/**/*') }}
         restore-keys: |
           ${{ runner.os }}-frontend-build-
 
@@ -74,17 +84,21 @@ jobs:
       if: steps.cache-frontend-build.outputs.cache-hit != 'true'
       run: |
         cd frontend
+        echo "Cache miss detected - building frontend..."
         npm ci
-        CI=false npm run build 
+        CI=false npm run build
+        echo "Frontend build completed!" 
 
     - name: Deploy Frontend to Google Cloud Storage
       run: |-
         gsutil -m rsync -d -r ./frontend/build ${{ env.FRONTEND_BUCKET }}
 
     - name: Invalidate CDN Cache (Optional but Recommended)
+      continue-on-error: true
       run: |-
-        # TODO: After setting up the Load Balancer, get the URL map name and uncomment this.
-        # gcloud compute url-maps caches invalidate --path "/*" --url-map="YOUR_LOAD_BALANCER_URL_MAP_NAME"
+        # Invalidate CDN cache for faster frontend updates
+        # This invalidates the CDN cache through the URL map
+        gcloud compute url-maps invalidate-cdn-cache pxyc-frontend-url-map --path="/*" --async
         
   migrate-database:
     runs-on: ubuntu-latest
@@ -137,15 +151,34 @@ jobs:
           sleep 1
         done
 
-    - name: Run Alembic Migrations
+    - name: Run Database Migrations and Initialization
       env:
         DB_SOCKET_DIR: /tmp/cloudsql
+        INSTANCE_CONNECTION_NAME: ${{ env.INSTANCE_CONNECTION_NAME }}
+        DB_USER: ${{ env.DB_USER }}
+        DB_NAME: ${{ env.DB_NAME }}
+        METADATA_DB_USER: ${{ env.METADATA_DB_USER }}
+        METADATA_DB_NAME: ${{ env.METADATA_DB_NAME }}
       run: |
-        # Fetch the password from Google Secret Manager and export it as an environment variable
+        # Fetch the passwords from Google Secret Manager and export them as environment variables
         export DB_PASSWORD=$(gcloud secrets versions access latest --secret="another-quiet-sunday")
+        export DEFAULT_ADMIN_PASSWORD=$(gcloud secrets versions access latest --secret="heat-waves")
+        export METADATA_DB_PASSWORD=$(gcloud secrets versions access latest --secret="space-ghost")
         
-        # Run migrations
+        # Set the metadata database URL with consistent bash variable syntax
+        export METADATA_DB_URL="postgresql+psycopg2://${METADATA_DB_USER}:${METADATA_DB_PASSWORD}@/${METADATA_DB_NAME}?host=${DB_SOCKET_DIR}/${INSTANCE_CONNECTION_NAME}"
+        
         cd backend
-        alembic upgrade head
-        # use --force to drop all tables and re-initialize the database
-        python init_db.py
+        
+        # Run Alembic migrations (if using migrations)
+        # alembic upgrade head
+        
+        # Step 1: Initialize all clinic databases first (creates tables and schema)
+        echo "🏥 Initializing clinic databases..."
+        python init_db.py --clinic all
+        
+        # Step 2: Initialize metadata database and sync users from clinic databases
+        echo "🔧 Initializing metadata database and syncing users..."
+        python init_auth_system.py --all
+        
+        echo "✅ All databases initialized (clinic databases + metadata + user sync)"

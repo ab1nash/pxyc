@@ -38,7 +38,7 @@ import {
   Cancel,
   Refresh,
 } from '@mui/icons-material';
-import { claimApi, enumsApi } from '../services/enhancedApi';
+import { claimApi, enumsApi } from '../services/api';
 
 const Claims = () => {
   const [claims, setClaims] = useState([]);
@@ -77,7 +77,9 @@ const Claims = () => {
       setLoading(true);
       setError(null);
       const response = await claimApi.getClaims('default_clinic');
-      setClaims(response.data || []);
+      // Handle both old APIResponse format and new direct array format
+      const claimsData = response.data?.data || response.data || response || [];
+      setClaims(Array.isArray(claimsData) ? claimsData : []);
     } catch (err) {
       console.error('Error loading claims:', err);
       setError('Failed to load claims. Please try again.');
@@ -90,7 +92,9 @@ const Claims = () => {
   const loadAnalytics = async () => {
     try {
       const response = await claimApi.getClaimsAnalytics('default_clinic');
-      setAnalytics(response.data || null);
+      // Handle both old APIResponse format and new direct object format
+      const analyticsData = response.data?.data || response.data || response || null;
+      setAnalytics(analyticsData);
     } catch (err) {
       console.error('Error loading analytics:', err);
     }

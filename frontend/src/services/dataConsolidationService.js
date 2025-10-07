@@ -66,7 +66,22 @@ class DataConsolidationService {
     const promises = Object.entries(apiCalls).map(async ([key, apiCall]) => {
       try {
         const response = await apiCall();
-        const data = response.data?.data || response.data || response;
+
+        // Handle both old APIResponse format and new direct array format
+        let data;
+        if (response.data?.data && typeof response.data === 'object' && !Array.isArray(response.data)) {
+          // Old APIResponse format: { data: [...], metadata: {...}, success: true }
+          data = response.data.data;
+        } else if (Array.isArray(response.data)) {
+          // New direct array format: [...]
+          data = response.data;
+        } else if (response.data && typeof response.data === 'object') {
+          // Single object response (not array)
+          data = response.data;
+        } else {
+          // Fallback to response itself
+          data = response;
+        }
         
         // Cache successful responses
         this.setCache(key, data);

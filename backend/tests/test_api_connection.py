@@ -99,7 +99,7 @@ class TestAPIMocking:
         # Mock empty result
         mock_session.query.return_value.filter.return_value.all.return_value = []
         
-        response = client.get("/api/v1/patients/?clinic_id=default_clinic")
+        response = client.get("/api/v1/patients/")
         assert response.status_code == 200
 
 

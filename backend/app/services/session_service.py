@@ -9,7 +9,6 @@ from sqlalchemy import and_, or_, func
 from app.repositories.session_repository import SessionRepository
 from app.models.database_models import (
     Session as SessionModel,
-    ServiceType,
     PreAuthorization,
 )
 
@@ -33,18 +32,8 @@ class SessionService:
             if field not in session_data or not session_data[field]:
                 raise ValueError(f"Missing required field: {field}")
 
-        # Normalize service_type to Enum
-        if isinstance(session_data.get("service_type"), ServiceType):
-            pass
-        else:
-            try:
-                session_data["service_type"] = ServiceType(
-                    str(session_data["service_type"])
-                )
-            except Exception:
-                raise ValueError(
-                    f"Invalid service_type: {session_data['service_type']}"
-                )
+        # service_type is now a string field - no validation needed
+        # Just ensure it's present and non-empty (checked above in required_fields)
 
         # Add clinic_id
         session_data['clinic_id'] = clinic_id
@@ -162,11 +151,8 @@ class SessionService:
             if not isinstance(duration, int) or duration < 1 or duration > 180:
                 errors.append("Duration must be between 1 and 180 minutes")
 
-        # Validate service type
-        if session_data.get('service_type'):
-            valid_types = [e.value for e in ServiceType]
-            if session_data['service_type'] not in valid_types:
-                errors.append(f"Service type must be one of: {', '.join(valid_types)}")
+        # Service type is now a free-form text field - no validation needed
+        # Clinics can use whatever service types they need
 
         # Validate session date
         if session_data.get('session_date'):
@@ -203,17 +189,13 @@ class SessionService:
 
     def get_pre_auth_info(self, patient_id: str, service_type: str, clinic_id: str):
         """Get pre-authorization info for a patient and service type"""
-        try:
-            service_type_enum = ServiceType(service_type)
-        except ValueError:
-            return None  # Invalid service type
-
+        # service_type is now a string, so we can compare directly
         pre_auth = (
             self.db.query(PreAuthorization)
             .filter(
                 PreAuthorization.patient_id == patient_id,
                 PreAuthorization.clinic_id == clinic_id,
-                PreAuthorization.service_type == service_type_enum,
+                PreAuthorization.service_type == service_type,
                 PreAuthorization.is_active == True,
             )
             .first()

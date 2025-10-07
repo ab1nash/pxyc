@@ -2,20 +2,32 @@
 Enums API endpoints
 """
 from fastapi import APIRouter
-from app.models.database_models import ServiceType, CodeType, ClaimStatus
+from app.models.database_models import CodeType, ClaimStatus
 
 router = APIRouter()
 
 @router.get("/service-types")
 async def get_service_types():
-    """Get all available service types"""
+    """Get suggested service types (not enforced, just common options)"""
+    # Common service types - these are suggestions, not enforced
+    common_service_types = [
+        "Individual Therapy",
+        "Group Therapy",
+        "Family Therapy",
+        "Crisis Intervention",
+        "Telehealth",
+        "Assessment",
+        "Follow-up",
+        "Medication Management",
+        "Case Management"
+    ]
     return {
         "service_types": [
             {
-                "value": service_type.value,
-                "label": service_type.value.replace("_", " ").title()
+                "value": service_type,
+                "label": service_type
             }
-            for service_type in ServiceType
+            for service_type in common_service_types
         ]
     }
 
@@ -48,13 +60,25 @@ async def get_claim_statuses():
 @router.get("/all")
 async def get_all_enums():
     """Get all enums in one response"""
+    # Common service types - these are suggestions, not enforced
+    common_service_types = [
+        "Individual Therapy",
+        "Group Therapy",
+        "Family Therapy",
+        "Crisis Intervention",
+        "Telehealth",
+        "Assessment",
+        "Follow-up",
+        "Medication Management",
+        "Case Management"
+    ]
     return {
         "service_types": [
             {
-                "value": service_type.value,
-                "label": service_type.value.replace("_", " ").title()
+                "value": service_type,
+                "label": service_type
             }
-            for service_type in ServiceType
+            for service_type in common_service_types
         ],
         "code_types": [
             {

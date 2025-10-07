@@ -29,6 +29,17 @@ async def lifespan(app: FastAPI):
     print("🚀 Starting Pxyc - Behavioral Health RCM Platform")
     print("📊 Initializing database connections...")
 
+    # Initialize metadata database (user registry)
+    try:
+        from app.metadata_db import init_metadata_db
+
+        if init_metadata_db():
+            print("✅ Metadata database initialized")
+        else:
+            print("⚠️  Metadata database initialization failed")
+    except Exception as e:
+        print(f"⚠️  Error initializing metadata database: {e}")
+
     # Add any startup logic here
     # e.g., database connection initialization, cache setup, etc.
 
@@ -149,8 +160,13 @@ from app.api import (
     scheduler,
     clinical_documentation,
     enums,
+    auth,
 )
 
+# Authentication routes (must come first for proper token handling)
+app.include_router(auth.router, prefix="/api/v1/auth", tags=["authentication"])
+
+# Resource routes
 app.include_router(patients.router, prefix="/api/v1/patients", tags=["patients"])
 app.include_router(sessions.router, prefix="/api/v1/sessions", tags=["sessions"])
 app.include_router(claims.router, prefix="/api/v1/claims", tags=["claims"])
@@ -163,9 +179,6 @@ app.include_router(
     prefix="/api/v1/clinical-documentation",
     tags=["clinical-documentation"],
 )
-
-# Add auth routes (using users router for now)
-app.include_router(users.router, prefix="/api/v1/auth", tags=["auth"])
 
 
 def signal_handler(signum, frame):

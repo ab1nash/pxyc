@@ -67,7 +67,9 @@ const PreAuthManagement = ({ patientId, onPreAuthUpdate }) => {
     try {
       setLoading(true);
       const response = await patientApi.getPreAuths(patientId);
-      setPreAuths(response.data || []);
+      // Handle both old APIResponse format and new direct array format
+      const preAuthsData = response.data?.data || response.data || response || [];
+      setPreAuths(Array.isArray(preAuthsData) ? preAuthsData : []);
     } catch (err) {
       setError('Failed to load pre-authorizations');
       console.error('Error loading pre-auths:', err);

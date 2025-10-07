@@ -1,19 +1,26 @@
 """
 Test script to verify database setup and basic functionality
+
+Run from project root: python scripts/test_database.py
 """
 import sys
 import os
+from pathlib import Path
 
 # Add the backend directory to the Python path
-sys.path.append(os.path.join(os.path.dirname(__file__), 'backend'))
+SCRIPT_DIR = Path(__file__).parent
+PROJECT_ROOT = SCRIPT_DIR.parent
+BACKEND_DIR = PROJECT_ROOT / "backend"
+sys.path.insert(0, str(BACKEND_DIR))
 
 def test_database_connection():
     """Test database connection and table creation"""
     print("🧪 Testing database connection...")
     
     try:
-        from backend.app.database import create_tables, engine
-        from backend.app.models.database_models import *
+        from app.database import create_tables, engine
+        # Import specific models instead of using *
+        from app.models.database_models import Patient, Session, Claim, User, MedicalCode
         
         # Create tables
         create_tables()
@@ -21,7 +28,8 @@ def test_database_connection():
         
         # Test connection
         with engine.connect() as conn:
-            result = conn.execute("SELECT 1")
+            from sqlalchemy import text
+            result = conn.execute(text("SELECT 1"))
             print("✅ Database connection successful!")
         
         return True
@@ -35,9 +43,9 @@ def test_repositories():
     print("\n🧪 Testing repositories...")
     
     try:
-        from backend.app.database import SessionLocal
-        from backend.app.repositories.patient_repository import PatientRepository
-        from backend.app.repositories.medical_code_repository import MedicalCodeRepository
+        from app.database import SessionLocal
+        from app.repositories.patient_repository import PatientRepository
+        from app.repositories.medical_code_repository import MedicalCodeRepository
         
         db = SessionLocal()
         
@@ -65,9 +73,9 @@ def test_services():
     print("\n🧪 Testing services...")
     
     try:
-        from backend.app.database import SessionLocal
-        from backend.app.services.patient_service import PatientService
-        from backend.app.services.medical_code_service import MedicalCodeService
+        from app.database import SessionLocal
+        from app.services.patient_service import PatientService
+        from app.services.medical_code_service import MedicalCodeService
         
         db = SessionLocal()
         
@@ -95,7 +103,7 @@ def test_api_endpoints():
     print("\n🧪 Testing API endpoints...")
     
     try:
-        from backend.app.api import patients, sessions, claims, users, medical_codes
+        from app.api import patients, sessions, claims, users, medical_codes
         print("✅ All API modules imported successfully!")
         
         # Check if routers are defined
@@ -115,6 +123,9 @@ def test_api_endpoints():
 def main():
     """Run all tests"""
     print("🚀 Starting Pxyc Database Tests")
+    print("=" * 50)
+    print(f"Project Root: {PROJECT_ROOT}")
+    print(f"Backend Directory: {BACKEND_DIR}")
     print("=" * 50)
     
     tests = [

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.services.medical_code_service import MedicalCodeService
 from app.models.database_models import CodeType
+from app.api.dependencies import get_current_clinic_id
 
 router = APIRouter()
 
@@ -61,26 +62,26 @@ class CodeSuggestionResponse(BaseModel):
     state: str
     modifiers: List[str]
 
+
 @router.post("/", response_model=MedicalCodeResponse)
 async def create_medical_code(
-    code_data: MedicalCodeCreateRequest, 
-    clinic_id: str = "default_clinic", 
-    db: Session = Depends(get_db)
+    code_data: MedicalCodeCreateRequest, db: Session = Depends(get_db)
 ):
     """Create a new medical code"""
     try:
+        clinic_id = get_current_clinic_id()
         medical_code_service = MedicalCodeService(db)
-        
+
         # Convert to dict
         code_dict = code_data.dict()
-        
+
         # Validate data
         errors = medical_code_service.validate_code_data(code_dict)
         if errors:
             raise HTTPException(status_code=400, detail=f"Validation errors: {', '.join(errors)}")
-        
+
         code = medical_code_service.create_code(clinic_id, code_dict)
-        
+
         return MedicalCodeResponse(
             id=code.id,
             code=code.code,
@@ -97,19 +98,21 @@ async def create_medical_code(
             created_at=code.created_at.isoformat(),
             updated_at=code.updated_at.isoformat()
         )
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error creating medical code: {str(e)}")
 
+
 @router.get("/{code_id}", response_model=MedicalCodeResponse)
-async def get_medical_code(code_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_medical_code(code_id: str, db: Session = Depends(get_db)):
     """Get medical code by ID"""
+    clinic_id = get_current_clinic_id()
     medical_code_service = MedicalCodeService(db)
     code = medical_code_service.get_medical_code(code_id, clinic_id)
-    
+
     if not code:
         raise HTTPException(status_code=404, detail="Medical code not found")
-    
+
     return MedicalCodeResponse(
         id=code.id,
         code=code.code,
@@ -127,17 +130,18 @@ async def get_medical_code(code_id: str, clinic_id: str = "default_clinic", db: 
         updated_at=code.updated_at.isoformat()
     )
 
+
 @router.get("/", response_model=List[MedicalCodeResponse])
 async def list_medical_codes(
-    clinic_id: str = "default_clinic",
     skip: int = 0,
     limit: int = 100,
     code_type: Optional[str] = None,
     state: Optional[str] = None,
     search: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """List medical codes with optional filtering"""
+    clinic_id = get_current_clinic_id()
     medical_code_service = MedicalCodeService(db)
 
     if search:
@@ -167,17 +171,18 @@ async def list_medical_codes(
         for code in codes
     ]
 
+
 @router.get("/type/cpt", response_model=List[MedicalCodeResponse])
 async def get_cpt_codes(
-    clinic_id: str = "default_clinic",
     state: Optional[str] = None,
     duration: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Get CPT codes with optional filtering"""
+    clinic_id = get_current_clinic_id()
     medical_code_service = MedicalCodeService(db)
     codes = medical_code_service.get_cpt_codes(clinic_id, state, duration)
-    
+
     return [
         MedicalCodeResponse(
             id=code.id,
@@ -197,13 +202,15 @@ async def get_cpt_codes(
         )
         for code in codes
     ]
+
 
 @router.get("/type/dsm", response_model=List[MedicalCodeResponse])
-async def get_dsm_codes(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_dsm_codes(db: Session = Depends(get_db)):
     """Get DSM codes"""
+    clinic_id = get_current_clinic_id()
     medical_code_service = MedicalCodeService(db)
     codes = medical_code_service.get_dsm_codes(clinic_id)
-    
+
     return [
         MedicalCodeResponse(
             id=code.id,
@@ -224,12 +231,14 @@ async def get_dsm_codes(clinic_id: str = "default_clinic", db: Session = Depends
         for code in codes
     ]
 
+
 @router.get("/type/icd", response_model=List[MedicalCodeResponse])
-async def get_icd_codes(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_icd_codes(db: Session = Depends(get_db)):
     """Get ICD codes"""
+    clinic_id = get_current_clinic_id()
     medical_code_service = MedicalCodeService(db)
     codes = medical_code_service.get_icd_codes(clinic_id)
-    
+
     return [
         MedicalCodeResponse(
             id=code.id,
@@ -249,23 +258,23 @@ async def get_icd_codes(clinic_id: str = "default_clinic", db: Session = Depends
         )
         for code in codes
     ]
+
 
 @router.post("/suggest-cpt", response_model=CodeSuggestionResponse)
 async def suggest_cpt_code(
-    suggestion_data: CodeSuggestionRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    suggestion_data: CodeSuggestionRequest, db: Session = Depends(get_db)
 ):
     """Suggest CPT code for session duration and state"""
     try:
+        clinic_id = get_current_clinic_id()
         medical_code_service = MedicalCodeService(db)
-        
+
         suggested_code = medical_code_service.suggest_cpt_code_for_duration(
             clinic_id, 
             suggestion_data.duration, 
             suggestion_data.state
         )
-        
+
         modifiers = []
         if suggested_code:
             modifiers = medical_code_service.get_modifiers_for_code(
@@ -273,53 +282,51 @@ async def suggest_cpt_code(
                 suggested_code.code, 
                 suggestion_data.state
             )
-        
+
         return CodeSuggestionResponse(
             suggested_cpt_code=suggested_code.code if suggested_code else None,
             duration=suggestion_data.duration,
             state=suggestion_data.state,
             modifiers=modifiers
         )
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error suggesting CPT code: {str(e)}")
 
+
 @router.get("/modifiers/{cpt_code}")
 async def get_modifiers_for_cpt_code(
-    cpt_code: str,
-    state: str,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    cpt_code: str, state: str, db: Session = Depends(get_db)
 ):
     """Get applicable modifiers for a CPT code"""
     try:
+        clinic_id = get_current_clinic_id()
         medical_code_service = MedicalCodeService(db)
         modifiers = medical_code_service.get_modifiers_for_code(clinic_id, cpt_code, state)
-        
+
         return {"cpt_code": cpt_code, "state": state, "modifiers": modifiers}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error getting modifiers: {str(e)}")
 
+
 @router.put("/{code_id}", response_model=MedicalCodeResponse)
 async def update_medical_code(
-    code_id: str,
-    code_data: MedicalCodeUpdateRequest,
-    clinic_id: str = "default_clinic",
-    db: Session = Depends(get_db)
+    code_id: str, code_data: MedicalCodeUpdateRequest, db: Session = Depends(get_db)
 ):
     """Update medical code"""
     try:
+        clinic_id = get_current_clinic_id()
         medical_code_service = MedicalCodeService(db)
-        
+
         # Convert to dict and filter out None values
         update_dict = {k: v for k, v in code_data.dict().items() if v is not None}
-        
+
         code = medical_code_service.update_code(code_id, clinic_id, update_dict)
-        
+
         if not code:
             raise HTTPException(status_code=404, detail="Medical code not found")
-        
+
         return MedicalCodeResponse(
             id=code.id,
             code=code.code,
@@ -336,39 +343,45 @@ async def update_medical_code(
             created_at=code.created_at.isoformat(),
             updated_at=code.updated_at.isoformat()
         )
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error updating medical code: {str(e)}")
 
+
 @router.delete("/{code_id}")
-async def delete_medical_code(code_id: str, clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def delete_medical_code(code_id: str, db: Session = Depends(get_db)):
     """Delete medical code"""
     try:
+        clinic_id = get_current_clinic_id()
         medical_code_service = MedicalCodeService(db)
         success = medical_code_service.delete_code(code_id, clinic_id)
-        
+
         if not success:
             raise HTTPException(status_code=404, detail="Medical code not found")
-        
+
         return {"message": "Medical code deleted successfully"}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error deleting medical code: {str(e)}")
 
+
 @router.post("/populate-initial")
-async def populate_initial_codes(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def populate_initial_codes(db: Session = Depends(get_db)):
     """Populate initial medical codes for clinic"""
     try:
+        clinic_id = get_current_clinic_id()
         medical_code_service = MedicalCodeService(db)
         medical_code_service.populate_initial_codes(clinic_id)
-        
+
         return {"message": "Initial medical codes populated successfully"}
-    
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error populating initial codes: {str(e)}")
 
+
 @router.get("/statistics/dashboard")
-async def get_code_statistics(clinic_id: str = "default_clinic", db: Session = Depends(get_db)):
+async def get_code_statistics(db: Session = Depends(get_db)):
     """Get medical code statistics for dashboard"""
+    clinic_id = get_current_clinic_id()
     medical_code_service = MedicalCodeService(db)
     return medical_code_service.get_code_statistics(clinic_id)
