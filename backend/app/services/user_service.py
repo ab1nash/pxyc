@@ -9,6 +9,7 @@ from app.repositories.user_repository import UserRepository
 from app.models.database_models import User, UserRole
 from app.metadata_db import get_metadata_session
 from app.repositories.user_registry_repository import UserRegistryRepository
+from app.core.logging_core import Logger, LogAction
 
 # Password hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -70,7 +71,18 @@ class UserService:
 
         # Create user in clinic database
         try:
-            return self.user_repo.create(user_data)
+            new_user = self.user_repo.create(user_data)
+
+            # Log user creation
+            Logger.log(
+                action=LogAction.USER_CREATED,
+                clinic_id=clinic_id,
+                resource_type="user",
+                resource_id=new_user.id,
+                details={"username": new_user.username, "role": new_user.role.value},
+            )
+
+            return new_user
         except Exception as e:
             # Rollback registry entry if clinic user creation fails
             metadata_db = get_metadata_session()
@@ -106,19 +118,38 @@ class UserService:
         return self.user_repo.get_by_email(email, clinic_id)
 
     def update_user(
-        self, 
-        user_id: str, 
-        clinic_id: str, 
-        update_data: Dict[str, Any]
+        self,
+        user_id: str,
+        clinic_id: str,
+        update_data: Dict[str, Any],
+        admin_user_id: Optional[str] = None,
     ) -> Optional[User]:
         """Update user information"""
         # Hash password if provided
         if 'hashed_password' in update_data and not update_data['hashed_password'].startswith('$2b$'):
             update_data['hashed_password'] = self.hash_password(update_data['hashed_password'])
 
-        return self.user_repo.update(user_id, clinic_id, update_data)
+        updated_user = self.user_repo.update(user_id, clinic_id, update_data)
 
-    def delete_user(self, user_id: str, clinic_id: str) -> bool:
+        if updated_user:
+            # Log user update
+            Logger.log(
+                action=LogAction.USER_UPDATED,
+                user_id=admin_user_id,
+                clinic_id=clinic_id,
+                resource_type="user",
+                resource_id=user_id,
+                details={
+                    "updated_fields": list(update_data.keys()),
+                    "target_username": updated_user.username,
+                },
+            )
+
+        return updated_user
+
+    def delete_user(
+        self, user_id: str, clinic_id: str, admin_user_id: Optional[str] = None
+    ) -> bool:
         """
         Delete user from clinic database and central registry.
         """
@@ -128,6 +159,7 @@ class UserService:
             return False
 
         username = user.username
+        user_role = user.role.value
 
         # Delete from clinic database
         deleted = self.user_repo.delete(user_id, clinic_id)
@@ -140,6 +172,16 @@ class UserService:
                 registry_repo.delete(username)
             finally:
                 metadata_db.close()
+
+            # Log user deletion
+            Logger.log(
+                action=LogAction.USER_DELETED,
+                user_id=admin_user_id,
+                clinic_id=clinic_id,
+                resource_type="user",
+                resource_id=user_id,
+                details={"deleted_username": username, "deleted_user_role": user_role},
+            )
 
         return deleted
 
@@ -178,9 +220,24 @@ class UserService:
         self.user_repo.update(user_id, clinic_id, {'hashed_password': hashed_new_password})
         return True
 
-    def deactivate_user(self, user_id: str, clinic_id: str) -> Optional[User]:
+    def deactivate_user(
+        self, user_id: str, clinic_id: str, admin_user_id: Optional[str] = None
+    ) -> Optional[User]:
         """Deactivate a user"""
-        return self.user_repo.deactivate_user(user_id, clinic_id)
+        deactivated_user = self.user_repo.deactivate_user(user_id, clinic_id)
+
+        if deactivated_user:
+            # Log user deactivation
+            Logger.log(
+                action=LogAction.USER_DEACTIVATED,
+                user_id=admin_user_id,
+                clinic_id=clinic_id,
+                resource_type="user",
+                resource_id=user_id,
+                details={"deactivated_username": deactivated_user.username},
+            )
+
+        return deactivated_user
 
     def get_doctors(self, clinic_id: str) -> List[User]:
         """Get all doctors in clinic"""

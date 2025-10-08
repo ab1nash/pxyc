@@ -14,6 +14,7 @@ from app.database import get_db_session
 from app.models.database_models import User
 from app.metadata_db import get_metadata_session
 from app.models.user_registry import UserRegistry
+from app.core.logging_core import Logger, LogAction
 
 # Security scheme for Swagger UI
 security = HTTPBearer()
@@ -197,6 +198,13 @@ async def require_admin(
         HTTPException: If user is not admin
     """
     if not auth_context.is_admin():
+        Logger.security_event(
+            action=LogAction.PRIVILEGE_BREACH_ATTEMPT,
+            user_id=auth_context.user_id,
+            username=auth_context.username,
+            clinic_id=auth_context.clinic_id,
+            details={"required_role": "admin", "user_role": auth_context.role},
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin privileges required"
@@ -220,6 +228,16 @@ async def require_doctor_or_admin(
         HTTPException: If user is neither doctor nor admin
     """
     if not (auth_context.is_doctor() or auth_context.is_admin()):
+        Logger.security_event(
+            action=LogAction.PRIVILEGE_BREACH_ATTEMPT,
+            user_id=auth_context.user_id,
+            username=auth_context.username,
+            clinic_id=auth_context.clinic_id,
+            details={
+                "required_role": "doctor or admin",
+                "user_role": auth_context.role,
+            },
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Doctor or admin privileges required"
@@ -243,4 +261,3 @@ def get_db_for_auth_context(auth_context: AuthContext = Depends(get_current_auth
         yield db
     finally:
         db.close()
-

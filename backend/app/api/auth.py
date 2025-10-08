@@ -4,7 +4,7 @@ Authentication API Endpoints
 These endpoints handle user authentication, login, logout, and token management.
 They implement the GCIP-compatible authentication flow with JWT tokens.
 """
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, status, Request
 from pydantic import BaseModel, EmailStr
 from typing import Optional
 
@@ -13,6 +13,7 @@ from app.core.auth_core.auth_middleware import (
     get_current_auth_context,
     AuthContext
 )
+from app.core.logging_core import Logger, LogAction, LogSeverity
 
 router = APIRouter()
 
@@ -68,36 +69,43 @@ class MessageResponse(BaseModel):
 
 # Endpoints
 
+
 @router.post("/login", response_model=LoginResponse)
 async def login(
+    request: Request,
     login_data: LoginRequest,
-    auth_service: AuthService = Depends(get_auth_service)
+    auth_service: AuthService = Depends(get_auth_service),
 ):
     """
     Authenticate user and return access/refresh tokens.
-    
+
     Process:
     1. Look up user in central registry to find their clinic
     2. Authenticate against the correct clinic database
     3. Generate JWT tokens with clinic_id embedded
     4. Frontend never knows or controls clinic_id
-    
+
     Args:
+        request: FastAPI request object
         login_data: Login credentials (username/email + password)
-        
+
     Returns:
         Access token, refresh token, and user information
-        
+
     Raises:
         HTTPException: 401 if authentication fails
     """
+    # Extract IP address from request
+    ip_address = request.client.host if request.client else None
+
     try:
         result = auth_service.login(
             username_or_email=login_data.username,
-            password=login_data.password
+            password=login_data.password,
+            ip_address=ip_address,
         )
         return LoginResponse(**result)
-    
+
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -113,26 +121,45 @@ async def login(
 
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh_token(
+    request: Request,
     refresh_data: RefreshTokenRequest,
-    auth_service: AuthService = Depends(get_auth_service)
+    auth_service: AuthService = Depends(get_auth_service),
 ):
     """
     Refresh access token using refresh token.
-    
+
     Args:
+        request: FastAPI request object
         refresh_data: Refresh token
-        
+
     Returns:
         New access token
-        
+
     Raises:
         HTTPException: 401 if refresh token is invalid
     """
+    ip_address = request.client.host if request.client else None
+
     try:
         result = auth_service.refresh_access_token(refresh_data.refresh_token)
+
+        # Log token refresh (extract user info from result if available)
+        Logger.log(
+            action=LogAction.TOKEN_REFRESHED,
+            ip_address=ip_address,
+            details={"success": True},
+        )
+
         return TokenResponse(**result)
-    
+
     except ValueError as e:
+        Logger.log(
+            action=LogAction.TOKEN_REFRESHED,
+            ip_address=ip_address,
+            severity=LogSeverity.WARNING,
+            error=str(e),
+            details={"success": False},
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(e),
@@ -146,19 +173,32 @@ async def refresh_token(
 
 
 @router.post("/logout")
-async def logout(auth_context: AuthContext = Depends(get_current_auth_context)):
+async def logout(
+    request: Request, auth_context: AuthContext = Depends(get_current_auth_context)
+):
     """
     Logout user.
-    
+
     Note: JWT tokens are stateless, so logout is primarily handled client-side
     by removing the token. In Phase 2, we can implement token blacklisting if needed.
-    
+
     Args:
+        request: FastAPI request object
         auth_context: Current authenticated user
-        
+
     Returns:
         Success message
     """
+    # Log logout event
+    ip_address = request.client.host if request.client else None
+    Logger.auth_event(
+        action=LogAction.LOGOUT,
+        username=auth_context.username,
+        clinic_id=auth_context.clinic_id,
+        ip_address=ip_address,
+        success=True,
+    )
+
     # In a stateless JWT system, logout is handled by the client removing the token
     # Phase 2: Implement token blacklisting or revocation if needed
     return MessageResponse(message="Logged out successfully")
@@ -243,54 +283,76 @@ async def reset_password(request: ResetPasswordRequest):
 
 @router.post("/change-password", response_model=MessageResponse)
 async def change_password(
+    http_request: Request,
     request: ChangePasswordRequest,
     auth_context: AuthContext = Depends(get_current_auth_context),
-    auth_service: AuthService = Depends(get_auth_service)
+    auth_service: AuthService = Depends(get_auth_service),
 ):
     """
     Change password for authenticated user.
-    
+
     Args:
+        http_request: FastAPI request object
         request: Old and new passwords
         auth_context: Current authenticated user
-        
+
     Returns:
         Success message
-        
+
     Raises:
         HTTPException: 400 if old password is incorrect
     """
     # Phase 1: Basic password change
     # This will be enhanced in Phase 2 with Firebase integration
-    
+
     from app.database import get_db_session
     from app.repositories.user_repository import UserRepository
     from app.core.auth_core.jwt_handler import verify_password, get_password_hash
-    
+    from app.core.logging_core import LogSeverity
+
+    ip_address = http_request.client.host if http_request.client else None
     clinic_db = get_db_session(auth_context.clinic_id)
     try:
         user_repo = UserRepository(clinic_db)
         user = user_repo.get(auth_context.user_id, auth_context.clinic_id)
-        
+
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="User not found"
             )
-        
+
         # Verify old password
         if not verify_password(request.old_password, user.hashed_password):
+            Logger.log(
+                action=LogAction.PASSWORD_CHANGED,
+                user_id=auth_context.user_id,
+                username=auth_context.username,
+                clinic_id=auth_context.clinic_id,
+                ip_address=ip_address,
+                severity=LogSeverity.WARNING,
+                error="Incorrect current password",
+            )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Incorrect current password"
             )
-        
+
         # Update password
         user.hashed_password = get_password_hash(request.new_password)
         clinic_db.commit()
-        
+
+        # Log successful password change
+        Logger.log(
+            action=LogAction.PASSWORD_CHANGED,
+            user_id=auth_context.user_id,
+            username=auth_context.username,
+            clinic_id=auth_context.clinic_id,
+            ip_address=ip_address,
+        )
+
         return MessageResponse(message="Password changed successfully")
-    
+
     finally:
         clinic_db.close()
 
@@ -307,4 +369,3 @@ async def google_signin():
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
         detail="Google Sign-In will be implemented in Phase 2 with Firebase"
     )
-

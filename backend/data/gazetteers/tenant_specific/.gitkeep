@@ -1,0 +1,3 @@
+# Placeholder for tenant-specific gazetteer files
+# Format: {tenant_id}_patient_names.txt
+# Format: {tenant_id}_provider_whitelist.txt
