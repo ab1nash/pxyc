@@ -1,5 +1,7 @@
 # Robust Error Handling Solution for Pxyc Backend
 
+### Note: SafeDataService was removed because API calls were failing on production. We need to redo this part. This doc serves as a reminder for the same. 
+
 ## Problem Statement
 
 The backend was experiencing severe failures when API constraint checks failed due to broken data in the database. Specifically, when `dsm_codes` contained objects instead of strings (e.g., `{'code': '11', 'description': '...', 'id': 1758490640197}` instead of `"11"`), the entire API response would fail with a 500 error, preventing users from accessing any data.

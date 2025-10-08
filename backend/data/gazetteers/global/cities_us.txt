@@ -1,0 +1,255 @@
+new york
+los angeles
+chicago
+houston
+phoenix
+philadelphia
+san antonio
+san diego
+dallas
+san jose
+austin
+jacksonville
+fort worth
+columbus
+charlotte
+san francisco
+indianapolis
+seattle
+denver
+washington
+boston
+el paso
+nashville
+detroit
+oklahoma city
+portland
+las vegas
+memphis
+louisville
+baltimore
+milwaukee
+albuquerque
+tucson
+fresno
+mesa
+sacramento
+atlanta
+kansas city
+colorado springs
+omaha
+raleigh
+miami
+long beach
+virginia beach
+oakland
+minneapolis
+tulsa
+tampa
+arlington
+new orleans
+wichita
+cleveland
+bakersfield
+aurora
+anaheim
+honolulu
+santa ana
+riverside
+corpus christi
+lexington
+stockton
+henderson
+saint paul
+cincinnati
+pittsburgh
+greensboro
+anchorage
+plano
+lincoln
+orlando
+irvine
+newark
+toledo
+durham
+chula vista
+fort wayne
+jersey city
+saint petersburg
+laredo
+madison
+chandler
+buffalo
+lubbock
+scottsdale
+reno
+glendale
+gilbert
+winston salem
+north las vegas
+norfolk
+chesapeake
+garland
+irving
+hialeah
+fremont
+boise
+richmond
+baton rouge
+spokane
+des moines
+tacoma
+san bernardino
+modesto
+fontana
+santa clarita
+birmingham
+oxnard
+fayetteville
+moreno valley
+glendale
+yonkers
+huntington beach
+montgomery
+amarillo
+little rock
+akron
+shreveport
+augusta
+grand rapids
+mobile
+salt lake city
+huntsville
+tallahassee
+grand prairie
+overland park
+knoxville
+worcester
+brownsville
+newport news
+providence
+fort lauderdale
+chattanooga
+tempe
+oceanside
+garden grove
+santa rosa
+ontario
+rancho cucamonga
+port saint lucie
+vancouver
+sioux falls
+peoria
+pembroke pines
+elk grove
+salem
+springfield
+corona
+eugene
+fort collins
+lancaster
+cary
+palmdale
+hayward
+salinas
+frisco
+pasadena
+rockford
+naperville
+alexandria
+denton
+murfreesboro
+killeen
+hollywood
+macon
+thousand oaks
+mckinney
+sunnyvale
+mesquite
+fullerton
+waco
+cape coral
+clarksville
+gainesville
+bellevue
+west valley city
+warren
+olathe
+hampton
+columbia
+carrollton
+cedar rapids
+coral springs
+round rock
+sterling heights
+kent
+santa clara
+new haven
+daly city
+stamford
+concord
+elizabeth
+visalia
+roseville
+thornton
+topeka
+el monte
+simi valley
+lafayette
+athens
+vallejo
+victorville
+abilene
+norman
+berkeley
+ann arbor
+arvada
+independence
+provo
+rochester
+hartford
+downey
+costa mesa
+inglewood
+manchester
+elgin
+waterbury
+cambridge
+clearwater
+westminster
+billings
+lowell
+evansville
+midland
+high point
+richardson
+pueblo
+davenport
+miami gardens
+carlsbad
+murrieta
+temecula
+wichita falls
+tuscaloosa
+boulder
+fairfield
+south bend
+gresham
+tyler
+lakeland
+burbank
+woodbridge
+league city
+lewisville
+broken arrow
+rialto
+odessa
+beaumont
+columbia
+west palm beach
+flint
+portsmouth
+rochester
+tuscaloosa
+victorville
+wilmington
