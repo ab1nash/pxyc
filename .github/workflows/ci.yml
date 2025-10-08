@@ -54,6 +54,16 @@ jobs:
         cd backend
         pytest tests/ -m "database" -v
     
+    - name: Run Safe Harbor unit tests
+      run: |
+        cd backend
+        pytest tests/test_safe_harbor_unit.py -v --cov=app.core.data_impl.safe_harbor --cov-report=xml --cov-report=html
+    
+    - name: Run Safe Harbor functional tests
+      run: |
+        cd backend
+        pytest tests/test_safe_harbor_functional.py -v
+    
     - name: Upload coverage reports
       uses: codecov/codecov-action@v3
       with:
@@ -375,6 +385,7 @@ jobs:
         echo "| Test Suite | Status |" >> $GITHUB_STEP_SUMMARY
         echo "|------------|--------|" >> $GITHUB_STEP_SUMMARY
         echo "| Backend Tests | ${{ needs.backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Safe Harbor Tests | ${{ needs.backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
         echo "| Frontend Unit Tests | ${{ needs.frontend-unit-tests.result }} |" >> $GITHUB_STEP_SUMMARY
         echo "| Integration Tests | ${{ needs.integration-tests.result }} |" >> $GITHUB_STEP_SUMMARY
         echo "| Security & Quality | ${{ needs.security-and-quality.result }} |" >> $GITHUB_STEP_SUMMARY

@@ -77,6 +77,10 @@ run_test "Backend API Tests" "python -m pytest tests/ -m api -v" "backend" || OV
 # Backend Database Tests
 run_test "Backend Database Tests" "python -m pytest tests/ -m database -v" "backend" || OVERALL_SUCCESS=1
 
+# Safe Harbor Tests
+run_test "Safe Harbor Unit Tests" "python -m pytest tests/test_safe_harbor_unit.py -v" "backend" || OVERALL_SUCCESS=1
+run_test "Safe Harbor Functional Tests" "python -m pytest tests/test_safe_harbor_functional.py -v" "backend" || OVERALL_SUCCESS=1
+
 echo ""
 print_section "Frontend Tests"
 

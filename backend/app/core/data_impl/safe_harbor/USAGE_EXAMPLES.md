@@ -270,3 +270,107 @@ def test_safe_harbor_integration():
 # Run test
 test_safe_harbor_integration()
 ```
+
+## Testing Your Integration
+
+### Unit Tests
+
+The Safe Harbor module includes comprehensive unit tests covering all components:
+
+```bash
+# Run unit tests
+cd backend
+python -m pytest tests/test_safe_harbor_unit.py -v
+
+# Run with coverage
+python -m pytest tests/test_safe_harbor_unit.py --cov=app.core.data_impl.safe_harbor --cov-report=html
+```
+
+**Unit Test Coverage:**
+- ✅ Model creation and validation
+- ✅ Configuration management
+- ✅ Gateway interface methods
+- ✅ Service error handling
+- ✅ Mock-based testing for isolation
+
+### Functional Tests
+
+Functional tests validate end-to-end behavior with real sample data:
+
+```bash
+# Run functional tests
+python -m pytest tests/test_safe_harbor_functional.py -v
+```
+
+**Functional Test Cases:**
+
+1. **Basic PHI Detection** - Names, phones, emails, dates, addresses
+2. **Medical Eponyms** - Ensures clinical terms aren't misidentified as names
+3. **Complex Contact Info** - Multiple phone formats, addresses, emergency contacts
+4. **Financial Identifiers** - SSN, account numbers, insurance IDs, MRNs
+5. **Multilingual Content** - Non-English names, accented characters
+6. **Edge Cases** - Empty input, malformed data, very long text
+7. **Multiple Fields** - Processing multiple text fields simultaneously
+
+### Test Data Examples
+
+The functional tests include realistic clinical scenarios:
+
+```python
+# Example 1: Basic PHI
+"Patient Sarah Johnson, age 32, from Boston, presents with anxiety. 
+Contact: 555-123-4567, email: sarah.johnson@email.com. DOB: 03/15/1992."
+
+# Example 2: Medical Eponyms
+"Patient Michael Smith diagnosed with Parkinson's disease, Alzheimer's disease, 
+and Down syndrome. Also shows signs of Asperger's syndrome."
+
+# Example 3: Complex Contact Info
+"Patient lives at 1234 Main Street, Apt 5B, Boston, MA 02101. 
+Emergency contact: Jane Smith at (555) 123-4567 or 555.987.6543. 
+Work phone: +1-617-555-0123. Email: jane.smith@company.com."
+
+# Example 4: Financial Identifiers
+"Patient Robert Williams has insurance Aetna-123456789. SSN: 123-45-6789. 
+Account number: 9876543210. MRN: MRN-2024-001234. Driver's license: D123456789."
+
+# Example 5: Multilingual Names
+"Patient María José González (née Rodríguez) presents with anxiety. 
+Family history includes José Antonio and María Elena. 
+Email: maria.gonzalez@email.com."
+```
+
+### Running All Tests
+
+```bash
+# Run all Safe Harbor tests
+python -m pytest tests/test_safe_harbor_*.py -v
+
+# Run with detailed output
+python -m pytest tests/test_safe_harbor_*.py -v -s
+
+# Run specific test case
+python -m pytest tests/test_safe_harbor_functional.py::TestSafeHarborFunctional::test_edge_case_medical_eponyms -v
+```
+
+### Test Configuration
+
+Tests use mock responses to validate the interface without requiring the full pipeline implementation. This allows for:
+
+- **Fast execution** - No external dependencies
+- **Reliable results** - Consistent mock responses
+- **Edge case testing** - Controlled test scenarios
+- **Interface validation** - Ensures proper data flow
+
+### Integration with CI/CD
+
+Add to your test suite:
+
+```yaml
+# .github/workflows/test.yml
+- name: Run Safe Harbor Tests
+  run: |
+    cd backend
+    python -m pytest tests/test_safe_harbor_*.py -v --cov=app.core.data_impl.safe_harbor
+```
+```
