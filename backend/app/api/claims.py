@@ -2,7 +2,8 @@
 Claims API endpoints
 """
 from fastapi import APIRouter, HTTPException, Depends
-from typing import List, Optional
+from fastapi.responses import Response
+from typing import List, Optional, Dict, Any
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 import logging
@@ -15,6 +16,11 @@ from app.core.auth_core.auth_middleware import (
     get_db_for_auth_context,
     AuthContext,
 )
+# New imports for orchestrator-based claim generation
+from app.models.canonical_claim import ServiceContextObject
+from app.core.medical_coding.orchestrator import MedicalCodeOrchestrator
+from app.payer_integration.cms1500_pdf_adapter import CMS1500PDFAdapter
+from app.services.claim_persistence_service import ClaimPersistenceService
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +61,8 @@ class ClaimResponse(BaseModel):
     id: str
     session_id: str
     patient_id: str
+    patient_name: Optional[str] = None
+    session_date: Optional[str] = None
     claim_number: Optional[str]
     status: str
     cpt_codes: List[str]
@@ -225,18 +233,33 @@ async def list_claims(
         if not claims:
             return []
 
+        # Get patient names and session dates for all claims using common utilities
+        from app.utils.entity_mappers import (
+            batch_fetch_patients,
+            batch_fetch_sessions,
+            format_session_date,
+        )
+
+        patient_ids = [claim.patient_id for claim in claims]
+        session_ids = [claim.session_id for claim in claims]
+
+        patient_map = batch_fetch_patients(db, patient_ids, clinic_id)
+        session_map = batch_fetch_sessions(db, session_ids, clinic_id)
+
         # Convert claims to response models
         return [
             ClaimResponse(
                 id=claim.id,
                 session_id=claim.session_id,
                 patient_id=claim.patient_id,
+                patient_name=patient_map.get(claim.patient_id, "Unknown Patient"),
+                session_date=format_session_date(session_map.get(claim.session_id)),
                 claim_number=claim.claim_number,
                 status=claim.status.value,
-                cpt_codes=claim.cpt_codes,
-                dsm_codes=claim.dsm_codes,
-                icd_codes=claim.icd_codes,
-                modifiers=claim.modifiers,
+                cpt_codes=claim.cpt_codes or [],
+                dsm_codes=claim.dsm_codes or [],
+                icd_codes=claim.icd_codes or [],
+                modifiers=claim.modifiers or [],
                 claim_amount=claim.claim_amount,
                 approved_amount=claim.approved_amount,
                 patient_responsibility=claim.patient_responsibility,
@@ -328,6 +351,31 @@ async def update_claim(
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error updating claim: {str(e)}")
+
+
+@router.delete("/{claim_id}")
+async def delete_claim(
+    claim_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
+    """Delete a claim"""
+    try:
+        clinic_id = auth_context.clinic_id
+        claim_service = ClaimService(db)
+
+        success = claim_service.delete_claim(claim_id, clinic_id)
+
+        if not success:
+            raise HTTPException(status_code=404, detail="Claim not found")
+
+        return {"message": "Claim deleted successfully", "claim_id": claim_id}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting claim: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error deleting claim: {str(e)}")
 
 
 @router.post("/{claim_id}/submit")
@@ -468,3 +516,319 @@ async def get_claim_statistics(
     clinic_id = auth_context.clinic_id
     claim_service = ClaimService(db)
     return claim_service.get_claim_statistics(clinic_id)
+
+
+# =============================================================================
+# New Orchestrator-Based Claim Generation Endpoints
+# =============================================================================
+
+
+class GenerateClaimRequest(BaseModel):
+    """Request model for orchestrator-based claim generation"""
+
+    encounter_id: str  # Primary Session/Appointment ID
+    patient_id: str
+    rendering_provider_id: str
+    billing_provider_id: str
+    referring_provider_id: Optional[str] = None
+    prior_authorization_number: Optional[str] = None
+    session_ids: Optional[List[str]] = None  # Multiple sessions to include in claim
+    is_emergency: bool = False
+    notes: Optional[str] = None
+
+
+@router.post("/generate")
+async def generate_claim_with_orchestrator(
+    request: GenerateClaimRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
+    """
+    Generate a claim using the Medical Code Orchestrator
+
+    This endpoint orchestrates the complete claim generation workflow:
+    1. Aggregates data from patient, insurance, appointment, and clinical records
+    2. Runs Medical Code Orchestrator to code diagnoses, procedures, and providers
+    3. Generates CMS-1500 PDF using the canonical claim model
+    4. Persists claim to database
+    5. Returns claim ID and PDF download link
+    """
+    try:
+        clinic_id = auth_context.clinic_id
+
+        logger.info(f"Generating claim for encounter {request.encounter_id}")
+
+        # Step 1: Aggregate data into ServiceContextObject
+        # In production, query database for patient, insurance, appointment, clinical data
+        service_context = _build_service_context(request, clinic_id, db)
+
+        # Step 2: Run Medical Code Orchestrator
+        orchestrator = MedicalCodeOrchestrator(clinic_id)
+        canonical_claim = orchestrator.process(service_context)
+
+        logger.info(f"Claim coded successfully: {canonical_claim.claim_id}")
+
+        # Step 3: Generate CMS-1500 PDF
+        pdf_adapter = CMS1500PDFAdapter(
+            template_path=None
+        )  # Template path from config in production
+        pdf_bytes = pdf_adapter.generate(canonical_claim)
+
+        # Step 4: Persist claim
+        persistence_service = ClaimPersistenceService(clinic_id, db)
+        claim_id = persistence_service.save_claim(
+            canonical_claim,
+            pdf_file_path=f"/claims/{canonical_claim.claim_id}.pdf",  # Would be actual storage path
+        )
+
+        logger.info(f"Claim persisted: {claim_id}")
+
+        # Step 5: Return response
+        return {
+            "success": True,
+            "claim_id": claim_id,
+            "status": canonical_claim.status,
+            "total_charges": canonical_claim.claim_totals.total_charges,
+            "service_line_count": len(canonical_claim.service_lines),
+            "diagnosis_count": len(canonical_claim.diagnoses),
+            "validation_errors": canonical_claim.validation_errors,
+            "validation_warnings": canonical_claim.validation_warnings,
+            "pdf_download_url": f"/api/claims/{claim_id}/pdf",
+        }
+
+    except ValueError as ve:
+        logger.error(f"Validation error: {str(ve)}")
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        logger.error(f"Error generating claim: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error generating claim: {str(e)}")
+
+
+@router.get("/{claim_id}/pdf")
+async def download_claim_pdf(
+    claim_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
+    """
+    Download CMS-1500 PDF for a claim
+
+    Returns the generated PDF file as downloadable content
+    """
+    try:
+        clinic_id = auth_context.clinic_id
+
+        # Retrieve claim
+        persistence_service = ClaimPersistenceService(clinic_id, db)
+        canonical_claim = persistence_service.get_claim(claim_id)
+
+        if not canonical_claim:
+            raise HTTPException(status_code=404, detail="Claim not found")
+
+        # Regenerate PDF (in production, retrieve from storage)
+        pdf_adapter = CMS1500PDFAdapter(template_path=None)
+        pdf_bytes = pdf_adapter.generate(canonical_claim)
+
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f"attachment; filename=CMS1500_{claim_id}.pdf"
+            },
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error downloading PDF: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error downloading PDF: {str(e)}")
+
+
+@router.get("/{claim_id}/canonical")
+async def get_canonical_claim(
+    claim_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
+    """
+    Get the canonical claim model in JSON format
+
+    Useful for debugging and reprocessing claims
+    """
+    try:
+        clinic_id = auth_context.clinic_id
+
+        persistence_service = ClaimPersistenceService(clinic_id, db)
+        canonical_claim = persistence_service.get_claim(claim_id)
+
+        if not canonical_claim:
+            raise HTTPException(status_code=404, detail="Claim not found")
+
+        return canonical_claim.dict()
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error retrieving canonical claim: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error retrieving claim: {str(e)}")
+
+
+# Helper function to build ServiceContextObject
+def _build_service_context(
+    request: GenerateClaimRequest, clinic_id: str, db: Session
+) -> ServiceContextObject:
+    """
+    Build ServiceContextObject from request and database data
+
+    Queries:
+    - Patient demographics and insurance
+    - Session/appointment details
+    - Clinical diagnoses from encounter notes
+    """
+    from app.models.database_models import Patient, Session as SessionModel
+
+    # Query patient data
+    patient = (
+        db.query(Patient)
+        .filter(Patient.id == request.patient_id, Patient.clinic_id == clinic_id)
+        .first()
+    )
+
+    if not patient:
+        raise ValueError(f"Patient {request.patient_id} not found")
+
+    # Query primary session
+    session = (
+        db.query(SessionModel)
+        .filter(
+            SessionModel.id == request.encounter_id, SessionModel.clinic_id == clinic_id
+        )
+        .first()
+    )
+
+    if not session:
+        raise ValueError(f"Session {request.encounter_id} not found")
+
+    # Get all sessions if multiple session_ids provided
+    sessions_to_bill = [session]
+    if request.session_ids and len(request.session_ids) > 1:
+        additional_sessions = (
+            db.query(SessionModel)
+            .filter(
+                SessionModel.id.in_(
+                    [sid for sid in request.session_ids if sid != request.encounter_id]
+                ),
+                SessionModel.clinic_id == clinic_id,
+                SessionModel.patient_id == request.patient_id,
+            )
+            .all()
+        )
+        sessions_to_bill.extend(additional_sessions)
+
+    # Build patient demographics
+    patient_demographics = {
+        "first_name": patient.first_name,
+        "last_name": patient.last_name,
+        "middle_initial": "",  # Not stored in current model
+        "date_of_birth": patient.date_of_birth,
+        "gender": patient.gender,
+        "address": patient.address or "",
+        "city": patient.city or "",
+        "state": patient.state,
+        "zip_code": patient.zip_code or "",
+        "phone": patient.phone or "",
+    }
+
+    # Build insurance info
+    # Get insurance type from patient, handling enum values
+    insurance_type = getattr(patient, "insurance_type", None)
+    if insurance_type:
+        # If it's an enum, get its value; otherwise use as string
+        payer_type = (
+            insurance_type.value
+            if hasattr(insurance_type, "value")
+            else str(insurance_type)
+        )
+    else:
+        # Default to GROUP_HEALTH_PLAN (commercial insurance)
+        payer_type = "GROUP_HEALTH_PLAN"
+
+    insurance_info = {
+        "insurance_name": patient.insurance_name,
+        "subscriber_id": patient.subscriber_id,
+        "group_number": patient.group_number or "",
+        "policy_number": patient.policy_number,
+        "relationship_to_subscriber": patient.relationship_to_subscriber,
+        "payer_type": payer_type,
+        "payer_address": "",  # Would come from payer config
+        "insured_name": getattr(patient, "insured_name", None)
+        or patient.first_name + " " + patient.last_name,
+        "insured_dob": getattr(patient, "insured_dob", None) or patient.date_of_birth,
+        "insured_sex": getattr(patient, "insured_sex", None) or patient.gender,
+    }
+
+    # Build appointment details from primary session
+    appointment_details = {
+        "date": (
+            str(session.session_date.date()) if session.session_date else "2024-01-01"
+        ),
+        "duration": session.duration or 45,
+        "modality": session.service_type
+        or "In-Person",  # Telehealth detection could be enhanced
+        "patient_location": "Office",  # Would need location data
+        "location_id": clinic_id,
+        "cpt_code": session.cpt_code,
+        "is_telehealth": getattr(session, "is_telehealth", False),
+    }
+
+    # Build additional session details if multiple sessions
+    additional_sessions = None
+    if len(sessions_to_bill) > 1:
+        additional_sessions = []
+        for s in sessions_to_bill[1:]:  # Skip the first (primary) session
+            additional_sessions.append(
+                {
+                    "date": (
+                        str(s.session_date.date()) if s.session_date else "2024-01-01"
+                    ),
+                    "duration": s.duration or 45,
+                    "modality": s.service_type or "In-Person",
+                    "patient_location": "Office",
+                    "location_id": clinic_id,
+                    "cpt_code": s.cpt_code,
+                    "is_telehealth": getattr(s, "is_telehealth", False),
+                }
+            )
+
+    # Extract clinical diagnoses from all sessions
+    clinical_diagnoses = []
+    for s in sessions_to_bill:
+        if s.diagnosis:
+            # Clean up diagnosis text
+            diag_text = s.diagnosis.strip()
+            if diag_text and diag_text not in clinical_diagnoses:
+                clinical_diagnoses.append(diag_text)
+
+    if not clinical_diagnoses:
+        clinical_diagnoses = ["Unspecified disorder"]
+
+    service_context = ServiceContextObject(
+        patient_id=request.patient_id,
+        clinic_id=clinic_id,
+        encounter_id=request.encounter_id,
+        patient_demographics=patient_demographics,
+        insurance_info=insurance_info,
+        secondary_insurance_info=None,
+        appointment_details=appointment_details,
+        additional_sessions=additional_sessions,
+        clinical_diagnoses=clinical_diagnoses,
+        service_type=session.service_type or "Individual Psychotherapy",
+        rendering_provider_id=request.rendering_provider_id,
+        billing_provider_id=request.billing_provider_id,
+        referring_provider_id=request.referring_provider_id,
+        prior_authorization_number=request.prior_authorization_number,
+        is_emergency=request.is_emergency,
+        notes=request.notes or f"Claim for {len(sessions_to_bill)} session(s)",
+    )
+
+    return service_context

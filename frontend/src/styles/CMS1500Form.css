@@ -1,0 +1,342 @@
+/**
+ * CMS-1500 Form Styles
+ * 
+ * Lightweight CSS to replicate CMS-1500 (02/12) form appearance
+ */
+
+.cms1500-container {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 20px;
+  background: white;
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  line-height: 1.2;
+  border: 2px solid #000;
+}
+
+/* Header */
+.form-header {
+  text-align: center;
+  border-bottom: 2px solid #000;
+  padding: 10px 0;
+  margin-bottom: 10px;
+}
+
+.header-text {
+  font-weight: bold;
+  font-size: 14px !important;
+  display: block;
+}
+
+.header-subtext {
+  font-size: 9px !important;
+  display: block;
+  margin-top: 2px;
+}
+
+/* Carrier Block */
+.carrier-block {
+  border: 1px solid #000;
+  padding: 8px;
+  margin-bottom: 10px;
+  background: #f9f9f9;
+}
+
+.carrier-info {
+  font-weight: bold;
+  margin: 4px 0;
+}
+
+.carrier-address {
+  font-size: 9px;
+}
+
+/* Form Grid */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1px;
+  background: #000;
+}
+
+.form-box {
+  background: white;
+  padding: 6px;
+  border: 1px solid #000;
+  position: relative;
+  min-height: 35px;
+}
+
+.box-label {
+  font-size: 7px !important;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 3px;
+  text-transform: uppercase;
+}
+
+.form-value, .form-input {
+  font-size: 11px;
+  font-weight: normal;
+  display: block;
+  font-family: 'Courier New', monospace;
+}
+
+.form-input {
+  width: 100%;
+  border: none;
+  border-bottom: 1px dotted #666;
+  background: transparent;
+  padding: 2px;
+  font-size: 10px;
+}
+
+.form-input:focus {
+  outline: none;
+  border-bottom: 1px solid #1976d2;
+  background: #f0f8ff;
+}
+
+/* Checkboxes */
+.checkbox {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #000;
+  text-align: center;
+  line-height: 10px;
+  margin: 0 2px;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.checkbox.checked {
+  background: #000;
+  color: white;
+}
+
+/* Specific Box Layouts */
+.box-1 {
+  grid-column: 1 / 7;
+}
+
+.box-1a {
+  grid-column: 7 / 13;
+}
+
+.box-2 {
+  grid-column: 1 / 7;
+}
+
+.box-3 {
+  grid-column: 7 / 10;
+}
+
+.box-4 {
+  grid-column: 10 / 13;
+}
+
+.box-5 {
+  grid-column: 1 / 7;
+  min-height: 60px;
+}
+
+.box-11 {
+  grid-column: 1 / 7;
+}
+
+.box-21 {
+  grid-column: 1 / 13;
+  min-height: 80px;
+}
+
+.box-23 {
+  grid-column: 1 / 13;
+}
+
+.box-24 {
+  grid-column: 1 / 13;
+  min-height: 180px;
+}
+
+.box-25 {
+  grid-column: 1 / 4;
+}
+
+.box-28 {
+  grid-column: 7 / 9;
+}
+
+.box-29 {
+  grid-column: 9 / 11;
+}
+
+.box-31 {
+  grid-column: 1 / 7;
+  min-height: 50px;
+}
+
+.box-32 {
+  grid-column: 1 / 7;
+  min-height: 60px;
+}
+
+.box-33 {
+  grid-column: 7 / 13;
+  min-height: 80px;
+}
+
+/* Address Block */
+.address-block {
+  font-size: 10px;
+}
+
+.address-block div {
+  margin: 2px 0;
+}
+
+/* Diagnosis Grid */
+.diagnosis-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.diagnosis-item {
+  display: flex;
+  align-items: center;
+  font-size: 10px;
+}
+
+.diagnosis-pointer {
+  font-weight: bold;
+  margin-right: 4px;
+  min-width: 15px;
+}
+
+.icd-indicator {
+  margin-top: 8px;
+  font-size: 9px;
+  font-weight: bold;
+}
+
+/* Service Lines */
+.service-lines-header {
+  display: grid;
+  grid-template-columns: 80px 30px 150px 50px 70px 40px 100px;
+  gap: 4px;
+  font-size: 7px;
+  font-weight: bold;
+  padding: 4px 0;
+  border-bottom: 1px solid #000;
+  margin-bottom: 4px;
+}
+
+.service-lines-header span {
+  text-align: center;
+}
+
+.service-line-row {
+  display: grid;
+  grid-template-columns: 80px 30px 150px 50px 70px 40px 100px;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px dotted #ccc;
+  align-items: center;
+}
+
+.service-line-row span {
+  font-size: 10px;
+  text-align: center;
+}
+
+.sl-date {
+  font-size: 9px;
+}
+
+.sl-cpt {
+  text-align: left !important;
+  font-weight: bold;
+}
+
+.modifier {
+  margin-left: 4px;
+  font-size: 9px;
+  color: #666;
+}
+
+.sl-charges {
+  text-align: right !important;
+  font-weight: bold;
+}
+
+/* Inline Fields */
+.inline-fields {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Signature Line */
+.signature-line {
+  border-bottom: 1px solid #000;
+  margin: 10px 0 4px 0;
+  font-style: italic;
+  text-align: center;
+}
+
+.signature-date {
+  font-size: 9px;
+  text-align: right;
+}
+
+/* Facility/Provider Info */
+.facility-npi, .billing-npi {
+  margin-top: 6px;
+  font-size: 9px;
+}
+
+.billing-npi {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Form Footer */
+.form-footer {
+  text-align: center;
+  padding: 10px 0;
+  border-top: 1px solid #000;
+  margin-top: 10px;
+  font-size: 8px;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .cms1500-container {
+    font-size: 9px;
+    padding: 10px;
+  }
+
+  .service-lines-header,
+  .service-line-row {
+    grid-template-columns: 70px 25px 120px 40px 60px 35px 80px;
+    gap: 2px;
+  }
+}
+
+/* Print Styles */
+@media print {
+  .cms1500-container {
+    border: 1px solid #000;
+    max-width: 100%;
+    font-size: 10pt;
+  }
+
+  .form-input {
+    border-bottom: none;
+  }
+}
+

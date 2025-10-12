@@ -130,7 +130,7 @@ class Logger:
             log_data = {
                 "timestamp": datetime.utcnow().isoformat(),
                 "action": action.value if isinstance(action, LogAction) else action,
-                "severity": severity.value if isinstance(severity, LogSeverity) else severity,
+                # Note: severity is passed separately to log(), not in log_data
             }
             
             # Add optional fields only if provided
@@ -159,6 +159,7 @@ class Logger:
             if resource_type and resource_id:
                 message += f"{resource_type}: {resource_id}"
             
+            # Pass severity as parameter, not in log_data to avoid conflict
             cls._handler.log(
                 severity=severity.value if isinstance(severity, LogSeverity) else severity,
                 message=message.strip(),

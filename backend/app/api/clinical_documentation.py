@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.services.session_service import SessionService
+from app.utils.entity_mappers import get_patient_name
 from app.core.auth_core.auth_middleware import (
     get_current_auth_context,
     get_db_for_auth_context,
@@ -112,7 +113,7 @@ async def add_clinical_documentation(
 
         patient_service = PatientService(db)
         patient = patient_service.get_patient(updated_session.patient_id, clinic_id)
-        patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
+        patient_name = get_patient_name(patient)
 
         doctor = db.query(User).filter(User.id == updated_session.doctor_id).first()
         doctor_name = doctor.full_name if doctor else "Unknown Doctor"
@@ -171,7 +172,7 @@ async def get_clinical_documentation(
 
         patient_service = PatientService(db)
         patient = patient_service.get_patient(session.patient_id, clinic_id)
-        patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
+        patient_name = get_patient_name(patient)
 
         doctor = db.query(User).filter(User.id == session.doctor_id).first()
         doctor_name = doctor.full_name if doctor else "Unknown Doctor"
@@ -269,7 +270,7 @@ async def update_clinical_documentation(
 
         patient_service = PatientService(db)
         patient = patient_service.get_patient(updated_session.patient_id, clinic_id)
-        patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
+        patient_name = get_patient_name(patient)
 
         doctor = db.query(User).filter(User.id == updated_session.doctor_id).first()
         doctor_name = doctor.full_name if doctor else "Unknown Doctor"
@@ -353,7 +354,7 @@ async def get_patient_documentation(
 
         patient_service = PatientService(db)
         patient = patient_service.get_patient(patient_id, clinic_id)
-        patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
+        patient_name = get_patient_name(patient)
 
         documentation_list = []
         for session in sessions:

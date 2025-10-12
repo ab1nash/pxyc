@@ -1,0 +1,8 @@
+---
+description: Follow these rules while writing documentation
+globs:
+alwaysApply: true
+---
+
+Keep document writing to a minimum. Be clear and concise, dont add unnecessary verbosity.
+Keep the number of docs to a minimum, for example no need to write a new doc for every fix that you do.

@@ -110,9 +110,11 @@ export const claimApi = {
   getClaim: (claimId) => api.get(`/api/v1/claims/${claimId}`),
   createClaim: (claimData) => api.post('/api/v1/claims/', claimData),
   updateClaim: (claimId, claimData) => api.put(`/api/v1/claims/${claimId}`, claimData),
+  deleteClaim: (claimId) => api.delete(`/api/v1/claims/${claimId}`),
   submitClaim: (claimId) => api.post(`/api/v1/claims/${claimId}/submit`),
   approveClaim: (claimId, approvedAmount) => api.post(`/api/v1/claims/${claimId}/approve`, { approved_amount: approvedAmount }),
   denyClaim: (claimId, reason) => api.post(`/api/v1/claims/${claimId}/deny`, { reason }),
+  getClaimsAnalytics: (clinicId) => api.get('/api/v1/claims/analytics'),
 };
 
 // Medical Codes API

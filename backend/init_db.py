@@ -21,10 +21,199 @@ from app.services.session_service import SessionService
 from app.repositories.user_repository import UserRepository
 from app.repositories.medical_code_repository import MedicalCodeRepository
 from app.models.database_models import UserRole
-from app.core.data_core.data_schema import Demographics, InsuranceInfo
+from app.core.data_core.data_schema import Demographics, InsuranceInfo, InsuranceType
+
+# Claims module imports
+from app.models.payer_config import PayerConfiguration, PayerRuleSet
+from app.models.reference_codes import (
+    MedicalServiceCode,
+    DiagnosisCode,
+    PlaceOfServiceCode,
+    ProviderTaxonomyCode,
+)
+from data.reference_codes.seed_cpt_codes import CPT_CODES
+from data.reference_codes.seed_icd10_codes import ICD10_CODES
+from data.reference_codes.seed_pos_codes import POS_CODES
+from data.reference_codes.seed_taxonomy_codes import TAXONOMY_CODES
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def populate_payer_configurations(clinic_id: str):
+    """
+    Populate payer configurations with common insurance payers
+
+    Args:
+        clinic_id: The clinic identifier
+    """
+    logger.info("Populating payer configurations...")
+
+    payers_data = [
+        {
+            "payer_name": "Blue Cross Blue Shield",
+            "payer_type": "Commercial",
+            "address": "PO Box 9001",
+            "city": "Chicago",
+            "state": "IL",
+            "zip_code": "60680",
+            "phone": "1-800-262-2583",
+            "is_active": True,
+        },
+        {
+            "payer_name": "Medicare",
+            "payer_type": "Medicare",
+            "address": "PO Box 6800",
+            "city": "Fargo",
+            "state": "ND",
+            "zip_code": "58108",
+            "phone": "1-800-633-4227",
+            "is_active": True,
+        },
+        {
+            "payer_name": "Medicaid",
+            "payer_type": "Medicaid",
+            "address": "State Medicaid Office",
+            "city": "Sacramento",
+            "state": "CA",
+            "zip_code": "95814",
+            "phone": "1-800-541-5555",
+            "is_active": True,
+        },
+        {
+            "payer_name": "UnitedHealthcare",
+            "payer_type": "Commercial",
+            "address": "PO Box 30555",
+            "city": "Salt Lake City",
+            "state": "UT",
+            "zip_code": "84130",
+            "phone": "1-800-328-5979",
+            "is_active": True,
+        },
+        {
+            "payer_name": "Aetna",
+            "payer_type": "Commercial",
+            "address": "PO Box 14079",
+            "city": "Lexington",
+            "state": "KY",
+            "zip_code": "40512",
+            "phone": "1-800-872-3862",
+            "is_active": True,
+        },
+    ]
+
+    payers_created = []
+    for payer_data in payers_data:
+        payer = PayerConfiguration(clinic_id=clinic_id, **payer_data)
+        payers_created.append(payer)
+
+    logger.info(f"Created {len(payers_created)} payer configurations")
+    return payers_created
+
+
+def populate_payer_rules(clinic_id: str, payers: list):
+    """
+    Populate payer-specific billing rules
+
+    Args:
+        clinic_id: The clinic identifier
+        payers: List of payer configurations
+    """
+    logger.info("Populating payer rules...")
+
+    # Find Medicare payer
+    medicare_payer = next((p for p in payers if p.payer_type == "Medicare"), None)
+
+    rules_data = []
+
+    if medicare_payer:
+        # Medicare audio-only telehealth modifier
+        rules_data.append(
+            {
+                "payer_id": medicare_payer.id,
+                "rule_type": "REQUIRED_MODIFIER",
+                "condition_json": {
+                    "modality": ["Telehealth (Audio-Only)", "Audio Only"],
+                    "service_codes": ["90832", "90834", "90837"],
+                },
+                "action_json": {"apply_modifier": "93"},
+                "priority": 10,
+                "effective_date_start": "2023-01-01",
+                "is_active": True,
+            }
+        )
+
+    # Global telehealth modifier rule
+    rules_data.append(
+        {
+            "payer_id": None,  # Global rule
+            "rule_type": "TELEHEALTH_MODIFIER",
+            "condition_json": {
+                "modality": ["Telehealth (Audio/Video)", "Video"],
+                "pos_codes": ["10", "02"],
+            },
+            "action_json": {"apply_modifier": "95"},
+            "priority": 5,
+            "is_active": True,
+        }
+    )
+
+    rules_created = []
+    for rule_data in rules_data:
+        rule = PayerRuleSet(clinic_id=clinic_id, **rule_data)
+        rules_created.append(rule)
+
+    logger.info(f"Created {len(rules_created)} payer rules")
+    return rules_created
+
+
+def populate_reference_codes(clinic_id: str):
+    """
+    Populate reference code tables with CPT, ICD-10, POS, and taxonomy codes
+
+    Args:
+        clinic_id: The clinic identifier
+    """
+    logger.info("Populating reference codes...")
+
+    # CPT Codes
+    logger.info(f"Adding {len(CPT_CODES)} CPT codes...")
+    cpt_codes = []
+    for cpt_data in CPT_CODES:
+        cpt = MedicalServiceCode(clinic_id=clinic_id, **cpt_data)
+        cpt_codes.append(cpt)
+
+    # ICD-10 Codes
+    logger.info(f"Adding {len(ICD10_CODES)} ICD-10 codes...")
+    icd_codes = []
+    for icd_data in ICD10_CODES:
+        icd = DiagnosisCode(clinic_id=clinic_id, **icd_data)
+        icd_codes.append(icd)
+
+    # POS Codes
+    logger.info(f"Adding {len(POS_CODES)} Place of Service codes...")
+    pos_codes = []
+    for pos_data in POS_CODES:
+        pos = PlaceOfServiceCode(clinic_id=clinic_id, **pos_data)
+        pos_codes.append(pos)
+
+    # Taxonomy Codes
+    logger.info(f"Adding {len(TAXONOMY_CODES)} provider taxonomy codes...")
+    taxonomy_codes = []
+    for taxonomy_data in TAXONOMY_CODES:
+        taxonomy = ProviderTaxonomyCode(clinic_id=clinic_id, **taxonomy_data)
+        taxonomy_codes.append(taxonomy)
+
+    logger.info(
+        f"Created {len(cpt_codes)} CPT, {len(icd_codes)} ICD-10, {len(pos_codes)} POS, {len(taxonomy_codes)} taxonomy codes"
+    )
+
+    return {
+        "cpt": cpt_codes,
+        "icd": icd_codes,
+        "pos": pos_codes,
+        "taxonomy": taxonomy_codes,
+    }
 
 
 def add_riverside_wellness_sample_data(clinic_id: str):
@@ -223,9 +412,15 @@ def init_db(clinic_id: str = "default_clinic"):
             policy_number="X123456789",
             group_number="G98765",
             insurance_name="Blue Cross Blue Shield",
+            insurance_type=InsuranceType.GROUP_HEALTH_PLAN,
             subscriber_id="S123456789",
             relationship_to_subscriber="self",
             effective_date="2023-01-01",
+            insured_name="SAME",
+            insured_dob="1985-03-15",
+            insured_sex="M",
+            insured_address="SAME",
+            payer_id="bcbs_001",
         )
         patient1_data = {
             **demographics1.dict(),
@@ -249,12 +444,18 @@ def init_db(clinic_id: str = "default_clinic"):
             email="jane.smith@email.com",
         )
         insurance2 = InsuranceInfo(
-            policy_number="A987654321",
-            group_number="G54321",
-            insurance_name="Aetna",
+            policy_number="MCD987654321",
+            group_number=None,
+            insurance_name="Medicaid",
+            insurance_type=InsuranceType.MEDICAID,
             subscriber_id="S987654321",
             relationship_to_subscriber="self",
             effective_date="2022-01-01",
+            insured_name="SAME",
+            insured_dob="1978-11-22",
+            insured_sex="F",
+            insured_address="SAME",
+            payer_id="medicaid_001",
         )
         patient2_data = {
             **demographics2.dict(),
@@ -279,12 +480,18 @@ def init_db(clinic_id: str = "default_clinic"):
             email="michael.johnson@email.com",
         )
         insurance3 = InsuranceInfo(
-            policy_number="C555666777",
-            group_number="G24680",
-            insurance_name="Cigna Healthcare",
+            policy_number="TRI555666777",
+            group_number="MIL24680",
+            insurance_name="TRICARE",
+            insurance_type=InsuranceType.TRICARE,
             subscriber_id="S555666777",
             relationship_to_subscriber="self",
             effective_date="2023-01-01",
+            insured_name="SAME",
+            insured_dob="1992-07-08",
+            insured_sex="F",
+            insured_address="SAME",
+            payer_id="tricare_001",
         )
         patient3_data = {
             **demographics3.dict(),
@@ -307,12 +514,18 @@ def init_db(clinic_id: str = "default_clinic"):
             email="sarah.wilson@email.com",
         )
         insurance4 = InsuranceInfo(
-            policy_number="U888999000",
-            group_number="G97531",
-            insurance_name="UnitedHealth Group",
+            policy_number="CHV888999000",
+            group_number=None,
+            insurance_name="CHAMPVA",
+            insurance_type=InsuranceType.CHAMPVA,
             subscriber_id="S888999000",
             relationship_to_subscriber="self",
             effective_date="2024-01-01",
+            insured_name="SAME",
+            insured_dob="2001-04-12",
+            insured_sex="M",
+            insured_address="SAME",
+            payer_id="champva_001",
         )
         patient4_data = {
             **demographics4.dict(),
@@ -321,6 +534,145 @@ def init_db(clinic_id: str = "default_clinic"):
         }
         patient4 = patient_service.create_patient(clinic_id, patient4_data)
         logger.info(f"Created patient: {patient4.first_name} {patient4.last_name}")
+
+        # Create patient with dual insurance
+        demographics5 = Demographics(
+            first_name="Maria",
+            last_name="Garcia",
+            date_of_birth="1988-09-20",
+            gender="F",
+            phone="(555) 123-4567",
+            address="789 Oak Avenue",
+            city="Atlanta",
+            state="GA",
+            zip_code="30301",
+            email="maria.garcia@email.com",
+        )
+        insurance5 = InsuranceInfo(
+            policy_number="MED123456",
+            group_number=None,
+            insurance_name="Medicare",
+            insurance_type=InsuranceType.MEDICARE,
+            subscriber_id="1H23456789",
+            relationship_to_subscriber="self",
+            effective_date="2023-01-01",
+            insured_name="SAME",
+            insured_dob="1988-09-20",
+            insured_sex="F",
+            insured_address="SAME",
+            payer_id="medicare_001",
+        )
+        patient5_data = {
+            **demographics5.dict(),
+            **insurance5.dict(),
+            "created_by": admin_user.id,
+            # Secondary insurance information
+            "secondary_insurance_name": "Blue Cross Blue Shield",
+            "secondary_insurance_type": InsuranceType.GROUP_HEALTH_PLAN,
+            "secondary_policy_number": "SEC987654",
+            "secondary_group_number": "G12345",
+            "secondary_subscriber_id": "S987654321",
+            "secondary_relationship_to_subscriber": "self",
+            "secondary_effective_date": "2023-01-01",
+            "secondary_insured_name": "SAME",
+            "secondary_insured_dob": "1988-09-20",
+            "secondary_insured_sex": "F",
+            "secondary_insured_address": "SAME",
+            "secondary_payer_id": "bcbs_secondary",
+        }
+        patient5 = patient_service.create_patient(clinic_id, patient5_data)
+        logger.info(
+            f"Created patient with dual insurance: {patient5.first_name} {patient5.last_name}"
+        )
+
+        # Create dependent patient
+        demographics6 = Demographics(
+            first_name="Emily",
+            last_name="Thompson",
+            date_of_birth="2010-04-15",
+            gender="F",
+            phone="(555) 987-6543",
+            address="456 Pine Street",
+            city="Orlando",
+            state="FL",
+            zip_code="32801",
+            email="thompson.family@email.com",
+        )
+        insurance6 = InsuranceInfo(
+            policy_number="DEP456789",
+            group_number="G99999",
+            insurance_name="Aetna",
+            insurance_type=InsuranceType.GROUP_HEALTH_PLAN,
+            subscriber_id="S456789123",
+            relationship_to_subscriber="child",
+            effective_date="2023-01-01",
+            insured_name="Robert Thompson",
+            insured_dob="1980-06-10",
+            insured_sex="M",
+            insured_address="456 Pine Street, Orlando, FL 32801",
+            payer_id="aetna_001",
+        )
+        patient6_data = {
+            **demographics6.dict(),
+            **insurance6.dict(),
+            "created_by": admin_user.id,
+        }
+        patient6 = patient_service.create_patient(clinic_id, patient6_data)
+        logger.info(
+            f"Created dependent patient: {patient6.first_name} {patient6.last_name}"
+        )
+
+        # Create patient with more than two insurance plans
+        demographics7 = Demographics(
+            first_name="Robert",
+            last_name="Martinez",
+            date_of_birth="1965-12-10",
+            gender="M",
+            phone="(555) 234-5678",
+            address="321 Maple Drive",
+            city="Phoenix",
+            state="AZ",
+            zip_code="85001",
+            email="robert.martinez@email.com",
+        )
+        insurance7 = InsuranceInfo(
+            policy_number="MCR789012345",
+            group_number=None,
+            insurance_name="Medicare",
+            insurance_type=InsuranceType.MEDICARE,
+            subscriber_id="1H789012345",
+            relationship_to_subscriber="self",
+            effective_date="2023-01-01",
+            insured_name="SAME",
+            insured_dob="1965-12-10",
+            insured_sex="M",
+            insured_address="SAME",
+            payer_id="medicare_001",
+        )
+        patient7_data = {
+            **demographics7.dict(),
+            **insurance7.dict(),
+            "created_by": admin_user.id,
+            # Secondary insurance
+            "secondary_insurance_name": "AARP Medicare Supplement",
+            "secondary_insurance_type": InsuranceType.OTHER,
+            "secondary_policy_number": "AARP456789",
+            "secondary_group_number": "SUPP123",
+            "secondary_subscriber_id": "S456789AAA",
+            "secondary_relationship_to_subscriber": "self",
+            "secondary_effective_date": "2023-01-01",
+            "secondary_insured_name": "SAME",
+            "secondary_insured_dob": "1965-12-10",
+            "secondary_insured_sex": "M",
+            "secondary_insured_address": "SAME",
+            "secondary_payer_id": "aarp_supp",
+            # Note about tertiary insurance since schema only supports two
+            "notes": "TERTIARY INSURANCE: Vision Service Plan (VSP) - Policy# VSP789123, Group# EYE456, Effective: 2023-01-01. Patient also has dental insurance through Delta Dental - Policy# DD321654, Group# DENT789, Effective: 2023-01-01. These additional coverages may be relevant for comprehensive care coordination.",
+        }
+        patient7 = patient_service.create_patient(clinic_id, patient7_data)
+        logger.info(
+            f"Created patient with multiple insurance plans: {patient7.first_name} {patient7.last_name}"
+        )
 
         # Add pre-authorization details for all patients
         logger.info("Adding pre-authorization details...")
@@ -352,7 +704,7 @@ def init_db(clinic_id: str = "default_clinic"):
                 "used_sessions": 5,
                 "start_date": "2024-02-01",
                 "end_date": "2025-01-31",
-                "payer_name": "Aetna",
+                "payer_name": "Medicaid",
                 "is_active": True,
             },
         )
@@ -368,7 +720,7 @@ def init_db(clinic_id: str = "default_clinic"):
                 "used_sessions": 8,
                 "start_date": "2023-06-01",
                 "end_date": "2024-05-31",  # Expired
-                "payer_name": "Cigna Healthcare",
+                "payer_name": "TRICARE",
                 "is_active": False,
             },
         )
@@ -387,8 +739,57 @@ def init_db(clinic_id: str = "default_clinic"):
                 "used_sessions": 6,
                 "start_date": "2024-09-01",
                 "end_date": expiring_date,
-                "payer_name": "UnitedHealth Group",
+                "payer_name": "CHAMPVA",
                 "is_active": True,
+            },
+        )
+
+        # Patient 5 (Maria Garcia) - Active pre-auth with dual insurance
+        patient_service.add_pre_authorization(
+            patient5.id,
+            clinic_id,
+            {
+                "auth_number": "AUTH005-2024",
+                "service_type": "Individual Therapy",
+                "approved_sessions": 20,
+                "used_sessions": 4,
+                "start_date": "2024-01-01",
+                "end_date": "2024-12-31",
+                "payer_name": "Medicare",
+                "is_active": True,
+            },
+        )
+
+        # Patient 6 (Emily Thompson) - Active pre-auth as dependent
+        patient_service.add_pre_authorization(
+            patient6.id,
+            clinic_id,
+            {
+                "auth_number": "AUTH006-2024",
+                "service_type": "Family Therapy",
+                "approved_sessions": 16,
+                "used_sessions": 2,
+                "start_date": "2024-03-01",
+                "end_date": "2025-02-28",
+                "payer_name": "Aetna",
+                "is_active": True,
+            },
+        )
+
+        # Patient 7 (Robert Martinez) - Active pre-auth with multiple insurance
+        patient_service.add_pre_authorization(
+            patient7.id,
+            clinic_id,
+            {
+                "auth_number": "AUTH007-2024",
+                "service_type": "Individual Therapy",
+                "approved_sessions": 24,
+                "used_sessions": 5,
+                "start_date": "2024-01-01",
+                "end_date": "2024-12-31",
+                "payer_name": "Medicare",
+                "is_active": True,
+                "notes": "Coordination of benefits with multiple insurance plans required",
             },
         )
 
@@ -478,14 +879,134 @@ def init_db(clinic_id: str = "default_clinic"):
             f"Created session for patient {patient4.id} on {session5.session_date}"
         )
 
+        # Sessions for Patient 5 (Maria Garcia) - Dual insurance
+        session6_data = {
+            "patient_id": patient5.id,
+            "doctor_id": doctor_user.id,
+            "duration": 45,
+            "service_type": "Individual Therapy",
+            "assessment": "Patient with Medicare/BCBS dual coverage. Managing chronic depression with good progress.",
+            "diagnosis": "Major Depressive Disorder, single episode, moderate (F32.1)",
+            "treatment_plan": "Weekly therapy sessions with medication management coordination. Monitor insurance coordination of benefits.",
+            "session_date": datetime.utcnow() - timedelta(days=10),
+            "cpt_code": "90834",
+        }
+        session6 = session_service.create_session(clinic_id, session6_data)
+        logger.info(
+            f"Created session for patient {patient5.id} on {session6.session_date}"
+        )
+
+        # Sessions for Patient 6 (Emily Thompson) - Dependent child
+        session7_data = {
+            "patient_id": patient6.id,
+            "doctor_id": doctor_user.id,
+            "duration": 45,
+            "service_type": "Family Therapy",
+            "assessment": "Adolescent patient presenting with family conflict and school-related anxiety. Parent coverage through Aetna.",
+            "diagnosis": "Adjustment Disorder with Anxiety (F43.22)",
+            "treatment_plan": "Family therapy sessions with focus on communication skills and coping strategies. Include parent in treatment planning.",
+            "session_date": datetime.utcnow() - timedelta(days=8),
+            "cpt_code": "90847",
+        }
+        session7 = session_service.create_session(clinic_id, session7_data)
+        logger.info(
+            f"Created session for patient {patient6.id} on {session7.session_date}"
+        )
+
+        # Multiple sessions for Patient 7 (Robert Martinez) - Test multi-session claim generation
+        # Using different CPT codes to test multi-service line handling
+        session8_data = {
+            "patient_id": patient7.id,
+            "doctor_id": doctor_user.id,
+            "duration": 45,
+            "service_type": "Individual Therapy",
+            "assessment": "Patient with multiple insurance coverage (Medicare + AARP + Vision + Dental). Session 1 of 3 for coordinated billing. Initial assessment and treatment planning.",
+            "diagnosis": "Post-Traumatic Stress Disorder (F43.10)",
+            "treatment_plan": "Begin trauma-focused CBT. Establish therapeutic rapport and assess trauma history. Coordinate benefits across multiple payers.",
+            "session_date": datetime.utcnow() - timedelta(days=21),
+            "cpt_code": "90834",  # 45-minute psychotherapy
+        }
+        session8 = session_service.create_session(clinic_id, session8_data)
+        logger.info(
+            f"Created session 1/3 for patient {patient7.id} on {session8.session_date} (CPT: 90834)"
+        )
+
+        session9_data = {
+            "patient_id": patient7.id,
+            "doctor_id": doctor_user.id,
+            "duration": 60,
+            "service_type": "Individual Therapy",
+            "assessment": "Extended session for deep trauma processing. Patient showing improvement in coping mechanisms. Session 2 of 3.",
+            "diagnosis": "Post-Traumatic Stress Disorder (F43.10)",
+            "treatment_plan": "Continue trauma-focused CBT with extended processing time. Monitor progress on exposure therapy homework.",
+            "session_date": datetime.utcnow() - timedelta(days=14),
+            "cpt_code": "90837",  # 60-minute psychotherapy
+        }
+        session9 = session_service.create_session(clinic_id, session9_data)
+        logger.info(
+            f"Created session 2/3 for patient {patient7.id} on {session9.session_date} (CPT: 90837)"
+        )
+
+        session10_data = {
+            "patient_id": patient7.id,
+            "doctor_id": doctor_user.id,
+            "duration": 30,
+            "service_type": "Individual Therapy",
+            "assessment": "Brief progress review and check-in session. Patient demonstrating improved emotional regulation. Session 3 of 3 - ready for multi-session claim.",
+            "diagnosis": "Post-Traumatic Stress Disorder (F43.10)",
+            "treatment_plan": "Transition to bi-weekly sessions. Reinforce grounding techniques and coping strategies.",
+            "session_date": datetime.utcnow() - timedelta(days=7),
+            "cpt_code": "90832",  # 30-minute psychotherapy
+        }
+        session10 = session_service.create_session(clinic_id, session10_data)
+        logger.info(
+            f"Created session 3/3 for patient {patient7.id} on {session10.session_date} (CPT: 90832)"
+        )
+
+        logger.info(
+            f"✅ Created {10} sessions total, including 3-session sequence with distinct CPT codes (90834, 90837, 90832) for multi-session claim testing"
+        )
+
         # 4. Populate medical codes
         medical_code_repo = MedicalCodeRepository(db)
         medical_code_repo.populate_initial_codes(clinic_id)
         logger.info("Populated initial medical codes.")
 
+        # 5. Populate payer configurations and rules
+        # Note: These are Pydantic models for the Claims module canonical data model
+        # In production, they would be stored in a config management system or separate tables
+        try:
+            payers = populate_payer_configurations(clinic_id)
+            rules = populate_payer_rules(clinic_id, payers)
+            logger.info(
+                f"✅ Prepared {len(payers)} payer configurations and {len(rules)} rules"
+            )
+            logger.info(
+                "   (Note: Payers are Pydantic models - would be stored in config/JSON storage in production)"
+            )
+        except Exception as e:
+            logger.warning(f"⚠️  Warning: Could not prepare payer data: {e}")
+
+        # 6. Populate reference codes (CPT, ICD-10, POS, Taxonomy)
+        # Note: These are Pydantic models for the Claims module
+        # In production, they would be loaded from reference data files or external APIs
+        try:
+            ref_codes = populate_reference_codes(clinic_id)
+            total_codes = sum(len(codes) for codes in ref_codes.values())
+            logger.info(f"✅ Prepared {total_codes} reference codes")
+            logger.info(
+                f"   CPT: {len(ref_codes['cpt'])}, ICD-10: {len(ref_codes['icd'])}, "
+                f"POS: {len(ref_codes['pos'])}, Taxonomy: {len(ref_codes['taxonomy'])}"
+            )
+            logger.info(
+                "   (Note: Reference codes are Pydantic models - would be cached/loaded from data files in production)"
+            )
+        except Exception as e:
+            logger.warning(f"⚠️  Warning: Could not prepare reference codes: {e}")
+
         logger.info("✅ Initial data populated successfully!")
 
-        # 5. Add additional sample data for specific clinics
+        # 7. Add additional sample data for specific clinics
         add_riverside_wellness_sample_data(clinic_id)
 
     except Exception as e:

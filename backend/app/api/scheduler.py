@@ -11,6 +11,7 @@ from sqlalchemy import and_, or_
 from app.database import get_db
 from app.services.session_service import SessionService
 from app.services.patient_service import PatientService
+from app.utils.entity_mappers import get_patient_name
 from app.models.database_models import (
     Session,
     User,
@@ -123,7 +124,7 @@ async def create_appointment(
         return AppointmentResponse(
             id=session.id,
             patient_id=session.patient_id,
-            patient_name=f"{patient.first_name} {patient.last_name}",
+            patient_name=get_patient_name(patient),
             doctor_id=session.doctor_id,
             doctor_name=doctor_name,
             session_date=session.session_date.date().isoformat(),
@@ -136,7 +137,7 @@ async def create_appointment(
             is_ready_for_claim=session.is_ready_for_claim,
             pre_auth_info=pre_auth_info,
             created_at=session.created_at.isoformat(),
-            updated_at=session.updated_at.isoformat()
+            updated_at=session.updated_at.isoformat(),
         )
 
     except HTTPException:
@@ -187,7 +188,7 @@ async def get_schedule(
         for session in sessions:
             # Get patient info
             patient = patient_service.get_patient(session.patient_id, clinic_id)
-            patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
+            patient_name = get_patient_name(patient)
 
             # Get doctor info
             doctor = db.query(User).filter(User.id == session.doctor_id).first()
@@ -253,7 +254,7 @@ async def get_appointment(
 
         # Get patient info
         patient = patient_service.get_patient(session.patient_id, clinic_id)
-        patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
+        patient_name = get_patient_name(patient)
 
         # Get doctor info
         doctor = db.query(User).filter(User.id == session.doctor_id).first()
@@ -345,7 +346,7 @@ async def update_appointment(
 
         # Get patient info
         patient = patient_service.get_patient(session.patient_id, clinic_id)
-        patient_name = f"{patient.first_name} {patient.last_name}" if patient else "Unknown Patient"
+        patient_name = get_patient_name(patient)
 
         # Get doctor info
         doctor = db.query(User).filter(User.id == session.doctor_id).first()

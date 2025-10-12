@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -6,10 +6,9 @@ import {
   DialogActions,
   Button,
   Box,
-  Tabs,
-  Tab,
   Typography,
   CircularProgress,
+  Divider,
 } from '@mui/material';
 import AssessmentTab from './tabs/AssessmentTab';
 import TreatmentTab from './tabs/TreatmentTab';
@@ -31,12 +30,6 @@ const ClinicalDocumentationDialog = ({
   onSubmit,
   loadingDocumentation = false,
 }) => {
-  const [tabValue, setTabValue] = useState(0);
-
-  const handleTabChange = useCallback((event, newValue) => {
-    setTabValue(newValue);
-  }, []);
-
   const handleSubmit = useCallback(() => {
     onSubmit();
   }, [onSubmit]);
@@ -67,23 +60,32 @@ const ClinicalDocumentationDialog = ({
             </Typography>
           </Box>
         ) : (
-          <Box>
-            <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-              <Tabs value={tabValue} onChange={handleTabChange}>
-                <Tab label="Assessment & Diagnosis" />
-                <Tab label="Treatment Plan" />
-                <Tab label="Medical Codes" />
-                <Tab label="Notes" />
-              </Tabs>
+            <Box sx={{ maxHeight: '70vh', overflowY: 'auto' }}>
+              {/* Assessment & Diagnosis Section */}
+              <Box sx={{ mb: 3 }}>
+                <Typography variant="h6" gutterBottom sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                  Assessment & Diagnosis
+                </Typography>
+                <AssessmentTab formData={formData} onFormChange={onFormChange} />
             </Box>
 
-            {tabValue === 0 && (
-              <AssessmentTab formData={formData} onFormChange={onFormChange} />
-            )}
-            {tabValue === 1 && (
+              <Divider sx={{ my: 3 }} />
+
+              {/* Treatment Plan Section */}
+              <Box sx={{ mb: 3 }}>
+                <Typography variant="h6" gutterBottom sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                  Treatment Plan
+                </Typography>
               <TreatmentTab formData={formData} onFormChange={onFormChange} />
-            )}
-            {tabValue === 2 && (
+              </Box>
+
+              <Divider sx={{ my: 3 }} />
+
+              {/* Medical Codes Section */}
+              <Box sx={{ mb: 3 }}>
+                <Typography variant="h6" gutterBottom sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                  Medical Codes
+                </Typography>
               <CodesTab 
                 formData={formData} 
                 onFormChange={onFormChange}
@@ -94,10 +96,17 @@ const ClinicalDocumentationDialog = ({
                 onSelectCptCode={onSelectCptCode}
                 suggestedCptCodes={suggestedCptCodes}
               />
-            )}
-            {tabValue === 3 && (
+              </Box>
+
+              <Divider sx={{ my: 3 }} />
+
+              {/* Notes Section */}
+              <Box sx={{ mb: 3 }}>
+                <Typography variant="h6" gutterBottom sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                  Session Notes
+                </Typography>
               <NotesTab formData={formData} onFormChange={onFormChange} />
-            )}
+              </Box>
           </Box>
         )}
       </DialogContent>

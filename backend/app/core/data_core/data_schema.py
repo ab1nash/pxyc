@@ -21,6 +21,18 @@ class UserRole(str, Enum):
     BILLER = "biller"
 
 
+class InsuranceType(str, Enum):
+    """Insurance type values matching CMS-1500 field 1"""
+
+    MEDICARE = "MEDICARE"
+    MEDICAID = "MEDICAID"
+    TRICARE = "TRICARE"
+    CHAMPVA = "CHAMPVA"
+    GROUP_HEALTH_PLAN = "GROUP_HEALTH_PLAN"
+    FECA_BLK_LUNG = "FECA_BLK_LUNG"
+    OTHER = "OTHER"
+
+
 class Demographics(BaseModel):
     """Patient demographic information"""
     first_name: str = Field(..., min_length=1, max_length=100)
@@ -78,12 +90,29 @@ class Demographics(BaseModel):
 class InsuranceInfo(BaseModel):
     """Insurance information"""
     insurance_name: str = Field(..., min_length=1, max_length=200)
+    insurance_type: Optional[InsuranceType] = Field(
+        None, description="Type of insurance"
+    )
     policy_number: str = Field(..., min_length=1, max_length=50)
     group_number: Optional[str] = Field(None, max_length=50)
     subscriber_id: str = Field(..., min_length=1, max_length=50)
     relationship_to_subscriber: str = Field(..., pattern="^(self|spouse|child|other)$")
     effective_date: str = Field(..., description="YYYY-MM-DD format")
     expiration_date: Optional[str] = Field(None, description="YYYY-MM-DD format")
+    # Extended fields for CMS-1500
+    insured_name: Optional[str] = Field(
+        None, description="Name of insured person (SAME if same as patient)"
+    )
+    insured_dob: Optional[str] = Field(None, description="Insured date of birth")
+    insured_sex: Optional[str] = Field(
+        None, pattern="^(M|F|O)?$", description="Insured sex"
+    )
+    insured_address: Optional[str] = Field(
+        None, description="Insured address (SAME if same as patient)"
+    )
+    payer_id: Optional[str] = Field(
+        None, description="Reference to payer configuration"
+    )
 
 
 class PreAuthorization(BaseModel):

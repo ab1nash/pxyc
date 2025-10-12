@@ -161,6 +161,7 @@ from app.api import (
     clinical_documentation,
     enums,
     auth,
+    analytics,
 )
 
 # Authentication routes (must come first for proper token handling)
@@ -179,6 +180,7 @@ app.include_router(
     prefix="/api/v1/clinical-documentation",
     tags=["clinical-documentation"],
 )
+app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["analytics"])
 
 
 def signal_handler(signum, frame):

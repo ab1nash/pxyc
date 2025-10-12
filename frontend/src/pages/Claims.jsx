@@ -29,6 +29,7 @@ import {
   CircularProgress,
   Tabs,
   Tab,
+  Tooltip,
 } from '@mui/material';
 import {
   Visibility,
@@ -37,10 +38,22 @@ import {
   CheckCircle,
   Cancel,
   Refresh,
+  Add,
+  Description,
+  TrendingUp,
+  TrendingDown,
+  AttachMoney,
+  Receipt,
+  Assessment,
+  Timer,
 } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
 import { claimApi, enumsApi } from '../services/api';
+import GenerateClaimDialog from '../components/GenerateClaimDialog';
+import claimOrchestratorApi from '../services/claimOrchestratorApi';
 
 const Claims = () => {
+  const navigate = useNavigate();
   const [claims, setClaims] = useState([]);
   const [claimStatuses, setClaimStatuses] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -48,6 +61,7 @@ const Claims = () => {
   const [selectedClaim, setSelectedClaim] = useState(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [generateDialogOpen, setGenerateDialogOpen] = useState(false);
   const [analytics, setAnalytics] = useState(null);
   const [tabValue, setTabValue] = useState(0);
   const [claimForm, setClaimForm] = useState({
@@ -55,6 +69,8 @@ const Claims = () => {
     claim_amount: '',
     notes: '',
   });
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [claimToDelete, setClaimToDelete] = useState(null);
 
   // Load claims data
   useEffect(() => {
@@ -91,13 +107,35 @@ const Claims = () => {
 
   const loadAnalytics = async () => {
     try {
-      const response = await claimApi.getClaimsAnalytics('default_clinic');
-      // Handle both old APIResponse format and new direct object format
-      const analyticsData = response.data?.data || response.data || response || null;
-      setAnalytics(analyticsData);
+      // Analytics data source: /api/v1/analytics/claims/summary
+      // This endpoint aggregates real-time claim data including:
+      // - First-pass acceptance rate
+      // - Denial rate
+      // - Average days in A/R (Accounts Receivable)
+      // - Total claims and financial metrics for last 30 days
+      const response = await claimOrchestratorApi.getSummary();
+      setAnalytics(response.data);
     } catch (err) {
       console.error('Error loading analytics:', err);
+      // Fallback to old API
+      try {
+        const response = await claimApi.getClaimsAnalytics('default_clinic');
+        const analyticsData = response.data?.data || response.data || response || null;
+        setAnalytics(analyticsData);
+      } catch (fallbackErr) {
+        console.error('Fallback analytics also failed:', fallbackErr);
+      }
     }
+  };
+
+  const handleGenerateSuccess = (result) => {
+    console.log('Claim generated successfully:', result);
+    // Navigate to review page
+    if (result.claim_id) {
+      navigate(`/claims/review/${result.claim_id}`);
+    }
+    // Reload claims list
+    loadClaims();
   };
 
   const handleViewClaim = (claim) => {
@@ -142,6 +180,26 @@ const Claims = () => {
       await loadClaims();
     } catch (err) {
       console.error('Error submitting claim:', err);
+    }
+  };
+
+  const handleDeleteClaim = (claimId) => {
+    setClaimToDelete(claimId);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    try {
+      setLoading(true);
+      await claimApi.deleteClaim(claimToDelete);
+      await loadClaims();
+      setDeleteDialogOpen(false);
+      setClaimToDelete(null);
+    } catch (err) {
+      console.error('Error deleting claim:', err);
+      setError('Failed to delete claim. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -195,14 +253,24 @@ const Claims = () => {
           <Typography variant="h4" component="h1">
             Claims Management
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<Refresh />}
-            onClick={loadClaims}
-            disabled={loading}
-          >
-            Refresh
-          </Button>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={<Add />}
+              onClick={() => setGenerateDialogOpen(true)}
+            >
+              Generate Claim
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<Refresh />}
+              onClick={loadClaims}
+              disabled={loading}
+            >
+              Refresh
+            </Button>
+          </Box>
         </Box>
 
         {error && (
@@ -247,7 +315,11 @@ const Claims = () => {
                 <TableBody>
                   {claims.map((claim) => (
                     <TableRow key={claim.id}>
-                      <TableCell>{claim.claim_number}</TableCell>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                          {claim.claim_number || 'Generating...'}
+                        </Typography>
+                      </TableCell>
                       <TableCell>{claim.patient_name}</TableCell>
                       <TableCell>{formatDate(claim.session_date)}</TableCell>
                       <TableCell>
@@ -261,6 +333,13 @@ const Claims = () => {
                       <TableCell>{formatCurrency(claim.claim_amount)}</TableCell>
                       <TableCell>{formatDate(claim.created_at)}</TableCell>
                       <TableCell>
+                        <IconButton
+                          size="small"
+                          onClick={() => navigate(`/claims/review/${claim.id}`)}
+                          title="Review Claim"
+                        >
+                          <Description />
+                        </IconButton>
                         <IconButton
                           size="small"
                           onClick={() => handleViewClaim(claim)}
@@ -284,6 +363,14 @@ const Claims = () => {
                             <Send />
                           </IconButton>
                         )}
+                        <IconButton
+                          size="small"
+                          onClick={() => handleDeleteClaim(claim.id)}
+                          title="Delete Claim"
+                          color="error"
+                        >
+                          <Cancel />
+                        </IconButton>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -295,56 +382,259 @@ const Claims = () => {
 
         <TabPanel value={tabValue} index={1}>
           {analytics && (
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={3}>
-                <Card>
-                  <CardContent>
-                    <Typography color="textSecondary" gutterBottom>
-                      Total Claims
-                    </Typography>
-                    <Typography variant="h4">
-                      {analytics.total_claims}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-              <Grid item xs={12} md={3}>
-                <Card>
-                  <CardContent>
-                    <Typography color="textSecondary" gutterBottom>
-                      Approval Rate
-                    </Typography>
-                    <Typography variant="h4">
-                      {analytics.approval_rate}%
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-              <Grid item xs={12} md={3}>
-                <Card>
-                  <CardContent>
-                    <Typography color="textSecondary" gutterBottom>
-                      Total Amount
-                    </Typography>
-                    <Typography variant="h4">
-                      {formatCurrency(analytics.total_amount)}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-              <Grid item xs={12} md={3}>
-                <Card>
-                  <CardContent>
-                    <Typography color="textSecondary" gutterBottom>
-                      Pending Claims
-                    </Typography>
-                    <Typography variant="h4">
-                      {analytics.pending_claims}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
+            <>
+              <Box sx={{ mb: 3, p: 2, bgcolor: 'background.paper', borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+                <Typography variant="body2" color="textSecondary" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Assessment fontSize="small" />
+                  Analytics data is aggregated from all claims in the system and refreshed in real-time. Metrics are calculated based on claim submission dates, payment dates, and current statuses.
+                </Typography>
+              </Box>
+              <Grid container spacing={3}>
+                {/* KPIs from orchestrator analytics */}
+                {analytics.kpis && (
+                  <>
+                    <Grid item xs={12} md={3}>
+                      <Tooltip
+                        title="Percentage of claims accepted on first submission without requiring corrections or additional information. Higher rates indicate better claim preparation and coding accuracy."
+                        arrow
+                        placement="top"
+                      >
+                        <Card sx={{
+                          background: 'linear-gradient(135deg, #6bb990 0%, #4a9474 100%)',
+                          color: 'white',
+                          cursor: 'help',
+                          transition: 'transform 0.2s',
+                          '&:hover': { transform: 'translateY(-4px)' }
+                        }}>
+                          <CardContent>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                              <CheckCircle fontSize="small" />
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                First-Pass Acceptance Rate
+                              </Typography>
+                            </Box>
+                            <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                              {analytics.kpis.first_pass_acceptance_rate?.toFixed(1)}%
+                            </Typography>
+                            <Typography variant="caption" sx={{ opacity: 0.9 }}>
+                              Target: ≥95%
+                            </Typography>
+                          </CardContent>
+                        </Card>
+                      </Tooltip>
+                    </Grid>
+                    <Grid item xs={12} md={3}>
+                      <Tooltip
+                        title="Percentage of claims denied by payers. Lower rates indicate better coding accuracy and documentation. Industry average is 5-10%."
+                        arrow
+                        placement="top"
+                      >
+                        <Card sx={{
+                          background: analytics.kpis.denial_rate > 10
+                            ? 'linear-gradient(135deg, #c97171 0%, #b35d5d 100%)'
+                            : 'linear-gradient(135deg, #d4a574 0%, #b88a5d 100%)',
+                          color: 'white',
+                          cursor: 'help',
+                          transition: 'transform 0.2s',
+                          '&:hover': { transform: 'translateY(-4px)' }
+                        }}>
+                          <CardContent>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                              <Cancel fontSize="small" />
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Denial Rate
+                              </Typography>
+                            </Box>
+                            <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                              {analytics.kpis.denial_rate?.toFixed(1)}%
+                            </Typography>
+                            <Typography variant="caption" sx={{ opacity: 0.9 }}>
+                              Target: ≤5%
+                            </Typography>
+                          </CardContent>
+                        </Card>
+                      </Tooltip>
+                    </Grid>
+                    <Grid item xs={12} md={3}>
+                      <Tooltip
+                        title="Average number of days claims remain in Accounts Receivable before payment. Lower numbers indicate faster payment cycles and better cash flow."
+                        arrow
+                        placement="top"
+                      >
+                        <Card sx={{
+                          background: analytics.kpis.average_days_in_ar > 45
+                            ? 'linear-gradient(135deg, #d4a574 0%, #b88a5d 100%)'
+                            : 'linear-gradient(135deg, #6b91c9 0%, #5574ab 100%)',
+                          color: 'white',
+                          cursor: 'help',
+                          transition: 'transform 0.2s',
+                          '&:hover': { transform: 'translateY(-4px)' }
+                        }}>
+                          <CardContent>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                              <Timer fontSize="small" />
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Avg Days in A/R
+                              </Typography>
+                            </Box>
+                            <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                              {analytics.kpis.average_days_in_ar?.toFixed(1)}
+                            </Typography>
+                            <Typography variant="caption" sx={{ opacity: 0.9 }}>
+                              Target: ≤30 days
+                            </Typography>
+                          </CardContent>
+                        </Card>
+                      </Tooltip>
+                    </Grid>
+                    <Grid item xs={12} md={3}>
+                      <Tooltip
+                        title="Total number of claims submitted in the last 30 days. This metric helps track practice volume and workload trends."
+                        arrow
+                        placement="top"
+                      >
+                        <Card sx={{
+                          background: 'linear-gradient(135deg, #9181c4 0%, #7766a8 100%)',
+                          color: 'white',
+                          cursor: 'help',
+                          transition: 'transform 0.2s',
+                          '&:hover': { transform: 'translateY(-4px)' }
+                        }}>
+                          <CardContent>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                              <Receipt fontSize="small" />
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Total Claims (30d)
+                              </Typography>
+                            </Box>
+                            <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                              {analytics.kpis.total_claims_last_30_days}
+                            </Typography>
+                            <Typography variant="caption" sx={{ opacity: 0.9 }}>
+                              Last 30 days
+                            </Typography>
+                          </CardContent>
+                        </Card>
+                      </Tooltip>
+                    </Grid>
+                    <Grid item xs={12} md={6}>
+                      <Tooltip
+                        title="Total billed amount for all claims submitted in the last 30 days. This represents the gross revenue potential before adjustments and denials."
+                        arrow
+                        placement="top"
+                      >
+                        <Card sx={{
+                          background: 'linear-gradient(135deg, #64a89d 0%, #4f8b82 100%)',
+                          color: 'white',
+                          cursor: 'help',
+                          transition: 'transform 0.2s',
+                          '&:hover': { transform: 'translateY(-4px)' }
+                        }}>
+                          <CardContent>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                              <AttachMoney fontSize="small" />
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Total Charges (30d)
+                              </Typography>
+                            </Box>
+                            <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                              {formatCurrency(analytics.kpis.total_charges_last_30_days)}
+                            </Typography>
+                            <Typography variant="caption" sx={{ opacity: 0.9 }}>
+                              Gross billing amount
+                            </Typography>
+                          </CardContent>
+                        </Card>
+                      </Tooltip>
+                    </Grid>
+                    <Grid item xs={12} md={6}>
+                      <Tooltip
+                        title="Total payments received from payers in the last 30 days. This is the actual revenue collected after adjustments, denials, and patient responsibilities."
+                        arrow
+                        placement="top"
+                      >
+                        <Card sx={{
+                          background: 'linear-gradient(135deg, #6db387 0%, #579970 100%)',
+                          color: 'white',
+                          cursor: 'help',
+                          transition: 'transform 0.2s',
+                          '&:hover': { transform: 'translateY(-4px)' }
+                        }}>
+                          <CardContent>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                              <TrendingUp fontSize="small" />
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                Total Payments (30d)
+                              </Typography>
+                            </Box>
+                            <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                              {formatCurrency(analytics.kpis.total_payments_last_30_days)}
+                            </Typography>
+                            <Typography variant="caption" sx={{ opacity: 0.9 }}>
+                              Collected revenue
+                            </Typography>
+                          </CardContent>
+                        </Card>
+                      </Tooltip>
+                    </Grid>
+                  </>
+                )}
+
+                {/* Fallback to old analytics format */}
+                {!analytics.kpis && (
+                  <>
+                    <Grid item xs={12} md={3}>
+                      <Card>
+                        <CardContent>
+                          <Typography color="textSecondary" gutterBottom>
+                            Total Claims
+                          </Typography>
+                          <Typography variant="h4">
+                            {analytics.total_claims || 0}
+                          </Typography>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                    <Grid item xs={12} md={3}>
+                      <Card>
+                        <CardContent>
+                          <Typography color="textSecondary" gutterBottom>
+                            Approval Rate
+                          </Typography>
+                          <Typography variant="h4">
+                            {analytics.approval_rate || 0}%
+                          </Typography>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                    <Grid item xs={12} md={3}>
+                      <Card>
+                        <CardContent>
+                          <Typography color="textSecondary" gutterBottom>
+                            Total Amount
+                          </Typography>
+                          <Typography variant="h4">
+                            {formatCurrency(analytics.total_amount || 0)}
+                          </Typography>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                    <Grid item xs={12} md={3}>
+                      <Card>
+                        <CardContent>
+                          <Typography color="textSecondary" gutterBottom>
+                            Pending Claims
+                          </Typography>
+                          <Typography variant="h4">
+                            {analytics.pending_claims || 0}
+                          </Typography>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  </>
+                )}
             </Grid>
+            </>
           )}
         </TabPanel>
       </Paper>
@@ -451,7 +741,7 @@ const Claims = () => {
       <Dialog
         open={editDialogOpen}
         onClose={() => setEditDialogOpen(false)}
-        maxWidth="sm"
+        maxWidth="md"
         fullWidth
       >
         <DialogTitle>Edit Claim</DialogTitle>
@@ -464,11 +754,21 @@ const Claims = () => {
                 onChange={(e) => setClaimForm({ ...claimForm, status: e.target.value })}
                 label="Status"
               >
-                {claimStatuses.map((status) => (
-                  <MenuItem key={status.value} value={status.value}>
-                    {status.label}
-                  </MenuItem>
-                ))}
+                {claimStatuses && claimStatuses.length > 0 ? (
+                  claimStatuses.map((status) => (
+                    <MenuItem key={status.value || status} value={status.value || status}>
+                      {status.label || status}
+                    </MenuItem>
+                  ))
+                ) : (
+                  <>
+                    <MenuItem value="draft">Draft</MenuItem>
+                    <MenuItem value="submitted">Submitted</MenuItem>
+                    <MenuItem value="approved">Approved</MenuItem>
+                    <MenuItem value="denied">Denied</MenuItem>
+                    <MenuItem value="pending">Pending</MenuItem>
+                  </>
+                )}
               </Select>
             </FormControl>
             <TextField
@@ -486,13 +786,94 @@ const Claims = () => {
               rows={3}
               value={claimForm.notes}
               onChange={(e) => setClaimForm({ ...claimForm, notes: e.target.value })}
+              sx={{ mb: 2 }}
             />
+
+            {/* Service Lines (Sessions) Section */}
+            {selectedClaim?.canonical_claim_json?.service_lines && selectedClaim.canonical_claim_json.service_lines.length > 0 && (
+              <Box sx={{ mt: 2 }}>
+                <Typography variant="subtitle2" gutterBottom sx={{ mb: 1, color: 'text.secondary' }}>
+                  Service Lines ({selectedClaim.canonical_claim_json.service_lines.length} session{selectedClaim.canonical_claim_json.service_lines.length !== 1 ? 's' : ''})
+                </Typography>
+                <Box sx={{ maxHeight: 300, overflowY: 'auto' }}>
+                  {selectedClaim.canonical_claim_json.service_lines.map((line, idx) => (
+                    <Paper
+                      key={idx}
+                      variant="outlined"
+                      sx={{ p: 1.5, mb: 1, bgcolor: 'action.hover' }}
+                    >
+                      <Grid container spacing={1}>
+                        <Grid item xs={12}>
+                          <Typography variant="body2" fontWeight="bold">
+                            Session {idx + 1}
+                          </Typography>
+                        </Grid>
+                        <Grid item xs={6} sm={3}>
+                          <Typography variant="caption" color="text.secondary">Date</Typography>
+                          <Typography variant="body2">{line.date_of_service}</Typography>
+                        </Grid>
+                        <Grid item xs={6} sm={3}>
+                          <Typography variant="caption" color="text.secondary">CPT Code</Typography>
+                          <Typography variant="body2">{line.cpt_code}</Typography>
+                        </Grid>
+                        <Grid item xs={6} sm={3}>
+                          <Typography variant="caption" color="text.secondary">POS</Typography>
+                          <Typography variant="body2">{line.place_of_service}</Typography>
+                        </Grid>
+                        <Grid item xs={6} sm={3}>
+                          <Typography variant="caption" color="text.secondary">Charges</Typography>
+                          <Typography variant="body2">${line.charges?.toFixed(2) || '0.00'}</Typography>
+                        </Grid>
+                        {line.modifiers && line.modifiers.length > 0 && (
+                          <Grid item xs={12}>
+                            <Typography variant="caption" color="text.secondary">Modifiers: </Typography>
+                            <Typography variant="body2" component="span">{line.modifiers.join(', ')}</Typography>
+                          </Grid>
+                        )}
+                        {line.diagnosis_pointers && line.diagnosis_pointers.length > 0 && (
+                          <Grid item xs={12}>
+                            <Typography variant="caption" color="text.secondary">Diagnosis Pointers: </Typography>
+                            <Typography variant="body2" component="span">{line.diagnosis_pointers.join(', ')}</Typography>
+                          </Grid>
+                        )}
+                      </Grid>
+                    </Paper>
+                  ))}
+                </Box>
+              </Box>
+            )}
           </Box>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setEditDialogOpen(false)}>Cancel</Button>
           <Button onClick={handleUpdateClaim} variant="contained">
             Update Claim
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Generate Claim Dialog */}
+      <GenerateClaimDialog
+        open={generateDialogOpen}
+        onClose={() => setGenerateDialogOpen(false)}
+        onSuccess={handleGenerateSuccess}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete this claim? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+          <Button onClick={confirmDelete} variant="contained" color="error" disabled={loading}>
+            {loading ? 'Deleting...' : 'Delete'}
           </Button>
         </DialogActions>
       </Dialog>

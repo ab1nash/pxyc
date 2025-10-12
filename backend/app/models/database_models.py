@@ -38,6 +38,16 @@ class CodeType(PyEnum):
     HCPCS = "hcpcs"
 
 
+class InsuranceType(PyEnum):
+    MEDICARE = "MEDICARE"
+    MEDICAID = "MEDICAID"
+    TRICARE = "TRICARE"
+    CHAMPVA = "CHAMPVA"
+    GROUP_HEALTH_PLAN = "GROUP_HEALTH_PLAN"
+    FECA_BLK_LUNG = "FECA_BLK_LUNG"
+    OTHER = "OTHER"
+
+
 # User table
 class User(Base):
     __tablename__ = "users"
@@ -65,11 +75,11 @@ class User(Base):
 # Patient table
 class Patient(Base):
     __tablename__ = "patients"
-    
+
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     clinic_id = Column(String, nullable=False)
     created_by = Column(String, ForeignKey("users.id"))
-    
+
     # Demographics
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100), nullable=False)
@@ -81,21 +91,43 @@ class Patient(Base):
     city = Column(String(100))
     state = Column(String(2), nullable=False)
     zip_code = Column(String(10))
-    
+
     # Insurance
     insurance_name = Column(String(200), nullable=False)
+    insurance_type = Column(Enum(InsuranceType), nullable=True)  # Type of insurance
     policy_number = Column(String(50), nullable=False)
     group_number = Column(String(50))
     subscriber_id = Column(String(50), nullable=False)
     relationship_to_subscriber = Column(String(20), nullable=False)
     effective_date = Column(String(10), nullable=False)
     expiration_date = Column(String(10))
-    
+    # Extended CMS-1500 fields
+    insured_name = Column(String(200))  # Name of insured (SAME if same as patient)
+    insured_dob = Column(String(10))  # Insured date of birth
+    insured_sex = Column(String(1))  # Insured sex (M, F, O)
+    insured_address = Column(Text)  # Insured address (SAME if same as patient)
+    payer_id = Column(String(50))  # Reference to payer configuration
+
+    # Secondary insurance
+    secondary_insurance_name = Column(String(200))
+    secondary_insurance_type = Column(Enum(InsuranceType))
+    secondary_policy_number = Column(String(50))
+    secondary_group_number = Column(String(50))
+    secondary_subscriber_id = Column(String(50))
+    secondary_relationship_to_subscriber = Column(String(20))
+    secondary_effective_date = Column(String(10))
+    secondary_expiration_date = Column(String(10))
+    secondary_insured_name = Column(String(200))
+    secondary_insured_dob = Column(String(10))
+    secondary_insured_sex = Column(String(1))
+    secondary_insured_address = Column(Text)
+    secondary_payer_id = Column(String(50))
+
     # Additional info
     notes = Column(Text)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
+
     # Relationships
     created_by_user = relationship("User", back_populates="created_patients")
     sessions = relationship("Session", back_populates="patient")
@@ -230,47 +262,51 @@ class StateRule(Base):
 # Claims table
 class Claim(Base):
     __tablename__ = "claims"
-    
+
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     session_id = Column(String, ForeignKey("sessions.id"), nullable=False)
     patient_id = Column(String, ForeignKey("patients.id"), nullable=False)
     clinic_id = Column(String, nullable=False)
-    
+
     # Claim details
     claim_number = Column(String(50), unique=True)
     status = Column(Enum(ClaimStatus), default=ClaimStatus.DRAFT)
-    
+
     # Codes
     cpt_codes = Column(JSON, nullable=False)
     dsm_codes = Column(JSON)
     icd_codes = Column(JSON)
     modifiers = Column(JSON)
-    
+
     # Financial
     claim_amount = Column(Float)
     approved_amount = Column(Float)
     patient_responsibility = Column(Float)
-    
+
     # Insurance
     insurance_claim_id = Column(String(50))
     payer_name = Column(String(200))
-    
+
     # Dates
     submitted_date = Column(DateTime)
     approved_date = Column(DateTime)
     denied_date = Column(DateTime)
-    
+
     # Denial/Appeal info
     denial_reason = Column(Text)
     appeal_submitted_date = Column(DateTime)
     appeal_resolution_date = Column(DateTime)
     appeal_outcome = Column(String(50))
-    
+
     # Additional info
     notes = Column(Text)
+
+    # Store full canonical claim model for complete data preservation
+    canonical_claim_json = Column(JSON)
+
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
+
     # Relationships
     session = relationship("Session", back_populates="claims")
     patient = relationship("Patient", back_populates="claims")

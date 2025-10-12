@@ -119,6 +119,7 @@ const Layout = ({ children }) => {
             boxSizing: 'border-box',
             transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
             overflowX: 'hidden',
+            overflowY: 'hidden',
             borderRight: '1px solid',
             borderColor: colors.border,
             background: colors.cardBackground,
@@ -151,12 +152,17 @@ const Layout = ({ children }) => {
           </Box>
         </Toolbar>
         <Box sx={{
-          overflow: 'auto',
+          overflowY: 'auto',
+          overflowX: 'hidden',
           display: 'flex',
           flexDirection: 'column',
           height: '100%'
         }}>
-          <List sx={{ flexGrow: 1 }}>
+          <List sx={{
+            flexGrow: 1,
+            overflowX: 'hidden',
+            width: '100%'
+          }}>
             {visibleMenuItems.map((item) => (
               <Tooltip
                 key={item.text}
@@ -175,6 +181,9 @@ const Layout = ({ children }) => {
                     transition: 'all 0.2s ease-in-out',
                     borderRadius: 1,
                     margin: '4px 8px',
+                    width: 'calc(100% - 16px)',
+                    maxWidth: 'calc(100% - 16px)',
+                    overflow: 'hidden',
                     '&:hover': {
                       backgroundColor: colors.hover,
                       '& .MuiListItemIcon-root': {
@@ -214,7 +223,9 @@ const Layout = ({ children }) => {
             p: 2,
             borderTop: '1px solid',
             borderColor: 'divider',
-            backgroundColor: 'background.paper'
+            backgroundColor: 'background.paper',
+            overflow: 'hidden',
+            width: '100%'
           }}>
             <Tooltip
               title={isCollapsed ? clinicName : ''}

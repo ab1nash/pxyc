@@ -14,6 +14,7 @@ import EditPatient from './pages/EditPatient';
 import Schedule from './pages/Schedule';
 import MedicalCoding from './pages/MedicalCoding';
 import Claims from './pages/Claims';
+import ClaimReview from './pages/ClaimReview';
 import Login from './pages/Login';
 import UserManagement from './pages/UserManagement';
 import Layout from './components/Layout';
@@ -51,9 +52,12 @@ const createDynamicTheme = (colors) => createTheme({
         },
         contained: {
           background: colors.gradient,
+          color: '#ffffff',
+          textShadow: '0 1px 2px rgba(0, 0, 0, 0.3)',
           '&:hover': {
             background: colors.gradient,
             filter: 'brightness(1.1)',
+            textShadow: '0 1px 3px rgba(0, 0, 0, 0.4)',
           },
         },
       },
@@ -158,6 +162,16 @@ const ThemedApp = () => {
                 <ProtectedRoute>
                   <Layout>
                     <Claims />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/claims/review/:claimId"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <ClaimReview />
                   </Layout>
                 </ProtectedRoute>
               }

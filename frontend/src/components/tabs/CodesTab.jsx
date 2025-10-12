@@ -21,35 +21,34 @@ const CodesTab = ({
   suggestedCptCodes 
 }) => {
   return (
-    <div role="tabpanel" id="documentation-tabpanel-2" aria-labelledby="documentation-tab-2">
-      <Box sx={{ p: 3 }}>
-        <Grid container spacing={3}>
-          {/* DSM Codes */}
-          <MedicalCodeInput
-            title="DSM"
-            codeField="dsm_code"
-            descriptionField="dsm_description"
-            addedCodesField="dsm_codes"
-            formData={formData}
-            onFormChange={onFormChange}
-            onAddCode={onAddDsmCode}
-            onRemoveCode={onRemoveDsmCode}
-          />
+    <Box sx={{ p: 2 }}>
+      <Grid container spacing={3}>
+        {/* DSM Codes */}
+        <MedicalCodeInput
+          title="DSM"
+          codeField="dsm_code"
+          descriptionField="dsm_description"
+          addedCodesField="dsm_codes"
+          formData={formData}
+          onFormChange={onFormChange}
+          onAddCode={onAddDsmCode}
+          onRemoveCode={onRemoveDsmCode}
+        />
 
-          {/* ICD Codes */}
-          <MedicalCodeInput
-            title="ICD"
-            codeField="icd_code"
-            descriptionField="icd_description"
-            addedCodesField="icd_codes"
-            formData={formData}
-            onFormChange={onFormChange}
-            onAddCode={onAddIcdCode}
-            onRemoveCode={onRemoveIcdCode}
-          />
+        {/* ICD Codes */}
+        <MedicalCodeInput
+          title="ICD"
+          codeField="icd_code"
+          descriptionField="icd_description"
+          addedCodesField="icd_codes"
+          formData={formData}
+          onFormChange={onFormChange}
+          onAddCode={onAddIcdCode}
+          onRemoveCode={onRemoveIcdCode}
+        />
 
-          {/* CPT Code Suggestions */}
-          <Grid item xs={12}>
+        {/* CPT Code Suggestions */}
+        <Grid item xs={12}>
             <Typography variant="h6" gutterBottom>
               Suggested CPT Codes
             </Typography>
@@ -100,8 +99,7 @@ const CodesTab = ({
             )}
           </Grid>
         </Grid>
-      </Box>
-    </div>
+    </Box>
   );
 };
 
