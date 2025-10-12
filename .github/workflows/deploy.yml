@@ -175,7 +175,7 @@ jobs:
         
         # Step 1: Initialize all clinic databases first (creates tables and schema)
         echo "🏥 Initializing clinic databases..."
-        python init_db.py --clinic all
+        python init_db.py --clinic all --force
         
         # Step 2: Initialize metadata database and sync users from clinic databases
         echo "🔧 Initializing metadata database and syncing users..."
