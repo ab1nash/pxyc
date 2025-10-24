@@ -17,8 +17,8 @@ env:
   GCP_REGION: 'us-central1'
   BACKEND_SERVICE_NAME: 'pxyc-backend-prod'
   FRONTEND_BUCKET: 'gs://pxyc-bucket-1'
-  INSTANCE_CONNECTION_NAME: 'pxyc-prod:us-central1:pxyc-prod-2'
-  DB_NAME: 'pxyc_db' # Default/legacy database (Phase 2: each clinic has separate DB)
+  INSTANCE_CONNECTION_NAME: 'pxyc-prod:us-central1:pxyc-dev-1'
+  DB_NAME: 'pxyc_db' # Default/legacy database
   DB_USER: 'pxyc_app_user'
   METADATA_DB_NAME: 'pxyc_metadata'
   METADATA_DB_USER: 'metadata_user'
