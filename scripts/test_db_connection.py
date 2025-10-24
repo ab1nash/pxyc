@@ -26,7 +26,7 @@ os.environ["METADATA_DB_USER"] = "metadata_user"
 os.environ["METADATA_DB_PASSWORD"] = "test_password_123"
 os.environ["METADATA_DB_NAME"] = "pxyc_metadata"
 os.environ["DB_SOCKET_DIR"] = "/cloudsql"
-os.environ["INSTANCE_CONNECTION_NAME"] = "pxyc-prod:us-central1:pxyc-prod-2"
+os.environ["INSTANCE_CONNECTION_NAME"] = "pxyc-prod:us-central1:pxyc-dev-1"
 os.environ["DB_USER"] = "pxyc_app_user"
 os.environ["DB_PASSWORD"] = "test_clinic_password"
 
@@ -44,36 +44,37 @@ def test_metadata_db_url():
     """Test metadata database URL construction"""
     # Import after setting env vars
     from app.metadata_db import METADATA_DB_URL, get_metadata_db_url
-    
+
     url = METADATA_DB_URL
     masked_url = mask_password_in_url(url)
-    
+
     print("🔍 Testing Metadata Database URL Construction")
     print("=" * 60)
     print(f"Generated URL: {masked_url}")
     print("=" * 60)
-    
+
     # Verify the URL contains all required components
     checks = {
         "Has username": "metadata_user" in url,
-        "Has password": "test_password_123" in url or quote_plus("test_password_123") in url,
+        "Has password": "test_password_123" in url
+        or quote_plus("test_password_123") in url,
         "Has database name": "pxyc_metadata" in url,
         "Has socket path": "/cloudsql" in url,
-        "Has instance connection": "pxyc-prod:us-central1:pxyc-prod-2" in url,
+        "Has instance connection": "pxyc-prod:us-central1:pxyc-dev-1" in url,
         "Uses psycopg2": "postgresql+psycopg2://" in url,
     }
-    
+
     print("\n✅ Verification Checks:")
     for check, passed in checks.items():
         status = "✅" if passed else "❌"
         print(f"  {status} {check}")
-    
+
     all_passed = all(checks.values())
     if all_passed:
         print("\n🎉 All checks passed! Connection string looks good.")
     else:
         print("\n❌ Some checks failed. Please review the connection string.")
-    
+
     return all_passed
 
 
