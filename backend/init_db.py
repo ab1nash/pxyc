@@ -36,6 +36,12 @@ from data.reference_codes.seed_icd10_codes import ICD10_CODES
 from data.reference_codes.seed_pos_codes import POS_CODES
 from data.reference_codes.seed_taxonomy_codes import TAXONOMY_CODES
 
+# FHIR/DaVinci models
+from app.models.payer import Payer
+from app.models.visit_type import VisitType
+from app.models.organization import Organization
+from app.models.provider import Provider
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -214,6 +220,238 @@ def populate_reference_codes(clinic_id: str):
         "pos": pos_codes,
         "taxonomy": taxonomy_codes,
     }
+
+
+def populate_fhir_payers():
+    """
+    Populate FHIR payer configurations for Da Vinci testing
+
+    Returns:
+        List of created Payer objects
+    """
+    logger.info("Populating FHIR payers...")
+
+    payers_data = [
+        {
+            "id": "davinci_local",
+            "name": "Da Vinci Test-EHR (Local)",
+            "payer_identifier": "davinci_ri",
+            "payer_fhir_endpoint_pas": "http://localhost:8080/test-ehr/r4",
+            "payer_fhir_endpoint_crd": "http://localhost:8080/test-ehr/r4",
+            "payer_fhir_endpoint_dtr": "http://localhost:8080/test-ehr/r4",
+            "payer_auth_server_endpoint": None,
+            "supported_workflows": ["PAS", "CRD", "DTR"],
+            "requires_pre_auth_codes": ["90834", "90837"],
+            "is_active": True,
+        },
+        {
+            "id": "hapi_test",
+            "name": "HAPI FHIR Public Test Server",
+            "payer_identifier": "hapi_test",
+            "payer_fhir_endpoint_pas": "http://hapi.fhir.org/baseR4",
+            "payer_fhir_endpoint_crd": None,
+            "payer_fhir_endpoint_dtr": None,
+            "payer_auth_server_endpoint": None,
+            "supported_workflows": ["PAS"],
+            "requires_pre_auth_codes": ["90834", "90837"],
+            "is_active": True,
+        },
+    ]
+
+    payers_created = []
+    for payer_data in payers_data:
+        payer = Payer(**payer_data)
+        payers_created.append(payer)
+
+    logger.info(f"Created {len(payers_created)} FHIR payer configurations")
+    return payers_created
+
+
+def populate_visit_types():
+    """
+    Populate standard visit types with CPT code mappings
+
+    Returns:
+        List of created VisitType objects
+    """
+    logger.info("Populating visit types...")
+
+    visit_types_data = [
+        {
+            "id": "psychotherapy_30",
+            "name": "Psychotherapy, 30 minutes",
+            "cpt_code": "90832",
+            "description": "Individual psychotherapy, 30 minutes",
+            "duration_minutes": 30,
+            "requires_pre_auth": True,
+            "is_active": True,
+        },
+        {
+            "id": "psychotherapy_45",
+            "name": "Psychotherapy, 45 minutes",
+            "cpt_code": "90834",
+            "description": "Individual psychotherapy, 45 minutes",
+            "duration_minutes": 45,
+            "requires_pre_auth": True,
+            "is_active": True,
+        },
+        {
+            "id": "psychotherapy_60",
+            "name": "Psychotherapy, 60 minutes",
+            "cpt_code": "90837",
+            "description": "Individual psychotherapy, 60 minutes",
+            "duration_minutes": 60,
+            "requires_pre_auth": True,
+            "is_active": True,
+        },
+        {
+            "id": "initial_evaluation",
+            "name": "Psychiatric Diagnostic Evaluation",
+            "cpt_code": "90791",
+            "description": "Initial diagnostic psychiatric evaluation",
+            "duration_minutes": 60,
+            "requires_pre_auth": False,
+            "is_active": True,
+        },
+        {
+            "id": "family_therapy",
+            "name": "Family Psychotherapy",
+            "cpt_code": "90847",
+            "description": "Family psychotherapy with patient present, 50 minutes",
+            "duration_minutes": 50,
+            "requires_pre_auth": True,
+            "is_active": True,
+        },
+        {
+            "id": "group_therapy",
+            "name": "Group Psychotherapy",
+            "cpt_code": "90853",
+            "description": "Group psychotherapy",
+            "duration_minutes": 60,
+            "requires_pre_auth": False,
+            "is_active": True,
+        },
+    ]
+
+    visit_types_created = []
+    for vt_data in visit_types_data:
+        visit_type = VisitType(**vt_data)
+        visit_types_created.append(visit_type)
+
+    logger.info(f"Created {len(visit_types_created)} visit types")
+    return visit_types_created
+
+
+def populate_organizations(clinic_id: str):
+    """
+    Populate default organization for the clinic
+
+    Args:
+        clinic_id: The clinic identifier
+
+    Returns:
+        List of created Organization objects
+    """
+    logger.info(f"Populating organizations for {clinic_id}...")
+
+    # Create default clinic organization based on clinic_id
+    org_configs = {
+        "pine_valley_clinic": {
+            "id": "org_pine_valley",
+            "name": "Pine Valley Mental Health Clinic",
+            "npi": "1234567890",
+            "tax_id": "12-3456789",
+            "address_street": "123 Pine Street",
+            "address_city": "Pine Valley",
+            "address_state": "CA",
+            "address_zip": "90210",
+            "phone": "(555) 123-4567",
+            "email": "contact@pinevalley.com",
+            "organization_type": "clinic",
+        },
+        "oakwood_behavioral": {
+            "id": "org_oakwood",
+            "name": "Oakwood Behavioral Health Center",
+            "npi": "1234567891",
+            "tax_id": "12-3456790",
+            "address_street": "456 Oak Avenue",
+            "address_city": "Oakwood",
+            "address_state": "NY",
+            "address_zip": "10001",
+            "phone": "(555) 234-5678",
+            "email": "contact@oakwood.com",
+            "organization_type": "clinic",
+        },
+        "riverside_wellness": {
+            "id": "org_riverside",
+            "name": "Riverside Wellness Center",
+            "npi": "1234567892",
+            "tax_id": "12-3456791",
+            "address_street": "789 River Road",
+            "address_city": "Riverside",
+            "address_state": "TX",
+            "address_zip": "75001",
+            "phone": "(555) 345-6789",
+            "email": "contact@riverside.com",
+            "organization_type": "clinic",
+        },
+        "default_clinic": {
+            "id": "org_default",
+            "name": "Default Mental Health Clinic",
+            "npi": "1234567893",
+            "tax_id": "12-3456792",
+            "address_street": "100 Main Street",
+            "address_city": "Anytown",
+            "address_state": "CA",
+            "address_zip": "90001",
+            "phone": "(555) 000-0000",
+            "email": "contact@defaultclinic.com",
+            "organization_type": "clinic",
+        },
+    }
+
+    org_config = org_configs.get(clinic_id, org_configs["default_clinic"])
+    org_config["clinic_id"] = clinic_id
+    org_config["is_active"] = True
+
+    organization = Organization(**org_config)
+
+    logger.info(f"Created organization: {organization.name}")
+    return [organization]
+
+
+def populate_providers(clinic_id: str, doctor_user):
+    """
+    Populate default provider linked to the doctor user
+
+    Args:
+        clinic_id: The clinic identifier
+        doctor_user: The doctor User object to link to
+
+    Returns:
+        List of created Provider objects
+    """
+    logger.info(f"Populating providers for {clinic_id}...")
+
+    provider_data = {
+        "id": f"prov_{doctor_user.id}",
+        "clinic_id": clinic_id,
+        "user_id": doctor_user.id,
+        "first_name": "Evelyn",
+        "last_name": "Taylor",
+        "middle_name": "Marie",
+        "npi": "9876543210",
+        "taxonomy_code": "1041C0700X",  # Clinical Psychologist
+        "specialization": "Clinical Psychology",
+        "license_number": "PSY12345",
+        "license_state": "CA",
+        "is_active": True,
+    }
+
+    provider = Provider(**provider_data)
+
+    logger.info(f"Created provider: Dr. {provider.get_full_name()}")
+    return [provider]
 
 
 def add_riverside_wellness_sample_data(clinic_id: str):
@@ -1004,9 +1242,100 @@ def init_db(clinic_id: str = "default_clinic"):
         except Exception as e:
             logger.warning(f"⚠️  Warning: Could not prepare reference codes: {e}")
 
+        # 7. Populate FHIR/DaVinci tables (OPTIONAL - for Da Vinci PAS/CRD/DTR workflows)
+        logger.info("\n--- Populating FHIR/DaVinci tables (optional) ---")
+        try:
+            # Payers (not clinic-specific, global)
+            try:
+                payers = populate_fhir_payers()
+                payers_added = 0
+                for payer in payers:
+                    # Check if payer already exists
+                    existing_payer = (
+                        db.query(Payer).filter(Payer.id == payer.id).first()
+                    )
+                    if not existing_payer:
+                        db.add(payer)
+                        payers_added += 1
+                db.commit()
+                logger.info(
+                    f"✅ Seeded {payers_added} FHIR payers (skipped {len(payers) - payers_added} existing)"
+                )
+            except Exception as e:
+                logger.warning(f"⚠️  Could not seed FHIR payers: {e}")
+                db.rollback()
+
+            # Visit types (not clinic-specific, global)
+            try:
+                visit_types = populate_visit_types()
+                vt_added = 0
+                for vt in visit_types:
+                    # Check if visit type already exists
+                    existing_vt = (
+                        db.query(VisitType).filter(VisitType.id == vt.id).first()
+                    )
+                    if not existing_vt:
+                        db.add(vt)
+                        vt_added += 1
+                db.commit()
+                logger.info(
+                    f"✅ Seeded {vt_added} visit types (skipped {len(visit_types) - vt_added} existing)"
+                )
+            except Exception as e:
+                logger.warning(f"⚠️  Could not seed visit types: {e}")
+                db.rollback()
+
+            # Organizations (clinic-specific)
+            try:
+                organizations = populate_organizations(clinic_id)
+                org_added = 0
+                for org in organizations:
+                    # Check if organization already exists
+                    existing_org = (
+                        db.query(Organization).filter(Organization.id == org.id).first()
+                    )
+                    if not existing_org:
+                        db.add(org)
+                        org_added += 1
+                db.commit()
+                logger.info(
+                    f"✅ Seeded {org_added} organizations for {clinic_id} (skipped {len(organizations) - org_added} existing)"
+                )
+            except Exception as e:
+                logger.warning(f"⚠️  Could not seed organizations: {e}")
+                db.rollback()
+
+            # Providers (clinic-specific, linked to doctor user)
+            try:
+                providers = populate_providers(clinic_id, doctor_user)
+                prov_added = 0
+                for prov in providers:
+                    # Check if provider already exists
+                    existing_prov = (
+                        db.query(Provider).filter(Provider.id == prov.id).first()
+                    )
+                    if not existing_prov:
+                        db.add(prov)
+                        prov_added += 1
+                db.commit()
+                logger.info(
+                    f"✅ Seeded {prov_added} providers for {clinic_id} (skipped {len(providers) - prov_added} existing)"
+                )
+            except Exception as e:
+                logger.warning(f"⚠️  Could not seed providers: {e}")
+                db.rollback()
+
+            logger.info("--- FHIR/DaVinci tables seeding complete ---\n")
+
+        except Exception as e:
+            logger.warning(
+                f"⚠️  Warning: FHIR/DaVinci table seeding encountered errors: {e}"
+            )
+            logger.info("   Existing functionality will continue to work normally.")
+
         logger.info("✅ Initial data populated successfully!")
 
-        # 7. Add additional sample data for specific clinics
+        # 8. Add additional sample data for specific clinics
         add_riverside_wellness_sample_data(clinic_id)
 
     except Exception as e:

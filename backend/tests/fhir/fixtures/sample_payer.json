@@ -1,0 +1,12 @@
+{
+  "payer_id": "payer-001",
+  "name": "Blue Shield of California",
+  "payer_identifier": "60054",
+  "payer_fhir_endpoint_crd": "https://test-payer.example.com/fhir/crd",
+  "payer_fhir_endpoint_dtr": "https://test-payer.example.com/fhir/dtr",
+  "payer_fhir_endpoint_pas": "https://test-payer.example.com/fhir/pas",
+  "payer_auth_server_endpoint": "https://test-payer.example.com/oauth/token",
+  "supported_workflows": ["CRD", "DTR", "PAS"],
+  "is_active": true
+}
+

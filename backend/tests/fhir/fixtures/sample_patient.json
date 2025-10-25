@@ -1,0 +1,46 @@
+{
+  "id": "test-patient-001",
+  "clinic_id": "test_clinic",
+  "created_at": "2024-01-15T10:00:00Z",
+  "updated_at": "2024-01-15T10:00:00Z",
+  "demographics": {
+    "first_name": "John",
+    "last_name": "Doe",
+    "date_of_birth": "1985-06-15",
+    "gender": "M",
+    "phone": "555-123-4567",
+    "email": "john.doe@example.com",
+    "address": "123 Main Street",
+    "city": "San Francisco",
+    "state": "CA",
+    "zip_code": "94102"
+  },
+  "insurance": {
+    "insurance_name": "Blue Shield of California",
+    "insurance_type": "GROUP_HEALTH_PLAN",
+    "policy_number": "BSC123456789",
+    "group_number": "GRP001",
+    "subscriber_id": "SUB123456",
+    "relationship_to_subscriber": "self",
+    "effective_date": "2024-01-01",
+    "expiration_date": "2024-12-31",
+    "insured_name": "SAME",
+    "insured_dob": "1985-06-15",
+    "insured_sex": "M",
+    "insured_address": "SAME",
+    "payer_id": "payer-001"
+  },
+  "pre_auths": [
+    {
+      "auth_number": "AUTH-2024-001",
+      "service_type": "Psychotherapy",
+      "approved_sessions": 20,
+      "used_sessions": 5,
+      "start_date": "2024-01-01",
+      "end_date": "2024-06-30",
+      "is_active": true
+    }
+  ],
+  "notes": "Patient referred for anxiety and depression treatment"
+}
+

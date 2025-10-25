@@ -11,17 +11,41 @@ import sys
 # Add the app directory to the Python path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app.database import Base, DATABASE_URL  # Import our cloud-aware DATABASE_URL
+from app.database import Base, get_engine
+from app.clinic_config import get_clinic_config
 from app.models.database_models import *  # Import all models
+# Import FHIR models so they're included in metadata
+from app.models.organization import Organization
+from app.models.provider import Provider
+from app.models.payer import Payer
+from app.models.visit_type import VisitType
+from app.models.prior_authorization import PriorAuthorization
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
+# Get clinic ID from environment variable or use default
+# Set CLINIC_ID env var to migrate a specific clinic: CLINIC_ID=pine_valley_clinic alembic upgrade head
+clinic_id = os.getenv("CLINIC_ID", "default_clinic")
+
+# Get database URL for the clinic
+clinic_config = get_clinic_config()
+database_url = clinic_config.get_database_url(clinic_id)
+
+if database_url is None:
+    raise ValueError(f"No database configuration found for clinic: {clinic_id}")
+
+print(f"Running migrations for clinic: {clinic_id}")
+print(
+    f"Database URL: {database_url.split('@')[0]}@..."
+    if "@" in database_url
+    else f"Database URL: {database_url}"
+)
+
 # Set the database URL from our application's config
-# This ensures migrations use the same database as the app
 # We must escape the URL for configparser, which uses % for interpolation.
-config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

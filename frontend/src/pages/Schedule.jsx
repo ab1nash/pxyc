@@ -26,6 +26,7 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Chip,
+  CircularProgress,
 } from '@mui/material';
 import {
   CalendarToday,
@@ -48,6 +49,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchPatients } from '../store/slices/patientSlice';
 import { fetchUsers } from '../store/slices/userSlice';
 import { schedulerApi, enumsApi } from '../services/api';
+import axios from 'axios';
 
 const localizer = momentLocalizer(moment);
 
@@ -226,6 +228,14 @@ const Schedule = () => {
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const [conflicts, setConflicts] = useState([]);
 
+  // Da Vinci workflow states
+  const [crdResult, setCrdResult] = useState(null);
+  const [crdLoading, setCrdLoading] = useState(false);
+  const [dtrResult, setDtrResult] = useState(null);
+  const [dtrLoading, setDtrLoading] = useState(false);
+  const [pasResult, setPasResult] = useState(null);
+  const [pasLoading, setPasLoading] = useState(false);
+
   // Load initial data
   useEffect(() => {
     dispatch(fetchPatients('default_clinic'));
@@ -281,6 +291,10 @@ const Schedule = () => {
 
   const handleSelectEvent = (event) => {
     setAppointmentDetails(event);
+    // Reset Da Vinci workflow state
+    setCrdResult(null);
+    setDtrResult(null);
+    setPasResult(null);
   };
 
   const handleSelectSlot = (slotInfo) => {
@@ -318,6 +332,36 @@ const Schedule = () => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const handleCloseAppointmentDialog = () => {
+    setAppointmentDialog(false);
+    setEditingAppointment(null);
+    setFormData({
+      patient_id: '',
+      doctor_id: '',
+      session_date: '',
+      session_time: '',
+      duration: 50,
+      service_type: '',
+      is_telehealth: false,
+      notes: '',
+    });
+  };
+
+  const handleOpenNewAppointment = () => {
+    setEditingAppointment(null);
+    setFormData({
+      patient_id: '',
+      doctor_id: '',
+      session_date: '',
+      session_time: '',
+      duration: 50,
+      service_type: '',
+      is_telehealth: false,
+      notes: '',
+    });
+    setAppointmentDialog(true);
+  };
+
   const handleSubmit = async () => {
     try {
       setLoading(true);
@@ -340,13 +384,14 @@ const Schedule = () => {
 
       setAppointmentDialog(false);
       setAppointmentDetails(null);
+      setEditingAppointment(null);
       setFormData({
         patient_id: '',
         doctor_id: '',
         session_date: '',
         session_time: '',
         duration: 50,
-        service_type: serviceTypes.length > 0 ? serviceTypes[0].value : '',
+        service_type: '',
         is_telehealth: false,
         notes: '',
       });
@@ -381,6 +426,127 @@ const Schedule = () => {
     } else {
       // Open in a new tab
       window.open(medicalCodingUrl, '_blank');
+    }
+  };
+
+  // Da Vinci workflow handlers (temporary testing buttons)
+  const handleCheckPARequirement = async () => {
+    if (!appointmentDetails) return;
+
+    setCrdLoading(true);
+    setCrdResult(null);
+
+    try {
+      const response = await axios.post('/api/v1/crd/check', {
+        patient_id: appointmentDetails.patient_id,
+        payer_id: 'davinci_local',
+        provider_id: appointmentDetails.doctor_id,
+        service_type: appointmentDetails.service_type,
+        appointment_id: appointmentDetails.id,
+      });
+
+      setCrdResult(response.data);
+      setSnackbar({
+        open: true,
+        message: response.data.pa_required
+          ? `PA Required: ${response.data.reason}`
+          : 'No PA required',
+        severity: response.data.pa_required ? 'warning' : 'success'
+      });
+    } catch (err) {
+      setSnackbar({
+        open: true,
+        message: `CRD Error: ${err.response?.data?.detail || 'Failed to check PA requirement'}`,
+        severity: 'error'
+      });
+      console.error('CRD Error:', err);
+    } finally {
+      setCrdLoading(false);
+    }
+  };
+
+  const handleFetchQuestionnaire = async () => {
+    if (!appointmentDetails) return;
+
+    setDtrLoading(true);
+    setDtrResult(null);
+
+    try {
+      const cptCodeMap = {
+        'psychotherapy_45': '90834',
+        'psychotherapy_60': '90837',
+        'psychiatric_assessment': '90791',
+      };
+      const cptCode = cptCodeMap[appointmentDetails.service_type] || '90834';
+
+      const response = await axios.post('/api/v1/dtr/prepopulate', {
+        payer_id: 'davinci_local',
+        service_code: cptCode,
+        patient_id: appointmentDetails.patient_id,
+        session_id: appointmentDetails.id,
+      });
+
+      setDtrResult(response.data);
+      const itemCount = response.data.questionnaire_response?.item?.length || 0;
+      setSnackbar({
+        open: true,
+        message: `Questionnaire fetched (${itemCount} items pre-populated)`,
+        severity: 'success'
+      });
+    } catch (err) {
+      setSnackbar({
+        open: true,
+        message: `DTR Error: ${err.response?.data?.detail || 'Failed to fetch questionnaire'}`,
+        severity: 'error'
+      });
+      console.error('DTR Error:', err);
+    } finally {
+      setDtrLoading(false);
+    }
+  };
+
+  const handleSubmitPriorAuth = async () => {
+    if (!appointmentDetails) return;
+
+    setPasLoading(true);
+    setPasResult(null);
+
+    try {
+      const cptCodeMap = {
+        'psychotherapy_45': '90834',
+        'psychotherapy_60': '90837',
+        'psychiatric_assessment': '90791',
+      };
+      const cptCode = cptCodeMap[appointmentDetails.service_type] || '90834';
+
+      const response = await axios.post('/api/v1/prior-authorization/submit', {
+        patient_id: appointmentDetails.patient_id,
+        appointment_id: appointmentDetails.id,
+        payer_id: 'davinci_local',
+        service_codes: [cptCode],
+        diagnosis_codes: ['F41.1'],
+        questionnaire_response: dtrResult?.questionnaire_response || null,
+      });
+
+      setPasResult(response.data);
+      const message = response.data.status === 'approved'
+        ? `PA Approved! Auth #${response.data.authorization_number}`
+        : `PA ${response.data.status}: ${response.data.denial_reason || 'See details'}`;
+
+      setSnackbar({
+        open: true,
+        message,
+        severity: response.data.status === 'approved' ? 'success' : 'warning'
+      });
+    } catch (err) {
+      setSnackbar({
+        open: true,
+        message: `PAS Error: ${err.response?.data?.detail || 'Failed to submit PA'}`,
+        severity: 'error'
+      });
+      console.error('PAS Error:', err);
+    } finally {
+      setPasLoading(false);
     }
   };
 
@@ -526,7 +692,7 @@ const Schedule = () => {
               sx={{ ml: 2 }}
               color="primary"
               aria-label="add appointment"
-              onClick={() => setAppointmentDialog(true)}
+              onClick={handleOpenNewAppointment}
               data-testid="new-appointment-btn"
             >
               <Add />
@@ -589,7 +755,12 @@ const Schedule = () => {
         {/* Appointment Details Dialog */}
         <Dialog
           open={!!appointmentDetails}
-          onClose={() => setAppointmentDetails(null)}
+          onClose={() => {
+            setAppointmentDetails(null);
+            setCrdResult(null);
+            setDtrResult(null);
+            setPasResult(null);
+          }}
           maxWidth="md"
           fullWidth
         >
@@ -727,6 +898,67 @@ const Schedule = () => {
                     </Typography>
                   </Grid>
                 )}
+
+                {/* Da Vinci Prior Authorization Workflow (Testing) */}
+                <Grid item xs={12}>
+                  <Card sx={{ mt: 2, bgcolor: '#f5f5f5' }}>
+                    <CardContent>
+                      <Typography variant="h6" gutterBottom>
+                        Prior Authorization Workflow (Testing)
+                      </Typography>
+                      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2 }}>
+                        <Button
+                          variant="outlined"
+                          onClick={handleCheckPARequirement}
+                          disabled={crdLoading}
+                          startIcon={crdLoading ? <CircularProgress size={20} /> : null}
+                        >
+                          1. Check PA Requirement (CRD)
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          onClick={handleFetchQuestionnaire}
+                          disabled={dtrLoading}
+                          startIcon={dtrLoading ? <CircularProgress size={20} /> : null}
+                        >
+                          2. Fetch Questionnaire (DTR)
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          onClick={handleSubmitPriorAuth}
+                          disabled={pasLoading}
+                          startIcon={pasLoading ? <CircularProgress size={20} /> : null}
+                        >
+                          3. Submit PA (PAS)
+                        </Button>
+                      </Box>
+
+                      {/* CRD Result */}
+                      {crdResult && (
+                        <Alert severity={crdResult.pa_required ? 'warning' : 'success'} sx={{ mb: 1 }}>
+                          <strong>CRD:</strong> {crdResult.pa_required ? 'PA Required' : 'No PA Required'}
+                          {crdResult.reason && ` - ${crdResult.reason}`}
+                        </Alert>
+                      )}
+
+                      {/* DTR Result */}
+                      {dtrResult && (
+                        <Alert severity="info" sx={{ mb: 1 }}>
+                          <strong>DTR:</strong> Questionnaire fetched with {dtrResult.questionnaire_response?.item?.length || 0} items
+                        </Alert>
+                      )}
+
+                      {/* PAS Result */}
+                      {pasResult && (
+                        <Alert severity={pasResult.status === 'approved' ? 'success' : 'warning'}>
+                          <strong>PAS:</strong> {pasResult.status.toUpperCase()}
+                          {pasResult.authorization_number && ` - Auth #${pasResult.authorization_number}`}
+                          {pasResult.denial_reason && ` - ${pasResult.denial_reason}`}
+                        </Alert>
+                      )}
+                    </CardContent>
+                  </Card>
+                </Grid>
               </Grid>
             )}
           </DialogContent>
@@ -759,7 +991,7 @@ const Schedule = () => {
         {/* Appointment Form Dialog */}
         <Dialog
           open={appointmentDialog}
-          onClose={() => setAppointmentDialog(false)}
+          onClose={handleCloseAppointmentDialog}
           maxWidth="sm"
           fullWidth
         >
@@ -834,20 +1066,29 @@ const Schedule = () => {
                   />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <FormControl fullWidth>
-                    <InputLabel>Service Type</InputLabel>
-                    <Select
-                      value={formData.service_type.toLowerCase()}
-                      onChange={(e) => handleFormChange('service_type', e.target.value.toUpperCase())}
-                      data-testid="service-type"
-                    >
-                      {serviceTypes.map((serviceType) => (
-                        <MenuItem key={serviceType.value} value={serviceType.value}>
-                          {serviceType.label}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
+                  <TextField
+                    fullWidth
+                    select
+                    label="Service Type"
+                    value={formData.service_type || ''}
+                    onChange={(e) => handleFormChange('service_type', e.target.value)}
+                    data-testid="service-type"
+                    InputLabelProps={{ shrink: true }}
+                    SelectProps={{
+                      displayEmpty: true,
+                      renderValue: (value) => {
+                        if (!value) return '';
+                        const selected = serviceTypes.find(st => st.value === value);
+                        return selected ? selected.label : value;
+                      }
+                    }}
+                  >
+                    {serviceTypes.map((serviceType) => (
+                      <MenuItem key={serviceType.value} value={serviceType.value}>
+                        {serviceType.label}
+                      </MenuItem>
+                    ))}
+                  </TextField>
                 </Grid>
                 <Grid item xs={12}>
                   <FormControlLabel
@@ -876,7 +1117,7 @@ const Schedule = () => {
             </Box>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setAppointmentDialog(false)}>
+            <Button onClick={handleCloseAppointmentDialog}>
               Cancel
             </Button>
             <Button

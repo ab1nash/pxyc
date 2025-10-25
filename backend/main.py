@@ -162,6 +162,9 @@ from app.api import (
     enums,
     auth,
     analytics,
+    prior_authorization,
+    crd,
+    dtr,
 )
 
 # Authentication routes (must come first for proper token handling)
@@ -181,6 +184,21 @@ app.include_router(
     tags=["clinical-documentation"],
 )
 app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["analytics"])
+app.include_router(
+    prior_authorization.router,
+    prefix="/api/v1/prior-authorization",
+    tags=["prior-authorization"],
+)
+app.include_router(
+    crd.router,
+    prefix="/api/v1/crd",
+    tags=["coverage-requirements-discovery"],
+)
+app.include_router(
+    dtr.router,
+    prefix="/api/v1/dtr",
+    tags=["documentation-templates-rules"],
+)
 
 
 def signal_handler(signum, frame):

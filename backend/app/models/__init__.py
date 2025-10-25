@@ -14,6 +14,12 @@ from .reference_codes import (
     PlaceOfServiceCode,
     ProviderTaxonomyCode,
 )
+# FHIR-related models
+from .organization import Organization
+from .provider import Provider
+from .payer import Payer
+from .visit_type import VisitType
+from .prior_authorization import PriorAuthorization
 
 __all__ = [
     "Patient",
@@ -29,4 +35,10 @@ __all__ = [
     "DiagnosisCode",
     "PlaceOfServiceCode",
     "ProviderTaxonomyCode",
+    # FHIR models
+    "Organization",
+    "Provider",
+    "Payer",
+    "VisitType",
+    "PriorAuthorization",
 ]

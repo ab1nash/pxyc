@@ -1,0 +1,18 @@
+{
+  "organization_id": "test-org-001",
+  "clinic_id": "test_clinic",
+  "name": "Bay Area Behavioral Health Clinic",
+  "npi": "1234567890",
+  "tax_id": "12-3456789",
+  "address": {
+    "street": "456 Healthcare Blvd",
+    "city": "San Francisco",
+    "state": "CA",
+    "zip": "94103"
+  },
+  "phone": "555-987-6543",
+  "email": "contact@baybehavioral.example.com",
+  "fax": "555-987-6544",
+  "organization_type": "clinic"
+}
+

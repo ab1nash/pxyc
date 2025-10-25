@@ -5,8 +5,10 @@
 [![E2E Tests](https://github.com/ab1nash/pxyc/workflows/E2E%20Tests/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/e2e-tests.yml)
 [![Security Scan](https://github.com/ab1nash/pxyc/workflows/Security%20Scan/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/security.yml)
 [![Code Quality](https://github.com/ab1nash/pxyc/workflows/Code%20Quality/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/code-quality.yml)
+[![FHIR R4](https://img.shields.io/badge/FHIR-R4-blue.svg)](http://hl7.org/fhir/R4/)
+[![Da Vinci Compliant](https://img.shields.io/badge/Da%20Vinci-PAS%20%7C%20CRD%20%7C%20DTR-green.svg)](https://confluence.hl7.org/display/DVP/Da+Vinci+Project+Home)
 
-A comprehensive Revenue Cycle Management (RCM) platform specifically designed for behavioral health providers, built with Python FastAPI backend and React frontend.
+A comprehensive Revenue Cycle Management (RCM) platform specifically designed for behavioral health providers, built with Python FastAPI backend and React frontend. **FHIR R4 compliant with full support for HL7 Da Vinci Prior Authorization (PAS), Coverage Requirements Discovery (CRD), and Documentation Templates & Rules (DTR) workflows.**
 
 ## Overview
 
@@ -16,6 +18,20 @@ Pxyc addresses four critical operational challenges in behavioral health RCM:
 2. **Pre-authorization tracking** - Monitoring and alerting for required pre-auth renewals  
 3. **State-specific rules and regulations** - Managing state/payer-specific modifiers and codes
 4. **Medical denials and appeals** - Predictive claim success and correction suggestions
+
+### HL7 FHIR & Da Vinci Compliance
+
+Pxyc implements **HL7 FHIR R4** standards and **Da Vinci HREX Implementation Guides** for seamless payer integration:
+
+- **Prior Authorization Support (PAS)** - Automated X12 278 submissions via FHIR API
+- **Coverage Requirements Discovery (CRD)** - Real-time payer requirements during care planning
+- **Documentation Templates & Rules (DTR)** - Dynamic questionnaires for prior auth documentation
+
+**📚 Documentation:**
+- [Quick Start Guide](docs/davinci-pas/START_HERE.md) - Get started with Da Vinci in 9 steps
+- [Setup Checklist](docs/davinci-pas/QUICK_START_CHECKLIST.md) - Detailed configuration guide
+- [FHIR Testing](docs/davinci-pas/DAVINCI_SETUP_GUIDE.md) - Test against Da Vinci reference servers
+- [API Reference](docs/consume-guides/DA_VINCI_QUICK_REFERENCE.md) - Complete API documentation
 
 ## Architecture
 

@@ -1,0 +1,13 @@
+{
+  "provider_id": "test-provider-001",
+  "clinic_id": "test_clinic",
+  "user_id": "test-user-001",
+  "first_name": "Sarah",
+  "last_name": "Johnson",
+  "npi": "9876543210",
+  "taxonomy_code": "103T00000X",
+  "specialization": "Clinical Psychologist",
+  "license_number": "PSY12345",
+  "license_state": "CA"
+}
+

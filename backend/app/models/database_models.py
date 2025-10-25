@@ -125,6 +125,7 @@ class Patient(Base):
 
     # Additional info
     notes = Column(Text)
+    data_sharing_opt_out = Column(Boolean, default=False, nullable=False)  # Provider Access API opt-out
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
