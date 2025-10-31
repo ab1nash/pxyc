@@ -124,32 +124,32 @@ async def submit_feedback(
     Rate limited to 3 submissions per hour per user
     """
     user_id = str(auth_context.user_id)
-    
+
     # Check rate limit
     if not check_rate_limit(user_id):
         raise HTTPException(
             status_code=429,
             detail="Rate limit exceeded. You can only submit 3 feedbacks per hour. Please try again later."
         )
-    
+
     try:
         # Send feedback email
         send_feedback_email(
-            user_email=auth_context.user_email or "unknown@example.com",
-            user_name=auth_context.user_full_name or auth_context.username,
+            user_email=auth_context.email or "unknown@example.com",
+            user_name=auth_context.username,
             clinic_id=auth_context.clinic_id,
             feedback_message=request.message,
             category=request.category,
         )
-        
+
         # Record the submission
         record_feedback(user_id)
-        
+
         return FeedbackResponse(
             success=True,
             message="Thank you for your feedback! We'll review it shortly."
         )
-        
+
     except ValueError as e:
         # Email configuration error
         raise HTTPException(
@@ -188,4 +188,3 @@ async def check_feedback_rate_limit(
         "max_per_hour": MAX_FEEDBACK_PER_HOUR,
         "used": used,
     }
-

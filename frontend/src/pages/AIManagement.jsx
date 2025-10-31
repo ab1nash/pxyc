@@ -57,17 +57,27 @@ const AIManagement = () => {
   };
 
   const handleToggleFeature = async (featureName) => {
-    if (!window.confirm(`Are you sure you want to ${config[featureName] ? 'disable' : 'enable'} ${featureName.replace('_enabled', '')}?`)) {
-      return;
-    }
+    if (!config) return;
+
+    const currentValue = config[featureName];
+    const newValue = !currentValue;
+    const featureLabel = featureName.replace('_enabled', '').replace(/_/g, ' ');
+
+    // Optimistically update the UI
+    const previousConfig = { ...config };
+    setConfig({ ...config, [featureName]: newValue });
 
     try {
-      const updates = { [featureName]: !config[featureName] };
+      const updates = { [featureName]: newValue };
       const response = await aiApi.updateConfig(updates);
+
+      // Update state with the returned config from backend
       setConfig(response.data.config);
-      alert('Configuration updated successfully');
+      alert(`✓ ${featureLabel} ${newValue ? 'enabled' : 'disabled'}`);
     } catch (err) {
-      alert(err.response?.data?.detail || 'Failed to update configuration');
+      // Revert to previous state on error
+      setConfig(previousConfig);
+      alert(`✗ Failed to update: ${err.response?.data?.detail || 'Unknown error'}`);
     }
   };
 
@@ -390,6 +400,8 @@ const AIManagement = () => {
 
 // Feature Toggle Component
 const FeatureToggle = ({ name, description, enabled, onToggle }) => {
+  const isEnabled = Boolean(enabled);
+
   return (
     <div className="feature-toggle-item">
       <div className="feature-info">
@@ -400,13 +412,13 @@ const FeatureToggle = ({ name, description, enabled, onToggle }) => {
         <label className="switch">
           <input
             type="checkbox"
-            checked={enabled}
+            checked={isEnabled}
             onChange={onToggle}
           />
           <span className="slider"></span>
         </label>
-        <span className={`status-text ${enabled ? 'enabled' : 'disabled'}`}>
-          {enabled ? 'Enabled' : 'Disabled'}
+        <span className={`status-text ${isEnabled ? 'enabled' : 'disabled'}`}>
+          {isEnabled ? 'Enabled' : 'Disabled'}
         </span>
       </div>
     </div>

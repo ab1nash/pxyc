@@ -104,9 +104,9 @@ const Layout = ({ children }) => {
 
     try {
       const token = localStorage.getItem('access_token');
-      const backendUrl = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 
-      const response = await fetch(`${backendUrl}/api/v1/feedback`, {
+      // Use relative URL to work with load balancer
+      const response = await fetch('/api/v1/feedback', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -416,8 +416,7 @@ const Layout = ({ children }) => {
           ) : (
             <>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2, mt: 1 }}>
-                Share your thoughts, report issues, or suggest improvements.
-                Limited to 3 submissions per hour.
+                  Share your thoughts, report issues, or suggest improvements. We are listening.
               </Typography>
 
               {feedbackError && (

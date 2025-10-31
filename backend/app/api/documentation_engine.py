@@ -2,19 +2,25 @@
 Documentation Engine API
 Endpoints for audio transcription and clinical note composition
 """
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 from app.services.ai.speech_to_text_service import SpeechToTextService
 from app.services.clinical_note_composer import ClinicalNoteComposer
+from app.services.ai_management_service import AIManagementService
 from app.models.questionnaire import (
     CompositeClinicalNote,
     MentalStatusExamination,
     RiskAssessment,
     StandardizedAssessmentResult
 )
-from app.api.dependencies import get_current_user
+from app.core.auth_core.auth_middleware import (
+    get_current_auth_context,
+    get_db_for_auth_context,
+    AuthContext,
+)
 
 router = APIRouter(prefix="/api/v1/documentation", tags=["documentation-engine"])
 
@@ -65,12 +71,13 @@ class ComposeNoteResponse(BaseModel):
 
 # Endpoints
 
+
 @router.post("/transcribe", response_model=TranscribeResponse)
 async def transcribe_audio(
     audio_file: UploadFile = File(...),
     session_id: str = None,
-    clinic_id: str = None,
-    current_user: Dict = Depends(get_current_user)
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
 ) -> TranscribeResponse:
     """
     Transcribe audio to text using medical dictation model
@@ -81,24 +88,32 @@ async def transcribe_audio(
     - All access logged
     """
     try:
+        # Check if feature is enabled
+        ai_mgmt = AIManagementService(db)
+        if not ai_mgmt.is_feature_enabled(auth_context.clinic_id, "speech_to_text"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Speech-to-text feature is disabled for this clinic",
+            )
+
         # Read audio content
         audio_content = await audio_file.read()
-        
+
         # Transcribe
         service = SpeechToTextService()
         result = service.transcribe_audio(
             audio_content=audio_content,
-            user_id=current_user.get("id"),
-            clinic_id=clinic_id or current_user.get("clinic_id"),
-            session_id=session_id
+            user_id=auth_context.user_id,
+            clinic_id=auth_context.clinic_id,
+            session_id=session_id,
         )
-        
+
         if not result.get("success"):
             raise HTTPException(
                 status_code=500,
                 detail=result.get("message", "Transcription failed")
             )
-        
+
         return TranscribeResponse(
             success=True,
             transcript=result["transcript"],
@@ -106,7 +121,7 @@ async def transcribe_audio(
             word_count=result["word_count"],
             session_id=session_id or "unknown"
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:
@@ -119,7 +134,7 @@ async def transcribe_audio(
 @router.post("/compose-note", response_model=ComposeNoteResponse)
 async def compose_clinical_note(
     request: ComposeNoteRequest,
-    current_user: Dict = Depends(get_current_user)
+    auth_context: AuthContext = Depends(get_current_auth_context),
 ) -> ComposeNoteResponse:
     """
     Compose a complete clinical note from structured + unstructured data
@@ -128,30 +143,30 @@ async def compose_clinical_note(
     """
     try:
         composer = ClinicalNoteComposer()
-        
+
         # Parse structured components if provided
         mse = None
         if request.mental_status_exam:
             mse = MentalStatusExamination(**request.mental_status_exam)
-        
+
         risk = None
         if request.risk_assessment:
             risk = RiskAssessment(**request.risk_assessment)
-        
+
         assessments = []
         if request.standardized_assessments:
             assessments = [
                 StandardizedAssessmentResult(**a) 
                 for a in request.standardized_assessments
             ]
-        
+
         # Compose the note
         composite_note = composer.compose_note(
             session_id=request.session_id,
             session_start=request.session_start,
             session_end=request.session_end,
-            created_by=current_user.get("id"),
-            clinic_id=current_user.get("clinic_id"),
+            created_by=auth_context.user_id,
+            clinic_id=auth_context.clinic_id,
             patient_id=request.patient_id,
             audio_transcript=request.audio_transcript,
             mental_status_exam=mse,
@@ -161,22 +176,22 @@ async def compose_clinical_note(
             interventions_used=request.interventions_used,
             content_of_therapy=request.content_of_therapy,
             progress_toward_goals=request.progress_toward_goals,
-            clinical_summary=request.clinical_summary
+            clinical_summary=request.clinical_summary,
         )
-        
+
         # Validate completeness
         validation = composer.validate_note_completeness(composite_note)
-        
+
         # Extract features for AI
         ai_features = composer.extract_features_for_ai(composite_note)
-        
+
         return ComposeNoteResponse(
             success=True,
             composite_note=composite_note.to_dict(),
             validation=validation,
             ai_features=ai_features
         )
-        
+
     except Exception as e:
         raise HTTPException(
             status_code=500,
@@ -186,8 +201,7 @@ async def compose_clinical_note(
 
 @router.get("/session/{session_id}/features")
 async def get_ai_features(
-    session_id: str,
-    current_user: Dict = Depends(get_current_user)
+    session_id: str, auth_context: AuthContext = Depends(get_current_auth_context)
 ) -> Dict[str, Any]:
     """
     Get AI-ready features from an existing session's composite note
@@ -205,7 +219,7 @@ async def get_ai_features(
 @router.post("/validate-note")
 async def validate_clinical_note(
     composite_note: Dict[str, Any],
-    current_user: Dict = Depends(get_current_user)
+    auth_context: AuthContext = Depends(get_current_auth_context),
 ) -> Dict[str, Any]:
     """
     Validate a clinical note for completeness and compliance
@@ -220,12 +234,11 @@ async def validate_clinical_note(
         note = CompositeClinicalNote(**composite_note)
         composer = ClinicalNoteComposer()
         validation = composer.validate_note_completeness(note)
-        
+
         return validation
-        
+
     except Exception as e:
         raise HTTPException(
             status_code=400,
             detail=f"Invalid note structure: {str(e)}"
         )
-
