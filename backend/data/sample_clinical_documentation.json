@@ -1,0 +1,193 @@
+{
+  "sample_sessions": [
+    {
+      "patient_identifier": "first_patient",
+      "session_number": 0,
+      "duration_minutes": 45,
+      "service_type": "Individual Therapy",
+      "documentation_state": "empty",
+      "coding_state": "not_coded",
+      "assessment": "",
+      "diagnosis": "",
+      "treatment_plan": "",
+      "notes": "",
+      "cpt_code": null
+    },
+    {
+      "patient_identifier": "second_patient",
+      "session_number": 0,
+      "duration_minutes": 30,
+      "service_type": "Individual Therapy",
+      "documentation_state": "minimal",
+      "coding_state": "not_coded",
+      "assessment": "Brief session",
+      "diagnosis": "",
+      "treatment_plan": "",
+      "notes": "Patient attended session",
+      "cpt_code": null
+    },
+    {
+      "patient_identifier": "third_patient",
+      "session_number": 0,
+      "duration_minutes": 50,
+      "service_type": "Individual Therapy",
+      "documentation_state": "partial",
+      "coding_state": "diagnosis_only",
+      "subjective_report": "Patient reports work-related stress and sleep difficulties",
+      "interventions_used": ["Active listening", "Stress management techniques"],
+      "progress_toward_goals": "Initial session - goals being established",
+      "assessment": "Patient presenting with work-related stress and adjustment difficulties.",
+      "diagnosis": "Adjustment Disorder with Mixed Anxiety and Depressed Mood (F43.23)",
+      "treatment_plan": "",
+      "cpt_code": null
+    },
+    {
+      "patient_identifier": "fourth_patient",
+      "session_number": 0,
+      "duration_minutes": 60,
+      "service_type": "Individual Therapy",
+      "documentation_state": "minimal",
+      "coding_state": "cpt_only",
+      "assessment": "Session completed",
+      "diagnosis": "",
+      "treatment_plan": "",
+      "cpt_code": "90837"
+    },
+    {
+      "patient_identifier": "first_patient",
+      "session_number": 1,
+      "duration_minutes": 55,
+      "service_type": "Individual Therapy",
+      "documentation_state": "mostly_complete",
+      "coding_state": "fully_coded",
+      "subjective_report": "Patient reports anxiety symptoms - difficulty concentrating and sleeping",
+      "interventions_used": ["Cognitive restructuring", "Psychoeducation", "Taught/reinforced coping skills"],
+      "progress_toward_goals": "Initial treatment - goals established",
+      "assessment": "32-year-old presents with Generalized Anxiety Disorder. Reports excessive worry, restlessness, difficulty concentrating. GAD-7 score 12 indicates moderate severity.",
+      "diagnosis": "Generalized Anxiety Disorder (F41.1)",
+      "treatment_plan": "Weekly CBT focusing on cognitive restructuring and anxiety management skills.",
+      "cpt_code": "90837"
+    },
+    {
+      "patient_identifier": "second_patient",
+      "session_number": 1,
+      "duration_minutes": 45,
+      "service_type": "Individual Therapy",
+      "documentation_state": "mostly_complete",
+      "coding_state": "diagnosis_only",
+      "subjective_report": "Patient reports continued low mood but slight energy improvement",
+      "interventions_used": ["Behavioral activation", "Cognitive restructuring"],
+      "content_of_therapy": "Discussed behavioral activation homework completion",
+      "progress_toward_goals": "Fair progress - improvements in activity and sleep",
+      "assessment": "Patient with MDD showing modest improvement. Energy and sleep better.",
+      "diagnosis": "Major Depressive Disorder, recurrent, moderate (F33.1)",
+      "treatment_plan": "Continue weekly CBT. Increase behavioral activation.",
+      "cpt_code": null
+    },
+    {
+      "patient_identifier": "third_patient",
+      "session_number": 1,
+      "duration_minutes": 90,
+      "service_type": "Family Therapy",
+      "documentation_state": "partial",
+      "coding_state": "cpt_only",
+      "assessment": "Follow-up family session",
+      "diagnosis": "",
+      "treatment_plan": "",
+      "notes": "Family dynamics improving",
+      "cpt_code": "90847"
+    },
+    {
+      "patient_identifier": "fourth_patient",
+      "session_number": 1,
+      "duration_minutes": 60,
+      "service_type": "Individual Therapy",
+      "documentation_state": "complete_comprehensive",
+      "coding_state": "fully_coded",
+      "audio_transcript": "Initial assessment for severe depression following job loss. Patient reports pervasive sadness, anhedonia, hypersomnia, appetite decrease with 15-pound weight loss. Passive suicidal ideation present - thoughts that life is not worth living, no plan or intent. Denies means access. Supportive spouse. Motivated for treatment.",
+      "mental_status_exam": {
+        "appearance": {
+          "grooming_hygiene": "Casually groomed",
+          "dress": "Appropriate for setting",
+          "apparent_age": "Appears older"
+        },
+        "behavior": {
+          "attitude": "Cooperative",
+          "eye_contact": "Poor",
+          "motor_activity": "Bradykinesia",
+          "general_behaviors": ["Lethargic"]
+        },
+        "speech": {
+          "rate": "Slow",
+          "volume": "Soft",
+          "rhythm_articulation": "Normal",
+          "content_quantity": "Impoverished (paucity)"
+        },
+        "mood_affect": {
+          "stated_mood": "Depressed",
+          "mood_quote": "I feel hopeless",
+          "affect_range": "Blunted",
+          "affect_congruency": "Congruent with mood",
+          "affect_stability": "Stable",
+          "affect_appropriateness": "Appropriate to content"
+        },
+        "thought": {
+          "thought_process": "Logical",
+          "thought_content_general": ["Depressed content", "Ruminations"],
+          "delusions": ["No delusions"]
+        },
+        "perception": {
+          "hallucinations": ["No hallucinations"],
+          "illusions": ["No illusions"]
+        },
+        "cognition": {
+          "alertness": "Alert",
+          "orientation": ["Person", "Place", "Time", "Situation"],
+          "memory": "Intact",
+          "attention_concentration": "Fair",
+          "fund_of_knowledge": "Age appropriate",
+          "abstraction": "Intact"
+        },
+        "insight_judgment": {
+          "insight": "Fair",
+          "judgment": "Good",
+          "reliability": "Reliable"
+        }
+      },
+      "risk_assessment": {
+        "suicidal_ideation_status": "Admits Passive SI (wish to be dead)",
+        "si_plan_present": false,
+        "si_intent_present": false,
+        "si_means_access": false,
+        "si_history_of_attempts": false,
+        "si_risk_factors": ["Hopelessness", "Recent loss"],
+        "si_protective_factors": ["Responsibility to spouse"],
+        "si_overall_risk": "Moderate",
+        "homicidal_ideation_status": "Convincingly Denies",
+        "hi_overall_risk": "Low",
+        "nssi_status": ["No history"],
+        "abuse_risk": ["No identified abuse/neglect risk"]
+      },
+      "standardized_assessments": [
+        {
+          "assessment_name": "PHQ-9",
+          "score": 19,
+          "interpretation": "Severe Depression"
+        },
+        {
+          "assessment_name": "ASQ",
+          "interpretation": "Screen Positive"
+        }
+      ],
+      "subjective_report": "Patient reports job loss led to current depression. States 'I feel like a failure.' Pervasive sadness, anhedonia, hypersomnia, weight loss. Passive SI without plan or intent.",
+      "interventions_used": ["Built/maintained therapeutic rapport", "Active listening", "Psychoeducation"],
+      "content_of_therapy": "Initial assessment. Explored precipitants. Suicide risk assessment. Safety planning.",
+      "progress_toward_goals": "Initial session - goals established. Patient agreeable to therapy and psychiatric consultation.",
+      "assessment": "52-year-old male with severe MDD triggered by job loss. PHQ-9=19. Passive SI without plan/intent. Moderate risk. Supportive spouse protective. No psychotic features.",
+      "diagnosis": "Major Depressive Disorder, recurrent, severe, without psychotic features (F33.2)",
+      "treatment_plan": "Weekly CBT and behavioral activation. Psychiatry referral for medication. Safety planning. Spouse involved.",
+      "cpt_code": "90837"
+    }
+  ]
+}
+

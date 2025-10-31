@@ -15,6 +15,16 @@ import { fetchUsers } from '../store/slices/userSlice';
 import { clinicalDocumentationApi, sessionApi } from '../services/api';
 import SessionsList from '../components/SessionsList';
 import ClinicalDocumentationDialog from '../components/ClinicalDocumentationDialog';
+import EnhancedClinicalDocumentationDialog from '../components/EnhancedClinicalDocumentationDialog';
+
+// ============================================================================
+// FEATURE FLAG: AI-Powered Documentation Engine
+// ============================================================================
+// Set to true to enable AI-powered enhanced documentation (Phase 2)
+// Set to false to use legacy documentation dialog
+// Toggle this constant to switch between old/new UI - no other changes needed
+const USE_ENHANCED_DOCUMENTATION = true;
+// ============================================================================
 
 const MedicalCoding = () => {
   const dispatch = useDispatch();
@@ -210,21 +220,21 @@ const MedicalCoding = () => {
     }));
   }, []);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (compositeNoteData) => {
     try {
       setLoadingDocumentation(true);
 
       if (selectedSession) {
-        await clinicalDocumentationApi.updateDocumentation(selectedSession.id, formData);
+        // Use compositeNoteData if provided (from enhanced dialog), otherwise use formData
+        const dataToSave = compositeNoteData || formData;
+        await clinicalDocumentationApi.updateDocumentation(selectedSession.id, dataToSave);
         setSnackbar({ open: true, message: 'Clinical documentation updated successfully', severity: 'success' });
 
         // Close dialog after successful save
         setDocumentationDialog(false);
 
-        // Reload sessions after a short delay to allow dialog to close smoothly
-        setTimeout(() => {
-          loadSessions(true); // Use refresh mode to avoid full loading state
-        }, 300);
+        // Reload sessions immediately to update the completion percentage
+        await loadSessions(true); // Use refresh mode to avoid full loading state
       } else {
         console.error('No session selected');
         return;
@@ -270,21 +280,32 @@ const MedicalCoding = () => {
           searchParams={searchParams}
         />
 
-        <ClinicalDocumentationDialog
-          open={documentationDialog}
-          onClose={() => setDocumentationDialog(false)}
-          selectedSession={selectedSession}
-          formData={formData}
-          onFormChange={handleFormChange}
-          onAddDsmCode={handleAddDsmCode}
-          onAddIcdCode={handleAddIcdCode}
-          onRemoveDsmCode={handleRemoveDsmCode}
-          onRemoveIcdCode={handleRemoveIcdCode}
-          onSelectCptCode={handleSelectCptCode}
-          suggestedCptCodes={suggestedCptCodes}
-          onSubmit={handleSubmit}
-          loadingDocumentation={loadingDocumentation}
-        />
+        {/* Conditional rendering based on feature flag */}
+        {USE_ENHANCED_DOCUMENTATION ? (
+          <EnhancedClinicalDocumentationDialog
+            open={documentationDialog}
+            onClose={() => setDocumentationDialog(false)}
+            selectedSession={selectedSession}
+            onSubmit={handleSubmit}
+            loadingDocumentation={loadingDocumentation}
+          />
+        ) : (
+            <ClinicalDocumentationDialog
+              open={documentationDialog}
+              onClose={() => setDocumentationDialog(false)}
+              selectedSession={selectedSession}
+              formData={formData}
+              onFormChange={handleFormChange}
+              onAddDsmCode={handleAddDsmCode}
+              onAddIcdCode={handleAddIcdCode}
+              onRemoveDsmCode={handleRemoveDsmCode}
+              onRemoveIcdCode={handleRemoveIcdCode}
+              onSelectCptCode={handleSelectCptCode}
+              suggestedCptCodes={suggestedCptCodes}
+              onSubmit={handleSubmit}
+              loadingDocumentation={loadingDocumentation}
+            />
+        )}
 
         {/* Snackbar for notifications */}
         <Snackbar

@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from typing import List, Optional
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+import json
 
 from app.database import get_db
 from app.services.session_service import SessionService
@@ -19,14 +20,24 @@ router = APIRouter()
 
 # Request/Response models
 class ClinicalDocumentationRequest(BaseModel):
-    assessment: str
-    diagnosis: str
-    treatment_plan: str
+    assessment: Optional[str] = None
+    diagnosis: Optional[str] = None
+    treatment_plan: Optional[str] = None
     notes: Optional[str] = None
     dsm_codes: Optional[List[dict]] = None
     icd_codes: Optional[List[dict]] = None
     cpt_codes: Optional[List[str]] = None
     modifiers: Optional[List[str]] = None
+
+    # Enhanced documentation fields (AI Phase 2)
+    audio_transcript: Optional[str] = None
+    mental_status_exam: Optional[dict] = None
+    risk_assessment: Optional[dict] = None
+    subjective_report: Optional[str] = None
+    interventions_used: Optional[List[str]] = None
+    content_of_therapy: Optional[str] = None
+    progress_toward_goals: Optional[str] = None
+    clinical_summary: Optional[str] = None
 
 class ClinicalDocumentationResponse(BaseModel):
     id: str
@@ -53,6 +64,16 @@ class ClinicalDocumentationResponse(BaseModel):
     created_at: str
     updated_at: str
 
+    # Enhanced documentation fields (returned when present)
+    audio_transcript: Optional[str] = None
+    mental_status_exam: Optional[dict] = None
+    risk_assessment: Optional[dict] = None
+    subjective_report: Optional[str] = None
+    interventions_used: Optional[List[str]] = None
+    content_of_therapy: Optional[str] = None
+    progress_toward_goals: Optional[str] = None
+    clinical_summary: Optional[str] = None
+
 class CPTSuggestionRequest(BaseModel):
     session_duration: int
     service_type: str
@@ -78,16 +99,50 @@ async def add_clinical_documentation(
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
 
+        # Build composite note if enhanced fields are present
+        has_enhanced_fields = any(
+            [
+                documentation.audio_transcript,
+                documentation.mental_status_exam,
+                documentation.risk_assessment,
+                documentation.subjective_report,
+                documentation.interventions_used,
+                documentation.content_of_therapy,
+                documentation.progress_toward_goals,
+            ]
+        )
+
+        # Prepare notes field
+        notes_value = documentation.notes
+        if has_enhanced_fields:
+            # Store as composite note JSON
+            composite_note = {
+                "composite_note": {
+                    "audio_transcript": documentation.audio_transcript,
+                    "mental_status_exam": documentation.mental_status_exam,
+                    "risk_assessment": documentation.risk_assessment,
+                    "subjective_report": documentation.subjective_report,
+                    "interventions_used": documentation.interventions_used,
+                    "content_of_therapy": documentation.content_of_therapy,
+                    "progress_toward_goals": documentation.progress_toward_goals,
+                    "clinical_summary": documentation.clinical_summary,
+                },
+                "legacy_notes": documentation.notes or "",
+            }
+            notes_value = json.dumps(composite_note)
+
         # Update session with clinical documentation
         update_data = {
-            "assessment": documentation.assessment,
-            "diagnosis": documentation.diagnosis,
-            "treatment_plan": documentation.treatment_plan,
-            "notes": documentation.notes,
+            "assessment": documentation.assessment or "",
+            "diagnosis": documentation.diagnosis or "",
+            "treatment_plan": documentation.treatment_plan or "",
+            "notes": notes_value or "",
             "dsm_codes": documentation.dsm_codes or [],
             "icd_codes": documentation.icd_codes or [],
             "modifiers": documentation.modifiers or [],
-            "is_coded": True,
+            "is_coded": (
+                True if (documentation.diagnosis or documentation.cpt_codes) else False
+            ),
         }
 
         # Add CPT codes if provided
@@ -129,10 +184,10 @@ async def add_clinical_documentation(
             duration=updated_session.duration,
             service_type=updated_session.service_type,
             is_telehealth=updated_session.is_telehealth,
-            assessment=updated_session.assessment,
-            diagnosis=updated_session.diagnosis,
-            treatment_plan=updated_session.treatment_plan,
-            notes=updated_session.notes,
+            assessment=updated_session.assessment or "",
+            diagnosis=updated_session.diagnosis or "",
+            treatment_plan=updated_session.treatment_plan or "",
+            notes=documentation.notes or "",  # Return the plain notes, not the JSON
             cpt_codes=documentation.cpt_codes,
             dsm_codes=updated_session.dsm_codes,
             icd_codes=updated_session.icd_codes,
@@ -142,6 +197,15 @@ async def add_clinical_documentation(
             suggested_cpt_codes=suggested_cpt_codes,
             created_at=updated_session.created_at.isoformat(),
             updated_at=updated_session.updated_at.isoformat(),
+            # Return enhanced fields from the request
+            audio_transcript=documentation.audio_transcript,
+            mental_status_exam=documentation.mental_status_exam,
+            risk_assessment=documentation.risk_assessment,
+            subjective_report=documentation.subjective_report,
+            interventions_used=documentation.interventions_used,
+            content_of_therapy=documentation.content_of_therapy,
+            progress_toward_goals=documentation.progress_toward_goals,
+            clinical_summary=documentation.clinical_summary,
         )
 
     except HTTPException:
@@ -186,6 +250,32 @@ async def get_clinical_documentation(
             session.diagnosis,
         )
 
+        # Try to unpack composite note if it exists
+        composite_note_data = {}
+        notes_display = session.notes
+
+        if session.notes:
+            try:
+                parsed_notes = json.loads(session.notes)
+                if isinstance(parsed_notes, dict) and "composite_note" in parsed_notes:
+                    # Extract composite note fields
+                    composite = parsed_notes.get("composite_note", {})
+                    composite_note_data = {
+                        "audio_transcript": composite.get("audio_transcript"),
+                        "mental_status_exam": composite.get("mental_status_exam"),
+                        "risk_assessment": composite.get("risk_assessment"),
+                        "subjective_report": composite.get("subjective_report"),
+                        "interventions_used": composite.get("interventions_used"),
+                        "content_of_therapy": composite.get("content_of_therapy"),
+                        "progress_toward_goals": composite.get("progress_toward_goals"),
+                        "clinical_summary": composite.get("clinical_summary"),
+                    }
+                    # Use legacy notes for display
+                    notes_display = parsed_notes.get("legacy_notes", "")
+            except (json.JSONDecodeError, AttributeError):
+                # Not JSON or invalid format, use as-is
+                pass
+
         return ClinicalDocumentationResponse(
             id=session.id,
             patient_id=session.patient_id,
@@ -197,19 +287,20 @@ async def get_clinical_documentation(
             duration=session.duration,
             service_type=session.service_type,
             is_telehealth=session.is_telehealth,
-            assessment=session.assessment,
-            diagnosis=session.diagnosis,
-            treatment_plan=session.treatment_plan,
-            notes=session.notes,
+            assessment=session.assessment or "",
+            diagnosis=session.diagnosis or "",
+            treatment_plan=session.treatment_plan or "",
+            notes=notes_display or "",
             cpt_codes=[session.cpt_code] if session.cpt_code else [],
-            dsm_codes=session.dsm_codes,
-            icd_codes=session.icd_codes,
-            modifiers=session.modifiers,
+            dsm_codes=session.dsm_codes or [],
+            icd_codes=session.icd_codes or [],
+            modifiers=session.modifiers or [],
             is_coded=session.is_coded,
             is_ready_for_claim=session.is_ready_for_claim,
             suggested_cpt_codes=suggested_cpt_codes,
             created_at=session.created_at.isoformat(),
             updated_at=session.updated_at.isoformat(),
+            **composite_note_data,  # Unpack enhanced fields if present
         )
 
     except HTTPException:
@@ -235,16 +326,50 @@ async def update_clinical_documentation(
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
 
+        # Build composite note if enhanced fields are present
+        has_enhanced_fields = any(
+            [
+                documentation.audio_transcript,
+                documentation.mental_status_exam,
+                documentation.risk_assessment,
+                documentation.subjective_report,
+                documentation.interventions_used,
+                documentation.content_of_therapy,
+                documentation.progress_toward_goals,
+            ]
+        )
+
+        # Prepare notes field
+        notes_value = documentation.notes
+        if has_enhanced_fields:
+            # Store as composite note JSON
+            composite_note = {
+                "composite_note": {
+                    "audio_transcript": documentation.audio_transcript,
+                    "mental_status_exam": documentation.mental_status_exam,
+                    "risk_assessment": documentation.risk_assessment,
+                    "subjective_report": documentation.subjective_report,
+                    "interventions_used": documentation.interventions_used,
+                    "content_of_therapy": documentation.content_of_therapy,
+                    "progress_toward_goals": documentation.progress_toward_goals,
+                    "clinical_summary": documentation.clinical_summary,
+                },
+                "legacy_notes": documentation.notes or "",
+            }
+            notes_value = json.dumps(composite_note)
+
         # Update session with clinical documentation
         update_data = {
-            "assessment": documentation.assessment,
-            "diagnosis": documentation.diagnosis,
-            "treatment_plan": documentation.treatment_plan,
-            "notes": documentation.notes,
+            "assessment": documentation.assessment or "",
+            "diagnosis": documentation.diagnosis or "",
+            "treatment_plan": documentation.treatment_plan or "",
+            "notes": notes_value or "",
             "dsm_codes": documentation.dsm_codes or [],
             "icd_codes": documentation.icd_codes or [],
             "modifiers": documentation.modifiers or [],
-            "is_coded": True,
+            "is_coded": (
+                True if (documentation.diagnosis or documentation.cpt_codes) else False
+            ),
         }
 
         # Add CPT codes if provided
@@ -286,10 +411,10 @@ async def update_clinical_documentation(
             duration=updated_session.duration,
             service_type=updated_session.service_type,
             is_telehealth=updated_session.is_telehealth,
-            assessment=updated_session.assessment,
-            diagnosis=updated_session.diagnosis,
-            treatment_plan=updated_session.treatment_plan,
-            notes=updated_session.notes,
+            assessment=updated_session.assessment or "",
+            diagnosis=updated_session.diagnosis or "",
+            treatment_plan=updated_session.treatment_plan or "",
+            notes=documentation.notes or "",  # Return the plain notes, not the JSON
             cpt_codes=documentation.cpt_codes,
             dsm_codes=updated_session.dsm_codes,
             icd_codes=updated_session.icd_codes,
@@ -299,6 +424,15 @@ async def update_clinical_documentation(
             suggested_cpt_codes=suggested_cpt_codes,
             created_at=updated_session.created_at.isoformat(),
             updated_at=updated_session.updated_at.isoformat(),
+            # Return enhanced fields from the request
+            audio_transcript=documentation.audio_transcript,
+            mental_status_exam=documentation.mental_status_exam,
+            risk_assessment=documentation.risk_assessment,
+            subjective_report=documentation.subjective_report,
+            interventions_used=documentation.interventions_used,
+            content_of_therapy=documentation.content_of_therapy,
+            progress_toward_goals=documentation.progress_toward_goals,
+            clinical_summary=documentation.clinical_summary,
         )
 
     except HTTPException:

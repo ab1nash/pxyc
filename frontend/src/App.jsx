@@ -6,6 +6,7 @@ import { Provider } from 'react-redux';
 import { store } from './store/store';
 import { ThemeProvider as CustomThemeProvider, useTheme } from './contexts/ThemeContext';
 import CSSThemeProvider from './components/ThemeProvider';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Import pages
 import Dashboard from './pages/Dashboard';
@@ -90,8 +91,9 @@ const ThemedApp = () => {
     <CSSThemeProvider>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <Router>
-          <Routes>
+        <ErrorBoundary>
+          <Router>
+            <Routes>
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
 
@@ -186,8 +188,9 @@ const ThemedApp = () => {
                 </ProtectedRoute>
               }
             />
-          </Routes>
-        </Router>
+            </Routes>
+          </Router>
+        </ErrorBoundary>
       </ThemeProvider>
     </CSSThemeProvider>
   );

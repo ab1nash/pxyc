@@ -11,14 +11,14 @@ import {
 import MedicalCodeInput from '../MedicalCodeInput';
 
 const CodesTab = ({ 
-  formData, 
-  onFormChange, 
-  onAddDsmCode, 
-  onAddIcdCode, 
-  onRemoveDsmCode,
-  onRemoveIcdCode,
-  onSelectCptCode, 
-  suggestedCptCodes 
+  formData = {},
+  onFormChange = () => { },
+  onAddDsmCode = () => { },
+  onAddIcdCode = () => { },
+  onRemoveDsmCode = () => { },
+  onRemoveIcdCode = () => { },
+  onSelectCptCode = () => { },
+  suggestedCptCodes = []
 }) => {
   return (
     <Box sx={{ p: 2 }}>
@@ -52,15 +52,15 @@ const CodesTab = ({
             <Typography variant="h6" gutterBottom>
               Suggested CPT Codes
             </Typography>
-            {suggestedCptCodes.length > 0 ? (
+          {(suggestedCptCodes || []).length > 0 ? (
               <Grid container spacing={2}>
-                {suggestedCptCodes.map((suggestion, index) => (
+              {(suggestedCptCodes || []).map((suggestion, index) => (
                   <Grid item xs={12} md={6} key={index}>
                     <Card
                       sx={{
                         cursor: 'pointer',
                         '&:hover': { boxShadow: 2 },
-                        border: formData.cpt_codes.includes(suggestion.code) ? '2px solid #1976d2' : '1px solid #e0e0e0'
+                        border: (formData.cpt_codes || []).includes(suggestion.code) ? '2px solid #1976d2' : '1px solid #e0e0e0'
                       }}
                       onClick={() => onSelectCptCode(suggestion)}
                       data-testid={`suggested-cpt-${suggestion.code}`}

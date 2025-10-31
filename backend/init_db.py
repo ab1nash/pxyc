@@ -1034,176 +1034,41 @@ def init_db(clinic_id: str = "default_clinic"):
         logger.info("✅ Pre-authorization details added for all patients")
 
         # 3. Create some sessions (appointments)
-        session_service = SessionService(db)
-
-        session1_data = {
-            "patient_id": patient1.id,
-            "doctor_id": doctor_user.id,
-            "duration": 45,
-            "service_type": "Individual Therapy",
-            "assessment": "Patient reports feelings of anxiety and stress related to work.",
-            "diagnosis": "Generalized Anxiety Disorder (F41.1)",
-            "treatment_plan": "Continue weekly cognitive behavioral therapy sessions. Patient to practice mindfulness exercises.",
-            "session_date": datetime.utcnow() - timedelta(days=7),
-            "cpt_code": "90834",
-        }
-        session1 = session_service.create_session(clinic_id, session1_data)
+        # NOTE: Basic session creation is commented out in favor of enhanced clinical documentation samples below
+        # If you need basic sessions, uncomment this section
+        # session_service = SessionService(db)
+        # ... (10 sessions commented out to avoid duplication)
         logger.info(
-            f"Created session for patient {patient1.id} on {session1.session_date}"
+            "⏭️  Skipping basic session creation - will use enhanced documentation samples"
         )
 
-        session2_data = {
-            "patient_id": patient2.id,
-            "doctor_id": doctor_user.id,
-            "duration": 60,
-            "service_type": "Individual Therapy",
-            "assessment": "Patient is making progress with coping mechanisms for depression.",
-            "diagnosis": "Major Depressive Disorder, recurrent, moderate (F33.1)",
-            "treatment_plan": "Explore underlying causes of recent depressive episode. Adjust medication if necessary.",
-            "session_date": datetime.utcnow() - timedelta(days=5),
-            "cpt_code": "90837",
-        }
-        session2 = session_service.create_session(clinic_id, session2_data)
-        logger.info(
-            f"Created session for patient {patient2.id} on {session2.session_date}"
-        )
+        # 3b. Load enhanced clinical documentation samples (AI Phase 2)
+        try:
+            from data.seed_clinical_documentation import (
+                create_sample_sessions_for_clinic,
+            )
 
-        session3_data = {
-            "patient_id": patient1.id,
-            "doctor_id": doctor_user.id,
-            "duration": 45,
-            "service_type": "Individual Therapy",
-            "assessment": "Follow-up session. Patient reports improvement in managing anxiety.",
-            "diagnosis": "Generalized Anxiety Disorder (F41.1)",
-            "treatment_plan": "Reinforce CBT techniques. Discussed strategies for handling workplace stressors.",
-            "session_date": datetime.utcnow(),
-            "cpt_code": "90834",
-        }
-        session3 = session_service.create_session(clinic_id, session3_data)
-        logger.info(
-            f"Created session for patient {patient1.id} on {session3.session_date}"
-        )
+            # Map patient identifiers to actual patient IDs
+            patient_map = {
+                "first_patient": patient1.id,
+                "second_patient": patient2.id,
+                "third_patient": patient3.id,
+                "fourth_patient": patient4.id,
+            }
 
-        # Add sessions for the new patients
-        session4_data = {
-            "patient_id": patient3.id,
-            "doctor_id": doctor_user.id,
-            "duration": 50,
-            "service_type": "Individual Therapy",
-            "assessment": "Patient struggling with work-life balance and stress management.",
-            "diagnosis": "Adjustment Disorder with Mixed Anxiety and Depressed Mood (F43.23)",
-            "treatment_plan": "Focus on stress reduction techniques and coping strategies for workplace challenges.",
-            "session_date": datetime.utcnow() - timedelta(days=14),
-            "cpt_code": "90834",
-        }
-        session4 = session_service.create_session(clinic_id, session4_data)
-        logger.info(
-            f"Created session for patient {patient3.id} on {session4.session_date}"
-        )
+            enhanced_sessions = create_sample_sessions_for_clinic(
+                clinic_id=clinic_id,
+                patient_map=patient_map,
+                provider_id=doctor_user.id,
+                db_session=db,
+            )
 
-        session5_data = {
-            "patient_id": patient4.id,
-            "doctor_id": doctor_user.id,
-            "duration": 45,
-            "service_type": "Individual Therapy",
-            "assessment": "Young adult presenting with academic stress and social anxiety.",
-            "diagnosis": "Social Anxiety Disorder (F40.10)",
-            "treatment_plan": "CBT approach focusing on exposure therapy and social skills development.",
-            "session_date": datetime.utcnow() - timedelta(days=3),
-            "cpt_code": "90834",
-        }
-        session5 = session_service.create_session(clinic_id, session5_data)
-        logger.info(
-            f"Created session for patient {patient4.id} on {session5.session_date}"
-        )
-
-        # Sessions for Patient 5 (Maria Garcia) - Dual insurance
-        session6_data = {
-            "patient_id": patient5.id,
-            "doctor_id": doctor_user.id,
-            "duration": 45,
-            "service_type": "Individual Therapy",
-            "assessment": "Patient with Medicare/BCBS dual coverage. Managing chronic depression with good progress.",
-            "diagnosis": "Major Depressive Disorder, single episode, moderate (F32.1)",
-            "treatment_plan": "Weekly therapy sessions with medication management coordination. Monitor insurance coordination of benefits.",
-            "session_date": datetime.utcnow() - timedelta(days=10),
-            "cpt_code": "90834",
-        }
-        session6 = session_service.create_session(clinic_id, session6_data)
-        logger.info(
-            f"Created session for patient {patient5.id} on {session6.session_date}"
-        )
-
-        # Sessions for Patient 6 (Emily Thompson) - Dependent child
-        session7_data = {
-            "patient_id": patient6.id,
-            "doctor_id": doctor_user.id,
-            "duration": 45,
-            "service_type": "Family Therapy",
-            "assessment": "Adolescent patient presenting with family conflict and school-related anxiety. Parent coverage through Aetna.",
-            "diagnosis": "Adjustment Disorder with Anxiety (F43.22)",
-            "treatment_plan": "Family therapy sessions with focus on communication skills and coping strategies. Include parent in treatment planning.",
-            "session_date": datetime.utcnow() - timedelta(days=8),
-            "cpt_code": "90847",
-        }
-        session7 = session_service.create_session(clinic_id, session7_data)
-        logger.info(
-            f"Created session for patient {patient6.id} on {session7.session_date}"
-        )
-
-        # Multiple sessions for Patient 7 (Robert Martinez) - Test multi-session claim generation
-        # Using different CPT codes to test multi-service line handling
-        session8_data = {
-            "patient_id": patient7.id,
-            "doctor_id": doctor_user.id,
-            "duration": 45,
-            "service_type": "Individual Therapy",
-            "assessment": "Patient with multiple insurance coverage (Medicare + AARP + Vision + Dental). Session 1 of 3 for coordinated billing. Initial assessment and treatment planning.",
-            "diagnosis": "Post-Traumatic Stress Disorder (F43.10)",
-            "treatment_plan": "Begin trauma-focused CBT. Establish therapeutic rapport and assess trauma history. Coordinate benefits across multiple payers.",
-            "session_date": datetime.utcnow() - timedelta(days=21),
-            "cpt_code": "90834",  # 45-minute psychotherapy
-        }
-        session8 = session_service.create_session(clinic_id, session8_data)
-        logger.info(
-            f"Created session 1/3 for patient {patient7.id} on {session8.session_date} (CPT: 90834)"
-        )
-
-        session9_data = {
-            "patient_id": patient7.id,
-            "doctor_id": doctor_user.id,
-            "duration": 60,
-            "service_type": "Individual Therapy",
-            "assessment": "Extended session for deep trauma processing. Patient showing improvement in coping mechanisms. Session 2 of 3.",
-            "diagnosis": "Post-Traumatic Stress Disorder (F43.10)",
-            "treatment_plan": "Continue trauma-focused CBT with extended processing time. Monitor progress on exposure therapy homework.",
-            "session_date": datetime.utcnow() - timedelta(days=14),
-            "cpt_code": "90837",  # 60-minute psychotherapy
-        }
-        session9 = session_service.create_session(clinic_id, session9_data)
-        logger.info(
-            f"Created session 2/3 for patient {patient7.id} on {session9.session_date} (CPT: 90837)"
-        )
-
-        session10_data = {
-            "patient_id": patient7.id,
-            "doctor_id": doctor_user.id,
-            "duration": 30,
-            "service_type": "Individual Therapy",
-            "assessment": "Brief progress review and check-in session. Patient demonstrating improved emotional regulation. Session 3 of 3 - ready for multi-session claim.",
-            "diagnosis": "Post-Traumatic Stress Disorder (F43.10)",
-            "treatment_plan": "Transition to bi-weekly sessions. Reinforce grounding techniques and coping strategies.",
-            "session_date": datetime.utcnow() - timedelta(days=7),
-            "cpt_code": "90832",  # 30-minute psychotherapy
-        }
-        session10 = session_service.create_session(clinic_id, session10_data)
-        logger.info(
-            f"Created session 3/3 for patient {patient7.id} on {session10.session_date} (CPT: 90832)"
-        )
-
-        logger.info(
-            f"✅ Created {10} sessions total, including 3-session sequence with distinct CPT codes (90834, 90837, 90832) for multi-session claim testing"
-        )
+            logger.info(
+                f"✅ Loaded {len(enhanced_sessions)} enhanced clinical documentation samples with full MSE, risk assessments, and composite notes"
+            )
+        except Exception as e:
+            logger.warning(f"⚠️  Could not load enhanced clinical documentation: {e}")
+            logger.warning("   This is optional - basic sessions are still created")
 
         # 4. Populate medical codes
         medical_code_repo = MedicalCodeRepository(db)

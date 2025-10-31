@@ -4,7 +4,7 @@ Lightweight, modular logging system for user activities and security events
 """
 from typing import Optional, Dict, Any, Protocol
 from datetime import datetime
-from google.cloud import logging as cloud_logging
+import google.cloud.logging as cloud_logging
 from google.cloud.logging_v2.handlers import CloudLoggingHandler
 import logging
 import sys
@@ -258,4 +258,3 @@ class Logger:
             error=error,
             details=details
         )
-
