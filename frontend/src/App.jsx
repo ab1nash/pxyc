@@ -18,6 +18,7 @@ import Claims from './pages/Claims';
 import ClaimReview from './pages/ClaimReview';
 import Login from './pages/Login';
 import UserManagement from './pages/UserManagement';
+import AIManagement from './pages/AIManagement';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -188,6 +189,16 @@ const ThemedApp = () => {
                 </ProtectedRoute>
               }
             />
+              <Route
+                path="/ai-management"
+                element={
+                  <ProtectedRoute requireRole="admin">
+                    <Layout>
+                      <AIManagement />
+                    </Layout>
+                  </ProtectedRoute>
+                }
+              />
             </Routes>
           </Router>
         </ErrorBoundary>

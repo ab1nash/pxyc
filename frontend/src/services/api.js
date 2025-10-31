@@ -163,4 +163,32 @@ export const authApi = {
   resetPassword: (data) => api.post('/api/v1/auth/reset-password', data),
 };
 
+// AI Services API
+export const aiApi = {
+  // CPT Prediction
+  predictCPT: (request) => api.post('/api/v1/ai/cpt/predict', request),
+  recordCPTFeedback: (feedback) => api.post('/api/v1/ai/cpt/feedback', feedback),
+  getCPTStats: (days = 30) => api.get(`/api/v1/ai/cpt/stats?days=${days}`),
+  
+  // Diagnosis Prediction (ICD-10/DSM-5)
+  predictDiagnosis: (request) => api.post('/api/v1/ai/diagnosis/predict', request),
+  getSupportedDiagnoses: () => api.get('/api/v1/ai/diagnosis/supported'),
+  
+  // Rules Engine
+  checkCompliance: (request) => api.post('/api/v1/ai/rules/check-compliance', request),
+  
+  // Denial Prediction
+  predictDenialRisk: (request) => api.post('/api/v1/ai/denial/predict-risk', request),
+  
+  // AI Management
+  getConfig: () => api.get('/api/v1/ai/config'),
+  updateConfig: (updates) => api.put('/api/v1/ai/config', updates),
+  getUsageSummary: (days = 30) => api.get(`/api/v1/ai/usage/summary?days=${days}`),
+  getDetailedUsage: (serviceName = null, days = 7, limit = 100) => {
+    const params = new URLSearchParams({ days, limit });
+    if (serviceName) params.append('service_name', serviceName);
+    return api.get(`/api/v1/ai/usage/detailed?${params.toString()}`);
+  },
+};
+
 export default api;

@@ -20,16 +20,33 @@ class LogHandler(Protocol):
 
 class GCPLogHandler:
     """GCP Cloud Logging handler"""
-    
+
     def __init__(self):
         self.client = None
         self.logger = None
-        self._initialize()
-    
+        self.is_local = self._is_local_environment()
+        if not self.is_local:
+            self._initialize()
+        else:
+            # Local development - use simple logging
+            logging.basicConfig(
+                level=logging.INFO, format="[%(levelname)s] %(message)s"
+            )
+
+    def _is_local_environment(self) -> bool:
+        """Check if running in local development environment"""
+        # Check for common local indicators
+        is_local = (
+            os.getenv("ENVIRONMENT", "").lower() in ["local", "development", "dev"]
+            or os.getenv("K_SERVICE") is None  # K_SERVICE is set in Cloud Run
+        )
+        return is_local
+
     def _initialize(self):
         """
         Initialize GCP logging client
         Uses Application Default Credentials (automatic in Cloud Run/GCP)
+        Only called when NOT in local environment
         """
         try:
             self.client = cloud_logging.Client()
@@ -40,12 +57,20 @@ class GCPLogHandler:
             sys.stderr.write("[LOGGING] Falling back to stderr logging\n")
             sys.stderr.flush()
             logging.basicConfig(level=logging.INFO)
-    
+
     def log(self, severity: str, message: str, **kwargs) -> None:
         """
-        Write log to GCP (with error handling to prevent app crashes)
+        Write log to GCP or local console
+        Skips GCP Cloud Logging when running locally
         """
         try:
+            # Local development - use simple console logging
+            if self.is_local:
+                log_level = getattr(logging, severity, logging.INFO)
+                logging.log(log_level, f"{message} | {kwargs}")
+                return
+
+            # Production - use GCP Cloud Logging
             if self.logger:
                 self.logger.log_struct(
                     {

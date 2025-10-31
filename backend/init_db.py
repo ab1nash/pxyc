@@ -42,6 +42,14 @@ from app.models.visit_type import VisitType
 from app.models.organization import Organization
 from app.models.provider import Provider
 
+# AI Management models
+from app.models.ai_management import (
+    AIServiceConfig,
+    AIUsageTracking,
+    CPTPredictionResult,
+    DenialPrediction
+)
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 

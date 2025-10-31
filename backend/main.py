@@ -165,6 +165,7 @@ from app.api import (
     prior_authorization,
     crd,
     dtr,
+    ai_services,
 )
 
 # Authentication routes (must come first for proper token handling)
@@ -199,6 +200,7 @@ app.include_router(
     prefix="/api/v1/dtr",
     tags=["documentation-templates-rules"],
 )
+app.include_router(ai_services.router)  # Prefix already defined in router
 
 
 def signal_handler(signum, frame):

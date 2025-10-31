@@ -21,6 +21,7 @@ import {
   MedicalServices as MedicalIcon,
   Receipt as ClaimsIcon,
   AdminPanelSettings as UserManagementIcon,
+  SmartToy as AIManagementIcon,
   Menu as MenuIcon,
   ChevronLeft as ChevronLeftIcon,
   Business as BusinessIcon,
@@ -41,7 +42,8 @@ const menuItems = [
   { text: 'Schedule', icon: <ScheduleIcon />, path: '/schedule' },
   { text: 'Medical Coding', icon: <MedicalIcon />, path: '/medical-coding' },
   { text: 'Claims', icon: <ClaimsIcon />, path: '/claims' },
-  { text: 'Manage', icon: <UserManagementIcon />, path: '/user-management', adminOnly: true },
+  { text: 'Admin', icon: <UserManagementIcon />, path: '/user-management', adminOnly: true },
+  { text: 'AI Services', icon: <AIManagementIcon />, path: '/ai-management', adminOnly: true },
 ];
 
 const Layout = ({ children }) => {
