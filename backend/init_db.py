@@ -50,6 +50,9 @@ from app.models.ai_management import (
     DenialPrediction
 )
 
+# Billing Rules model
+from app.models.billing_rule import BillingRule
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 

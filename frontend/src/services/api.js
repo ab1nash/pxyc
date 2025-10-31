@@ -177,6 +177,14 @@ export const aiApi = {
   // Rules Engine
   checkCompliance: (request) => api.post('/api/v1/ai/rules/check-compliance', request),
   
+  // Billing Rules Management
+  generateBillingRule: (request) => api.post('/api/v1/ai/rules/generate', request),
+  getAllBillingRules: (ruleType = null) => {
+    const params = ruleType ? `?rule_type=${ruleType}` : '';
+    return api.get(`/api/v1/ai/rules/all${params}`);
+  },
+  deleteBillingRule: (ruleId) => api.delete(`/api/v1/ai/rules/${ruleId}`),
+  
   // Denial Prediction
   predictDenialRisk: (request) => api.post('/api/v1/ai/denial/predict-risk', request),
   

@@ -7,6 +7,8 @@ from typing import Dict, Any, List, Optional
 from app.core.ai_core.vertex_client import VertexAIClient
 from google.cloud import aiplatform
 from vertexai.preview.generative_models import GenerativeModel
+from sqlalchemy.orm import Session
+from app.models.billing_rule import BillingRule, RuleType, RuleStatus
 import time
 
 
@@ -20,7 +22,7 @@ class RulesEngineService(VertexAIClient):
     - Modifier recommendations
     - Place of Service (POS) validation
     """
-    
+
     # Hardcoded rules for MVP (will be replaced by Vertex AI Search RAG)
     RULES_DATABASE = {
         "telehealth": {
@@ -79,12 +81,12 @@ class RulesEngineService(VertexAIClient):
             }
         }
     }
-    
+
     def __init__(self):
         super().__init__()
         # In production, initialize Vertex AI Search client here
         # self.search_client = aiplatform.MatchingEngineIndex(...)
-    
+
     def check_compliance(
         self,
         cpt_code: str,
@@ -93,7 +95,8 @@ class RulesEngineService(VertexAIClient):
         is_telehealth: bool,
         user_id: str,
         clinic_id: str,
-        additional_context: Optional[Dict[str, Any]] = None
+        additional_context: Optional[Dict[str, Any]] = None,
+        db: Optional[Session] = None,
     ) -> Dict[str, Any]:
         """
         Check billing compliance and provide guidance
@@ -111,7 +114,7 @@ class RulesEngineService(VertexAIClient):
             Compliance check results with recommendations
         """
         start_time = time.time()
-        
+
         try:
             self._log_ai_request(
                 service="rules_engine",
@@ -124,56 +127,56 @@ class RulesEngineService(VertexAIClient):
                     "payer": payer_name
                 }
             )
-            
+
             alerts = []
             recommendations = []
             required_modifiers = []
             required_pos = None
-            
+
             # Check telehealth rules
             if is_telehealth:
-                telehealth_rules = self._get_telehealth_rules(patient_state)
-                
+                telehealth_rules = self._get_telehealth_rules(patient_state, db)
+
                 required_modifiers.append(telehealth_rules["modifier"])
                 required_pos = telehealth_rules["pos_code"]
-                
+
                 alerts.append({
                     "level": "info",
                     "message": f"Telehealth service in {patient_state}",
                     "details": telehealth_rules["requirements"]
                 })
-                
+
                 recommendations.append(
                     f"Add modifier {telehealth_rules['modifier']} for telehealth"
                 )
                 recommendations.append(
                     f"Use Place of Service code {telehealth_rules['pos_code']}"
                 )
-            
+
             # Check payer-specific rules
             if payer_name:
-                payer_rules = self._get_payer_rules(payer_name, cpt_code)
-                
+                payer_rules = self._get_payer_rules(payer_name, cpt_code, db)
+
                 if payer_rules.get("preauth_required") and cpt_code in payer_rules["preauth_required"]:
                     alerts.append({
                         "level": "warning",
                         "message": f"Pre-authorization may be required for {cpt_code} with {payer_name}",
                         "details": ["Verify authorization before submitting claim"]
                     })
-                
+
                 if payer_rules.get("documentation_requirements"):
                     alerts.append({
                         "level": "info",
                         "message": "Payer-specific documentation requirements",
                         "details": payer_rules["documentation_requirements"]
                     })
-            
+
             # Check for common billing errors
             validation_alerts = self._validate_common_issues(cpt_code, additional_context)
             alerts.extend(validation_alerts)
-            
+
             processing_time = int((time.time() - start_time) * 1000)
-            
+
             result = {
                 "success": True,
                 "compliant": len([a for a in alerts if a["level"] == "error"]) == 0,
@@ -183,7 +186,7 @@ class RulesEngineService(VertexAIClient):
                 "required_pos_code": required_pos,
                 "processing_time_ms": processing_time
             }
-            
+
             self._log_ai_response(
                 service="rules_engine",
                 operation="check_compliance",
@@ -195,9 +198,9 @@ class RulesEngineService(VertexAIClient):
                     "processing_time_ms": processing_time
                 }
             )
-            
+
             return result
-            
+
         except Exception as e:
             return self._handle_vertex_error(
                 error=e,
@@ -208,28 +211,70 @@ class RulesEngineService(VertexAIClient):
                     "payer": payer_name
                 }
             )
-    
-    def _get_telehealth_rules(self, state: str) -> Dict[str, Any]:
-        """Get state-specific telehealth rules"""
+
+    def _get_telehealth_rules(
+        self, state: str, db: Optional[Session] = None
+    ) -> Dict[str, Any]:
+        """
+        Get state-specific telehealth rules
+        Checks database first, falls back to hardcoded rules
+        """
+        # Check database for custom rules if db session provided
+        if db:
+            custom_rule = (
+                db.query(BillingRule)
+                .filter(
+                    BillingRule.rule_type == RuleType.STATE_TELEHEALTH,
+                    BillingRule.entity_name == state.upper(),
+                    BillingRule.status == RuleStatus.ACTIVE,
+                )
+                .first()
+            )
+
+            if custom_rule:
+                return custom_rule.to_rules_engine_format()
+
+        # Fall back to hardcoded rules
         return self.RULES_DATABASE["telehealth"].get(
             state,
             self.RULES_DATABASE["telehealth"]["default"]
         )
-    
-    def _get_payer_rules(self, payer_name: str, cpt_code: str) -> Dict[str, Any]:
-        """Get payer-specific rules"""
+
+    def _get_payer_rules(
+        self, payer_name: str, cpt_code: str, db: Optional[Session] = None
+    ) -> Dict[str, Any]:
+        """
+        Get payer-specific rules
+        Checks database first, falls back to hardcoded rules
+        """
+        # Check database for custom rules if db session provided
+        if db:
+            custom_rule = (
+                db.query(BillingRule)
+                .filter(
+                    BillingRule.rule_type == RuleType.PAYER_SPECIFIC,
+                    BillingRule.entity_name.ilike(f"%{payer_name}%"),
+                    BillingRule.status == RuleStatus.ACTIVE,
+                )
+                .first()
+            )
+
+            if custom_rule:
+                return custom_rule.to_rules_engine_format()
+
+        # Fall back to hardcoded rules
         # Normalize payer name
         payer_key = None
         for key in self.RULES_DATABASE["payer_specific"].keys():
             if key.lower() in payer_name.lower():
                 payer_key = key
                 break
-        
+
         if payer_key:
             return self.RULES_DATABASE["payer_specific"][payer_key]
-        
+
         return {}
-    
+
     def _validate_common_issues(
         self,
         cpt_code: str,
@@ -237,7 +282,7 @@ class RulesEngineService(VertexAIClient):
     ) -> List[Dict[str, Any]]:
         """Check for common billing mistakes"""
         alerts = []
-        
+
         # Time-based code without duration
         if cpt_code in ["90832", "90834", "90837"]:
             if not context or not context.get("duration_minutes"):
@@ -246,7 +291,7 @@ class RulesEngineService(VertexAIClient):
                     "message": "Time-based CPT code requires documented duration",
                     "details": ["Ensure start and end time are documented in clinical note"]
                 })
-        
+
         # Interactive complexity without justification
         if context and context.get("has_90785"):
             alerts.append({
@@ -257,9 +302,9 @@ class RulesEngineService(VertexAIClient):
                     "Examples: Family member present, communication barriers, acute distress"
                 ]
             })
-        
+
         return alerts
-    
+
     def query_rules(
         self,
         query: str,
@@ -283,10 +328,10 @@ class RulesEngineService(VertexAIClient):
         # 2. Retrieve relevant policy snippets
         # 3. Use Gemini to synthesize answer
         # 4. Return answer with source citations
-        
+
         # MVP: Simple keyword matching
         query_lower = query.lower()
-        
+
         if "telehealth" in query_lower and "texas" in query_lower:
             rules = self._get_telehealth_rules("TX")
             return {
@@ -295,11 +340,10 @@ class RulesEngineService(VertexAIClient):
                 "sources": [rules["source"]],
                 "confidence": 0.85
             }
-        
+
         return {
             "success": True,
             "answer": "For specific billing questions, please consult your payer's provider manual or contact your billing specialist.",
             "sources": ["General guidance"],
             "confidence": 0.50
         }
-

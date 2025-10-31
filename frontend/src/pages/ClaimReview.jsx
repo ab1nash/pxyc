@@ -44,6 +44,9 @@ import {
 import { useParams, useNavigate } from 'react-router-dom';
 import CMS1500Form from '../components/CMS1500Form';
 import claimOrchestratorApi from '../services/claimOrchestratorApi';
+import { aiApi } from '../services/api';
+import ComplianceCheckPanel from '../components/ComplianceCheckPanel';
+import { Policy } from '@mui/icons-material';
 
 const ClaimReview = () => {
   const { claimId } = useParams();
@@ -56,6 +59,8 @@ const ClaimReview = () => {
   const [tabValue, setTabValue] = useState(0);
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [complianceResult, setComplianceResult] = useState(null);
+  const [checkingCompliance, setCheckingCompliance] = useState(false);
 
   // Load claim data
   useEffect(() => {
@@ -121,6 +126,47 @@ const ClaimReview = () => {
       setError('Failed to download PDF. ' + (err.response?.data?.detail || err.message));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCheckCompliance = async () => {
+    if (!claim || !claim.service_lines || claim.service_lines.length === 0) {
+      setError('No service lines found in claim');
+      return;
+    }
+
+    try {
+      setCheckingCompliance(true);
+      setError(null);
+
+      // Get first service line for compliance check
+      const serviceLine = claim.service_lines[0];
+      const patientState = claim.patient?.address?.state || 'TX'; // Default to TX
+      const payerName = claim.payer?.name || 'Unknown';
+      const isTelehealth = serviceLine.place_of_service === '02';
+
+      const response = await aiApi.checkCompliance({
+        cpt_code: serviceLine.cpt_code,
+        patient_state: patientState,
+        payer_name: payerName,
+        is_telehealth: isTelehealth,
+        has_90785: serviceLine.modifiers?.includes('90785') || false,
+        duration_minutes: serviceLine.duration_minutes,
+      });
+
+      if (response.data.success) {
+        setComplianceResult(response.data);
+        if (!response.data.compliant) {
+          setSuccess('Compliance check complete - please review recommendations');
+        } else {
+          setSuccess('Compliance check passed!');
+        }
+      }
+    } catch (err) {
+      console.error('Error checking compliance:', err);
+      setError('Failed to check compliance. ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setCheckingCompliance(false);
     }
   };
 
@@ -215,6 +261,15 @@ const ClaimReview = () => {
           </Button>
           <Button
             variant="outlined"
+            color="primary"
+            startIcon={<Policy />}
+            onClick={handleCheckCompliance}
+            disabled={checkingCompliance || !claim}
+          >
+            {checkingCompliance ? 'Checking...' : 'Check Compliance'}
+          </Button>
+          <Button
+            variant="outlined"
             startIcon={<Download />}
             onClick={handleDownloadPDF}
             disabled={loading}
@@ -259,6 +314,13 @@ const ClaimReview = () => {
           </ul>
         </Alert>
       )}
+
+      {/* Compliance Check Results */}
+      <ComplianceCheckPanel
+        result={complianceResult}
+        loading={checkingCompliance}
+        onRecheck={handleCheckCompliance}
+      />
 
       {/* Main Content */}
       <Paper sx={{ mb: 3 }}>

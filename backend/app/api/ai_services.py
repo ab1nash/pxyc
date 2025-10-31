@@ -18,8 +18,11 @@ from app.services.ai.cpt_prediction_service import CPTPredictionService
 from app.services.ai.diagnosis_prediction_service import DiagnosisPredictionService
 from app.services.ai.rules_engine_service import RulesEngineService
 from app.services.ai.denial_prediction_service import DenialPredictionService
+from app.services.ai.rule_generator_service import RuleGeneratorService
 from app.services.ai_management_service import AIManagementService
 from app.models.questionnaire import CompositeClinicalNote
+from app.models.billing_rule import BillingRule, RuleType, RuleStatus
+import uuid
 
 router = APIRouter(prefix="/api/v1/ai", tags=["AI Services"])
 
@@ -77,6 +80,12 @@ class FeatureConfigUpdate(BaseModel):
     denial_prediction_enabled: Optional[bool] = None
     appeals_generation_enabled: Optional[bool] = None
     authorization_tracking_enabled: Optional[bool] = None
+
+
+class GenerateRuleRequest(BaseModel):
+    rule_type: str  # "state" or "payer"
+    entity_name: str  # State code (TX, CA) or Payer name
+    custom_prompt: Optional[str] = None
 
 
 # CPT Prediction Endpoints
@@ -267,7 +276,7 @@ async def check_compliance(
     """
     clinic_id = auth_context.clinic_id
     user_id = auth_context.user_id
-    
+
     # Check if feature is enabled
     ai_mgmt = AIManagementService(db)
     if not ai_mgmt.is_feature_enabled(clinic_id, "rules_engine"):
@@ -275,7 +284,7 @@ async def check_compliance(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Rules engine feature is disabled for this clinic"
         )
-    
+
     service = RulesEngineService()
     result = service.check_compliance(
         cpt_code=request.cpt_code,
@@ -286,10 +295,11 @@ async def check_compliance(
         clinic_id=clinic_id,
         additional_context={
             "has_90785": request.has_90785,
-            "duration_minutes": request.duration_minutes
-        }
+            "duration_minutes": request.duration_minutes,
+        },
+        db=db,
     )
-    
+
     # Track usage
     ai_mgmt.track_usage(
         clinic_id=clinic_id,
@@ -300,7 +310,7 @@ async def check_compliance(
         processing_time_ms=result.get("processing_time_ms"),
         metadata={"cpt_code": request.cpt_code}
     )
-    
+
     return result
 
 
@@ -453,9 +463,204 @@ async def get_cpt_prediction_stats(
     Get CPT prediction accuracy statistics
     """
     clinic_id = auth_context.clinic_id
-    
+
     ai_mgmt = AIManagementService(db)
     stats = ai_mgmt.get_cpt_prediction_stats(clinic_id, days=days)
-    
+
     return stats
 
+
+# Billing Rules Management Endpoints
+
+
+@router.post("/rules/generate")
+async def generate_billing_rule(
+    request: GenerateRuleRequest,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
+    """
+    Generate a new billing rule using Vertex AI
+    Admin only
+    """
+    if auth_context.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can generate billing rules",
+        )
+
+    clinic_id = auth_context.clinic_id
+    user_id = auth_context.user_id
+
+    # Generate rule using Vertex AI
+    generator = RuleGeneratorService()
+
+    if request.rule_type.lower() == "state":
+        result = generator.generate_state_telehealth_rules(
+            state_code=request.entity_name.upper(),
+            custom_prompt=request.custom_prompt,
+            user_id=user_id,
+            clinic_id=clinic_id,
+        )
+        rule_type = RuleType.STATE_TELEHEALTH
+    elif request.rule_type.lower() == "payer":
+        result = generator.generate_payer_rules(
+            payer_name=request.entity_name,
+            custom_prompt=request.custom_prompt,
+            user_id=user_id,
+            clinic_id=clinic_id,
+        )
+        rule_type = RuleType.PAYER_SPECIFIC
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="rule_type must be 'state' or 'payer'",
+        )
+
+    if not result.get("success"):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=result.get("error", "Failed to generate rule"),
+        )
+
+    # Save to database
+    rule_data = result["rule_data"]
+
+    # Check if rule already exists
+    existing_rule = (
+        db.query(BillingRule)
+        .filter(
+            BillingRule.rule_type == rule_type,
+            BillingRule.entity_name == request.entity_name.upper(),
+        )
+        .first()
+    )
+
+    if existing_rule:
+        # Update existing rule
+        existing_rule.status = RuleStatus.ACTIVE
+        existing_rule.custom_prompt = request.custom_prompt
+        existing_rule.ai_generated_content = result
+        existing_rule.updated_by = user_id
+
+        if rule_type == RuleType.STATE_TELEHEALTH:
+            existing_rule.modifier = rule_data.get("modifier")
+            existing_rule.pos_code = rule_data.get("pos_code")
+            existing_rule.requirements = rule_data.get("requirements")
+            existing_rule.source = rule_data.get("source")
+        else:
+            existing_rule.preauth_required = rule_data.get("preauth_required")
+            existing_rule.documentation_requirements = rule_data.get(
+                "documentation_requirements"
+            )
+            existing_rule.modifiers_config = rule_data.get("modifiers")
+            existing_rule.source = rule_data.get("source")
+
+        db.commit()
+        db.refresh(existing_rule)
+
+        return {
+            "success": True,
+            "message": "Billing rule updated successfully",
+            "rule": existing_rule.to_dict(),
+            "ai_response": result,
+        }
+    else:
+        # Create new rule
+        new_rule = BillingRule(
+            id=str(uuid.uuid4()),
+            rule_type=rule_type,
+            entity_name=request.entity_name.upper(),
+            custom_prompt=request.custom_prompt,
+            ai_generated_content=result,
+            created_by=user_id,
+            status=RuleStatus.ACTIVE,
+        )
+
+        if rule_type == RuleType.STATE_TELEHEALTH:
+            new_rule.modifier = rule_data.get("modifier")
+            new_rule.pos_code = rule_data.get("pos_code")
+            new_rule.requirements = rule_data.get("requirements")
+            new_rule.source = rule_data.get("source")
+        else:
+            new_rule.preauth_required = rule_data.get("preauth_required")
+            new_rule.documentation_requirements = rule_data.get(
+                "documentation_requirements"
+            )
+            new_rule.modifiers_config = rule_data.get("modifiers")
+            new_rule.source = rule_data.get("source")
+
+        db.add(new_rule)
+        db.commit()
+        db.refresh(new_rule)
+
+        return {
+            "success": True,
+            "message": "Billing rule created successfully",
+            "rule": new_rule.to_dict(),
+            "ai_response": result,
+        }
+
+
+@router.get("/rules/all")
+async def get_all_billing_rules(
+    rule_type: Optional[str] = None,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
+    """
+    Get all billing rules
+    Admin only
+    """
+    if auth_context.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can view billing rules",
+        )
+
+    query = db.query(BillingRule).filter(BillingRule.status == RuleStatus.ACTIVE)
+
+    if rule_type:
+        if rule_type.lower() == "state":
+            query = query.filter(BillingRule.rule_type == RuleType.STATE_TELEHEALTH)
+        elif rule_type.lower() == "payer":
+            query = query.filter(BillingRule.rule_type == RuleType.PAYER_SPECIFIC)
+
+    rules = query.all()
+
+    return {
+        "success": True,
+        "count": len(rules),
+        "rules": [rule.to_dict() for rule in rules],
+    }
+
+
+@router.delete("/rules/{rule_id}")
+async def delete_billing_rule(
+    rule_id: str,
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
+    """
+    Delete (deactivate) a billing rule
+    Admin only
+    """
+    if auth_context.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can delete billing rules",
+        )
+
+    rule = db.query(BillingRule).filter(BillingRule.id == rule_id).first()
+
+    if not rule:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Billing rule not found"
+        )
+
+    # Soft delete by setting status to inactive
+    rule.status = RuleStatus.INACTIVE
+    rule.updated_by = auth_context.user_id
+    db.commit()
+
+    return {"success": True, "message": "Billing rule deactivated successfully"}

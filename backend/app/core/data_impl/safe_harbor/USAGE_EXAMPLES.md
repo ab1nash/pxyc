@@ -158,11 +158,11 @@ except Exception as e:
 
 ```python
 from app.core.data_core.safe_harbor_gateway import SafeHarborGateway
-from app.core.ai_core.ai_platform import AIPlatform
+from app.services.ai.cpt_prediction_service import CPTPredictionService
 
 # Initialize both services
 safe_harbor = SafeHarborGateway()
-ai_service = AIPlatform()
+ai_service = CPTPredictionService()
 
 def get_cpt_code_suggestion(session_data):
     """

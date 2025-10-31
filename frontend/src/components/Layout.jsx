@@ -22,6 +22,7 @@ import {
   Receipt as ClaimsIcon,
   AdminPanelSettings as UserManagementIcon,
   SmartToy as AIManagementIcon,
+  Policy as PolicyIcon,
   Menu as MenuIcon,
   ChevronLeft as ChevronLeftIcon,
   Business as BusinessIcon,
@@ -44,6 +45,7 @@ const menuItems = [
   { text: 'Claims', icon: <ClaimsIcon />, path: '/claims' },
   { text: 'Admin', icon: <UserManagementIcon />, path: '/user-management', adminOnly: true },
   { text: 'AI Services', icon: <AIManagementIcon />, path: '/ai-management', adminOnly: true },
+  { text: 'Billing Rules', icon: <PolicyIcon />, path: '/rules-management', adminOnly: true },
 ];
 
 const Layout = ({ children }) => {

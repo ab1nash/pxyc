@@ -38,6 +38,7 @@ env:
   
   # AI Configuration (Phase 2)
   VERTEX_AI_LOCATION: 'us-central1'
+  VERTEX_AI_MODEL_NAME: 'gemini-2.0-flash'
   TRAINING_DATA_BUCKET: 'pxyc-training-data-lake'
 
 jobs:
@@ -75,8 +76,8 @@ jobs:
           --region ${{ env.GCP_REGION }} \
           --allow-unauthenticated \
           --add-cloudsql-instances "${{ env.INSTANCE_CONNECTION_NAME }}" \
-          --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }},FIREBASE_PROJECT_ID=${{ env.GCP_PROJECT_ID }},DB_SOCKET_DIR=/cloudsql,METADATA_DB_USER=${{ env.METADATA_DB_USER }},METADATA_DB_NAME=${{ env.METADATA_DB_NAME }},GCP_PROJECT_ID=${{ env.GCP_PROJECT_ID }},GCP_REGION=${{ env.GCP_REGION }},VERTEX_AI_LOCATION=${{ env.VERTEX_AI_LOCATION }},TRAINING_DATA_BUCKET=${{ env.TRAINING_DATA_BUCKET }}" \
-          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest,FIREBASE_CREDENTIALS_JSON=firebase-credentials:latest,METADATA_DB_PASSWORD=space-ghost:latest,CLINIC_DB_MAPPING=clinic-config:latest,GEMINI_API_KEY=gemini-api-key:latest"
+          --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }},FIREBASE_PROJECT_ID=${{ env.GCP_PROJECT_ID }},DB_SOCKET_DIR=/cloudsql,METADATA_DB_USER=${{ env.METADATA_DB_USER }},METADATA_DB_NAME=${{ env.METADATA_DB_NAME }},GCP_PROJECT_ID=${{ env.GCP_PROJECT_ID }},GCP_REGION=${{ env.GCP_REGION }},VERTEX_AI_LOCATION=${{ env.VERTEX_AI_LOCATION }},VERTEX_AI_MODEL_NAME=${{ env.VERTEX_AI_MODEL_NAME }},TRAINING_DATA_BUCKET=${{ env.TRAINING_DATA_BUCKET }}" \
+          --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest,FIREBASE_CREDENTIALS_JSON=firebase-credentials:latest,METADATA_DB_PASSWORD=space-ghost:latest,CLINIC_DB_MAPPING=clinic-config:latest"
 
     # --- Frontend Deployment ---
     # --- TODO: Fix CI and remove bypass
