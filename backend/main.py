@@ -166,6 +166,7 @@ from app.api import (
     crd,
     dtr,
     ai_services,
+    feedback,
 )
 
 # Authentication routes (must come first for proper token handling)
@@ -201,6 +202,7 @@ app.include_router(
     tags=["documentation-templates-rules"],
 )
 app.include_router(ai_services.router)  # Prefix already defined in router
+app.include_router(feedback.router, tags=["feedback"])
 
 
 def signal_handler(signum, frame):

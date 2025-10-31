@@ -53,13 +53,18 @@ code {
     position: relative;
 }
 
-.theme-button:hover {
+.theme-button:hover:not(:disabled) {
   filter: brightness(1.1);
   transform: translateY(-2px);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
+.theme-button:disabled {
+  filter: grayscale(1) opacity(0.6);
+  cursor: not-allowed;
+  transform: none;
+}
 .theme-input {
   border: 2px solid var(--border);
   border-radius: 8px;

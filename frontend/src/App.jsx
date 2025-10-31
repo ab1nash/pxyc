@@ -62,6 +62,11 @@ const createDynamicTheme = (colors) => createTheme({
             filter: 'brightness(1.1)',
             textShadow: '0 1px 3px rgba(0, 0, 0, 0.4)',
           },
+          '&.Mui-disabled': {
+            background: colors.gradient,
+            color: '#ffffff',
+            filter: 'grayscale(1) opacity(0.6)',
+          },
         },
       },
     },
