@@ -485,40 +485,19 @@ Turtle RCM requires cookies for:
 
 **Try these first:**
 1. Search this troubleshooting guide
-2. Check FAQ
+2. Check [FAQ](faq.md)
 3. Ask clinic administrator
 4. Refresh page
 5. Clear cache
 6. Try different browser
 
-### When Contacting Support
+---
 
-**Include this information:**
-- Your role (admin, doctor, biller)
-- What you were trying to do
-- Exact error message (copy/paste)
-- Screenshots (redact PHI!)
-- When it started
-- If it worked before
-- What you already tried
+<div class="ai-notice">
+<strong>💡 Need Help?</strong><br><br>
 
-### Support Contacts
-
-**Technical Support:**
-- Email: support@turtlercm.com
-- Response: 24-48 hours
-- Include: Details above
-
-**Security/Emergency:**
-- Email: security@turtlercm.com
-- Available: 24/7
-- For: Data breaches, unauthorized access
-
-**Clinic Administrator:**
-- First point of contact for:
-  - Account issues
-  - Access questions
-  - Basic troubleshooting
+For questions, support, or feedback, please email: <a href="mailto:amaharana0602@gmail.com">amaharana0602@gmail.com</a>
+</div>
 
 ---
 

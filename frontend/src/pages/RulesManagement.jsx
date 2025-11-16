@@ -48,6 +48,7 @@ import {
 import { aiApi } from '../services/api';
 import AIBadge from '../components/AIBadge';
 import LoadingSpinner from '../components/LoadingSpinner';
+import BruceBanner from '../components/BruceBanner';
 
 const RulesManagement = () => {
   const [tabValue, setTabValue] = useState(0);
@@ -770,6 +771,7 @@ const RulesManagement = () => {
         </DialogTitle>
         <DialogContent>
           <Box sx={{ pt: 2 }}>
+            <BruceBanner />
             <Alert severity="info" sx={{ mb: 3 }}>
               ICD-10-CM codes are updated annually on October 1st. This feature checks for new codes,
               deprecated codes, and revisions to keep your medical coding data current.

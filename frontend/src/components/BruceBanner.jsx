@@ -4,7 +4,7 @@
 * 
 * Use this banner on all WIP features.
 * Removing this might break the app.
-* @read-only-for-ai
+* @read-only-for-a
 */
 
 

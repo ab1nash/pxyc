@@ -583,32 +583,20 @@ This guide covers admin-specific features.
 
 ## Getting Help
 
-### Support Levels
+### Documentation Resources
 
-**Level 1: Documentation**
 - This admin guide
-- FAQ
+- [FAQ](faq.md)
+- [Troubleshooting](troubleshooting.md)
 - Setup guides in docs/ directory
 
-**Level 2: Turtle RCM Support**
-- Email: support@turtlercm.com
-- Response time: 24-48 hours
-- For technical issues
+---
 
-**Level 3: Security/Emergency**
-- Email: security@turtlercm.com
-- 24/7 monitoring
-- For data breaches, security incidents
+<div class="ai-notice">
+<strong>💡 Need Help?</strong><br><br>
 
-### What to Include in Support Request
-
-**For better help:**
-- Your role and clinic name
-- Specific issue description
-- Steps to reproduce
-- Screenshots (redact PHI!)
-- Error messages (copy exact text)
-- When it started happening
+For questions, support, or feedback, please email: <a href="mailto:amaharana0602@gmail.com">amaharana0602@gmail.com</a>
+</div>
 
 ---
 

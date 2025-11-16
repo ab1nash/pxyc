@@ -89,6 +89,52 @@
       padding-top: 60px;
     }
     
+    /* Enhanced sidebar section indicators */
+    .sidebar ul li strong {
+      font-weight: 600;
+      color: var(--theme-color);
+      padding: 4px 0;
+      display: block;
+    }
+    
+    /* Make section headers more visually distinct */
+    .sidebar > ul > li {
+      margin-top: 12px;
+      margin-bottom: 8px;
+    }
+    
+    /* Simple, reliable visual indicators for collapsible sections */
+    .sidebar ul li strong {
+      position: relative;
+    }
+    
+    /* Make collapsible sections stand out */
+    .sidebar ul li:has(ul) > strong {
+      border-left: 3px solid #2d7a5e !important;
+      padding-left: 12px !important;
+      background: rgba(45, 122, 94, 0.05) !important;
+      cursor: pointer !important;
+    }
+    
+    .sidebar ul li.close > strong {
+      opacity: 0.7;
+      border-left-color: rgba(45, 122, 94, 0.4) !important;
+    }
+    
+    /* Hover effect on sections */
+    .sidebar > ul > li > strong:hover {
+      color: var(--theme-color-dark);
+      border-bottom-color: var(--theme-color);
+      border-left-width: 4px;
+      background: rgba(45, 122, 94, 0.12);
+    }
+    
+    /* Style nested items */
+    .sidebar ul li ul {
+      margin-top: 4px;
+      padding-left: 8px;
+    }
+    
     /* Custom styling for disclaimers */
     .disclaimer {
       background: #fff3cd;
@@ -182,7 +228,8 @@
       auto2top: true,
       
       // Sidebar configuration
-      sidebarDisplayLevel: 1, // Collapse all by default
+      sidebarDisplayLevel: 1, // Show first level, collapse nested items
+      collapseSidebar: true, // Enable collapsible sidebar sections
       
       // Search plugin
       search: {
@@ -258,6 +305,59 @@
           hook.afterEach(function(html, next) {
             var footer = '<hr/><footer><small>© 2025 Turtle RCM. Proprietary and Confidential. For authorized users only.</small></footer>';
             next(html + footer);
+          });
+
+          // Simple, direct approach - wait for everything to load
+          hook.ready(function () {
+            function setupSidebar() {
+              const sidebar = document.querySelector('.sidebar');
+              if (!sidebar) {
+                setTimeout(setupSidebar, 200);
+                return;
+              }
+
+              // Style all collapsible sections
+              document.querySelectorAll('.sidebar li').forEach(function (li) {
+                const strong = li.querySelector('strong');
+                if (strong && li.querySelector('ul')) {
+                  strong.style.borderLeft = '4px solid #2d7a5e';
+                  strong.style.paddingLeft = '10px';
+                  strong.style.background = 'rgba(45, 122, 94, 0.08)';
+                  strong.style.cursor = 'pointer';
+                  strong.style.fontWeight = '600';
+
+                  if (li.classList.contains('close')) {
+                    strong.style.opacity = '0.6';
+                    strong.style.borderLeftColor = 'rgba(45, 122, 94, 0.5)';
+                  }
+                }
+              });
+            }
+
+            // Try multiple times to catch sidebar when ready
+            setTimeout(setupSidebar, 500);
+            setTimeout(setupSidebar, 1000);
+            setTimeout(setupSidebar, 2000);
+          });
+
+          // Also run on each page change
+          hook.doneEach(function () {
+            setTimeout(function () {
+              document.querySelectorAll('.sidebar li').forEach(function (li) {
+                const strong = li.querySelector('strong');
+                if (strong && li.querySelector('ul')) {
+                  strong.style.borderLeft = '4px solid #2d7a5e';
+                  strong.style.paddingLeft = '10px';
+                  strong.style.background = 'rgba(45, 122, 94, 0.08)';
+                  strong.style.cursor = 'pointer';
+                  if (li.classList.contains('close')) {
+                    strong.style.opacity = '0.6';
+                  } else {
+                    strong.style.opacity = '1';
+                  }
+                }
+              });
+            }, 200);
           });
         }
       ]

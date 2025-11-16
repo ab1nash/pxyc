@@ -365,12 +365,13 @@ Turtle RCM is mobile-responsive but best used on desktop/laptop:
 - **[Security](security.md)**: HIPAA compliance and data protection
 - **[FAQ](faq.md)**: Common questions and answers
 
-### Support
+---
 
-1. **Clinic Administrator**: First point of contact
-2. **Help Desk**: (Coming in Phase 2)
-3. **Email Support**: support@turtlercm.com
-4. **Live Chat**: (Coming in Phase 2)
+<div class="ai-notice">
+<strong>💡 Need Help?</strong><br><br>
+
+For questions, support, or feedback, please email: <a href="mailto:amaharana0602@gmail.com">amaharana0602@gmail.com</a>
+</div>
 
 ---
 

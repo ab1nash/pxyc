@@ -192,7 +192,15 @@ Explore the documentation:
 
 ## Support
 
-Need help? Contact your clinic administrator or refer to the FAQ section.
+Need help? Contact your clinic administrator or refer to the [FAQ](faq.md) section.
+
+---
+
+<div class="ai-notice">
+<strong>💡 Need Help?</strong><br><br>
+
+For questions, support, or feedback, please email: <a href="mailto:amaharana0602@gmail.com">amaharana0602@gmail.com</a>
+</div>
 
 <div class="disclaimer">
 <strong>⚠️ Important Notice</strong><br><br>

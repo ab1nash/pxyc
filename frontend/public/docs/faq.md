@@ -326,55 +326,12 @@ For security, sessions expire after 30 minutes of inactivity. Drafts are auto-sa
 - [AI Features](ai-features.md) - AI transparency
 - [Security](security.md) - HIPAA compliance
 
-### Contact Support
-
-1. **Clinic Administrator** (first stop)
-   - User management issues
-   - Access problems
-   - General questions
-
-2. **Turtle RCM Support** (via administrator)
-   - Technical issues
-   - Bug reports
-   - Feature requests
-
-3. **Emergency Security Issues**
-   - Email: security@turtlercm.com
-   - Available 24/7
-
----
-
-## Feature Requests
-
-Have an idea to improve Turtle RCM?
-
-1. Discuss with your clinic administrator
-2. Administrator can submit formal feature request
-3. Product team reviews quarterly
-4. Most-requested features prioritized for development
-
-Common requests already planned:
-- Mobile app for documentation
-- Voice command controls
-- Predictive scheduling
-- Advanced reporting dashboard
-- Patient portal
-- E-prescribing integration
-
 ---
 
 <div class="ai-notice">
-<strong>💡 Didn't Find Your Answer?</strong><br><br>
+<strong>💡 Need Help?</strong><br><br>
 
-Contact your clinic administrator or email support@turtlercm.com with specific questions. We're here to help!
-
-Include:
-<ul>
-<li>Your role (doctor, biller, admin)</li>
-<li>Specific issue or question</li>
-<li>Screenshots if relevant (redact PHI!)</li>
-<li>Steps to reproduce (if bug)</li>
-</ul>
+For questions, support, or feedback, please email: <a href="mailto:amaharana0602@gmail.com">amaharana0602@gmail.com</a>
 </div>
 
 ---

@@ -475,18 +475,11 @@ A: There is no official "HIPAA certification." Turtle RCM implements HIPAA Secur
 
 ---
 
-## Contact Information
+<div class="ai-notice">
+<strong>💡 Need Help?</strong><br><br>
 
-**Security Concerns:**  
-Email: security@turtlercm.com  
-Phone: Contact your clinic administrator
-
-**HIPAA Officer:**  
-Available through clinic administrator
-
-**Breach Reporting:**  
-Immediate: Contact clinic administrator  
-HHS Breach Portal: https://ocrportal.hhs.gov/ocr/breach/wizard_breach.jsf
+For questions, support, or feedback, please email: <a href="mailto:amaharana0602@gmail.com">amaharana0602@gmail.com</a>
+</div>
 
 ---
 
