@@ -8,7 +8,6 @@ import {
   FormControl,
   InputLabel,
   Typography,
-  Divider,
   FormGroup,
   FormControlLabel,
   Checkbox,

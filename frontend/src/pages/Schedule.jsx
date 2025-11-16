@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Container,
   Paper,
@@ -242,17 +242,6 @@ const Schedule = () => {
   const [pasResult, setPasResult] = useState(null);
   const [pasLoading, setPasLoading] = useState(false);
 
-  // Load initial data
-  useEffect(() => {
-    dispatch(fetchPatients('default_clinic'));
-    dispatch(fetchUsers('default_clinic'));
-    loadServiceTypes();
-  }, [dispatch]);
-
-  useEffect(() => {
-    loadAppointments();
-  }, [selectedDate, viewMode, view]);
-
   const loadServiceTypes = async () => {
     try {
       const response = await enumsApi.getServiceTypes();
@@ -261,6 +250,24 @@ const Schedule = () => {
       console.error('Error loading service types:', err);
     }
   };
+
+  const loadAppointments = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const startDate = moment(selectedDate).startOf(view).format('YYYY-MM-DD');
+      const endDate = moment(selectedDate).endOf(view).format('YYYY-MM-DD');
+
+      const response = await schedulerApi.getAppointments({ start_date: startDate, end_date: endDate });
+      setAppointments(response.data.appointments || []);
+      setConflicts(response.data.conflicts || []);
+    } catch (err) {
+      setError('Failed to load appointments');
+      console.error('Error loading appointments:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedDate, view]);
 
   // Filter and search appointments
   const filteredAppointments = useMemo(() => {
@@ -293,23 +300,16 @@ const Schedule = () => {
     return filtered;
   }, [appointments, searchQuery, preAuthFilter]);
 
-  const loadAppointments = async () => {
-    try {
-      setLoading(true);
+  // Load initial data
+  useEffect(() => {
+    dispatch(fetchPatients('default_clinic'));
+    dispatch(fetchUsers('default_clinic'));
+    loadServiceTypes();
+  }, [dispatch]);
 
-      const startDate = moment(selectedDate).startOf(view).format('YYYY-MM-DD');
-      const endDate = moment(selectedDate).endOf(view).format('YYYY-MM-DD');
-
-      const response = await schedulerApi.getAppointments({ start_date: startDate, end_date: endDate });
-      setAppointments(response.data.appointments || []);
-      setConflicts(response.data.conflicts || []);
-    } catch (err) {
-      setError('Failed to load appointments');
-      console.error('Error loading appointments:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    loadAppointments();
+  }, [selectedDate, viewMode, view, loadAppointments]);
 
   const handleDateChange = (date) => {
     setSelectedDate(date);

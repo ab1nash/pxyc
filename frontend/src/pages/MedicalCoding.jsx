@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Container,
@@ -11,11 +11,9 @@ import {
 import { Psychology } from '@mui/icons-material';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPatients } from '../store/slices/patientSlice';
-import { fetchUsers } from '../store/slices/userSlice';
 import { clinicalDocumentationApi, sessionApi } from '../services/api';
 import SessionsList from '../components/SessionsList';
 import EnhancedClinicalDocumentationDialog from '../components/EnhancedClinicalDocumentationDialog';
-import LoadingSpinner from '../components/LoadingSpinner';
 
 const MedicalCoding = () => {
   const dispatch = useDispatch();

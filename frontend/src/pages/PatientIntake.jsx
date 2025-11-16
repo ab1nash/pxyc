@@ -100,6 +100,7 @@ const PatientIntake = () => {
             initialData={demographics}
             onDataChange={setDemographics}
             onSubmit={handleDemographicsSubmit}
+            submitButtonText="Save Partial"
             {...getBehaviorConfig('STEP_BY_STEP')}
           >
             <DemographicsForm />
@@ -111,6 +112,7 @@ const PatientIntake = () => {
             initialData={insurance}
             onDataChange={setInsurance}
             onSubmit={handleInsuranceSubmit}
+            submitButtonText="Save Partial"
             {...getBehaviorConfig('STEP_BY_STEP')}
           >
             <InsuranceForm />
@@ -122,6 +124,7 @@ const PatientIntake = () => {
             initialData={preAuths}
             onDataChange={setPreAuths}
             onSubmit={handlePreAuthSubmit}
+            submitButtonText="Save Partial"
             {...getBehaviorConfig('STEP_BY_STEP')}
           >
             <PreAuthForm />

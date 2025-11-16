@@ -1,5 +1,4 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { Patient, Demographics, InsuranceInfo, PreAuthorization } from '../../types/patient';
 import { patientApi } from '../../services/api';
 
 const initialState = {

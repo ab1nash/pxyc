@@ -20,7 +20,6 @@ import {
   Error as ErrorIcon,
   LocalOffer,
   LocationOn,
-  AutoAwesome,
 } from '@mui/icons-material';
 import AIBadge from './AIBadge';
 

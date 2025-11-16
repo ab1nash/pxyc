@@ -159,7 +159,7 @@ payer_id = Column(String(50))          # Reference to payer config
 ```bash
 # Simple way
 cd backend
-python3 run_claim_tests.py
+python3 tests/runners/run_claim_tests.py
 
 # Or with pytest directly
 pytest tests/test_claim_generation_e2e.py -v

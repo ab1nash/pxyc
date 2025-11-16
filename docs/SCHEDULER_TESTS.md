@@ -40,16 +40,16 @@ python -m pytest tests/test_scheduler_e2e.py -v
 
 ## Test Runners
 
-### 1. `run_scheduler_tests.py`
+### 1. `tests/runners/run_scheduler_tests.py`
 Comprehensive test runner for all scheduler tests.
 
 **Usage:**
 ```bash
 # Run all scheduler tests (integration + e2e)
-python run_scheduler_tests.py
+python tests/runners/run_scheduler_tests.py
 
 # Run only performance tests
-python run_scheduler_tests.py performance
+python tests/runners/run_scheduler_tests.py performance
 ```
 
 **Features:**
@@ -112,7 +112,7 @@ Tests use a dedicated test database (`test_scheduler.db`) and create test patien
 ```bash
 # Run all scheduler tests
 cd backend
-python run_scheduler_tests.py
+python tests/runners/run_scheduler_tests.py
 
 # Run only integration tests (no server required)
 python -m pytest tests/test_scheduler_integration.py -v

@@ -1,6 +1,6 @@
 # E2E Testing with Playwright
 
-This directory contains end-to-end tests for the Pxyc frontend application using Playwright.
+This directory contains end-to-end tests for the Turtle RCM frontend application using Playwright.
 
 ## Prerequisites
 

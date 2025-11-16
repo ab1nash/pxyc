@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { aiApi } from '../services/api';
 import './UserManagement.css';
@@ -18,16 +18,7 @@ const AIManagement = () => {
   const currentUser = useSelector((state) => state.auth.user);
   const isAdmin = currentUser?.role === 'admin';
 
-  useEffect(() => {
-    if (!isAdmin) {
-      setError('Unauthorized: Admin access required');
-      setLoading(false);
-      return;
-    }
-    fetchData();
-  }, [isAdmin, usageDays]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [configRes, summaryRes, statsRes] = await Promise.all([
@@ -45,7 +36,16 @@ const AIManagement = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [usageDays]);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setError('Unauthorized: Admin access required');
+      setLoading(false);
+      return;
+    }
+    fetchData();
+  }, [isAdmin, fetchData]);
 
   const fetchDetailedUsage = async (serviceName = null) => {
     try {

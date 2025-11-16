@@ -61,11 +61,11 @@ Tests the frontend dashboard pre-authorization functionality.
 ```bash
 # Run all pre-auth tests
 cd backend
-python run_pre_auth_tests.py
+python tests/runners/run_pre_auth_tests.py
 
 # Run specific test
-python run_pre_auth_tests.py patient_pre_auths
-python run_pre_auth_tests.py pre_auth_categorization
+python tests/runners/run_pre_auth_tests.py patient_pre_auths
+python tests/runners/run_pre_auth_tests.py pre_auth_categorization
 
 # Run with pytest directly
 pytest tests/test_patient_pre_auths.py -v

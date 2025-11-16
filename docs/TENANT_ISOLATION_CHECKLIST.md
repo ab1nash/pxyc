@@ -95,7 +95,7 @@
 ### Run Verification Script
 ```bash
 cd backend
-python verify_tenant_isolation.py
+python tests/helpers/verify_tenant_isolation.py
 ```
 
 Expected output: ✅ ALL CHECKS PASSED!
@@ -143,7 +143,7 @@ curl http://localhost:8000/api/v1/users/ \
 ### Created Files
 1. ✅ `backend/app/api/mappers.py` - Model conversion utilities
 2. ✅ `backend/tests/test_tenant_isolation.py` - Isolation tests
-3. ✅ `backend/verify_tenant_isolation.py` - Verification script
+3. ✅ `backend/tests/helpers/verify_tenant_isolation.py` - Verification script
 4. ✅ `backend/REFACTORING_SUMMARY.md` - Complete refactoring guide
 5. ✅ `TENANT_ISOLATION_CHECKLIST.md` - This checklist
 

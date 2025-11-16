@@ -1,0 +1,46 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Soccer ball - minimal and color insensitive -->
+  <circle cx="24" cy="24" r="20" fill="currentColor" opacity="0.1" stroke="currentColor" stroke-width="2"/>
+  
+  <!-- Pentagon in center (tall wide shell belly) - perfectly centered -->
+  <path d="M 24 13 L 33 19 L 30 31 L 18 31 L 15 19 Z" 
+        fill="none" 
+        stroke="currentColor" 
+        stroke-width="1.8" 
+        stroke-linejoin="round"/>
+  
+  <!-- Top Right Hexagon -->
+  <path d="M 24 13 L 33 19 L 36 13 L 31 7 L 24 7 Z" 
+        fill="none" 
+        stroke="currentColor" 
+        stroke-width="1.5" 
+        stroke-linejoin="round"/>
+  
+  <!-- Top Left Hexagon (mirrored) -->
+  <path d="M 24 13 L 15 19 L 12 13 L 17 7 L 24 7 Z" 
+        fill="none" 
+        stroke="currentColor" 
+        stroke-width="1.5" 
+        stroke-linejoin="round"/>
+  
+  <!-- Right Side Hexagon -->
+  <path d="M 33 19 L 30 31 L 34 36 L 39 32 L 36 22 Z" 
+        fill="none" 
+        stroke="currentColor" 
+        stroke-width="1.5" 
+        stroke-linejoin="round"/>
+
+  <!-- Left Side Hexagon (mirrored) -->
+  <path d="M 15 19 L 18 31 L 14 36 L 9 32 L 12 22 Z" 
+        fill="none" 
+        stroke="currentColor" 
+        stroke-width="1.5" 
+        stroke-linejoin="round"/>
+
+  <!-- Bottom Hexagon (centered) -->
+  <path d="M 30 31 L 18 31 L 16 38 L 24 41 L 32 38 Z" 
+        fill="none" 
+        stroke="currentColor" 
+        stroke-width="1.5" 
+        stroke-linejoin="round"/>
+</svg>

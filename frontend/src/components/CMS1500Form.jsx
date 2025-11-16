@@ -5,7 +5,7 @@
  * Shows real-time updates as user edits claim data
  */
 import React from 'react';
-import { Box, Typography, TextField, Paper } from '@mui/material';
+import { Box, Typography, Paper } from '@mui/material';
 import '../styles/CMS1500Form.css';
 
 const CMS1500Form = ({ claimData, onFieldChange, editable = false }) => {

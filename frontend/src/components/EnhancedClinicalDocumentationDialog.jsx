@@ -91,7 +91,7 @@ const EnhancedClinicalDocumentationDialog = ({
       });
       setValidationResult(null);
     }
-  }, [selectedSession?.id]);
+  }, [selectedSession]);
 
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);

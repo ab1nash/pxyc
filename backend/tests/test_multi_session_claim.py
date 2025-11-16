@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from datetime import datetime, timedelta
 
-from main import app
+from app.main import app
 from app.database import Base, get_db
 from app.models.database_models import Patient, Session, User, UserRole, InsuranceType
 from app.core.auth_core.jwt_handler import get_password_hash
@@ -354,4 +354,3 @@ class TestMultiSessionClaimGeneration:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v", "-s"])
-

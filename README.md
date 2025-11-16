@@ -1,4 +1,4 @@
-# Pxyc - Behavioral Health RCM Platform
+# Turtle RCM - Behavioral Health RCM Platform
 
 [![Deploy Pxyc to GCP](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml/badge.svg?branch=prod)](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml)
 [![CI Pipeline](https://github.com/ab1nash/pxyc/workflows/CI%20Pipeline/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/ci.yml)
@@ -12,7 +12,7 @@ A comprehensive Revenue Cycle Management (RCM) platform specifically designed fo
 
 ## Overview
 
-Pxyc addresses four critical operational challenges in behavioral health RCM:
+Turtle RCM addresses four critical operational challenges in behavioral health RCM:
 
 1. **Session-aware CPT coding** - Automated CPT code selection based on session duration
 2. **Pre-authorization tracking** - Monitoring and alerting for required pre-auth renewals  
@@ -21,7 +21,7 @@ Pxyc addresses four critical operational challenges in behavioral health RCM:
 
 ### HL7 FHIR & Da Vinci Compliance
 
-Pxyc implements **HL7 FHIR R4** standards and **Da Vinci HREX Implementation Guides** for seamless payer integration:
+Turtle RCM implements **HL7 FHIR R4** standards and **Da Vinci HREX Implementation Guides** for seamless payer integration:
 
 - **Prior Authorization Support (PAS)** - Automated X12 278 submissions via FHIR API
 - **Coverage Requirements Discovery (CRD)** - Real-time payer requirements during care planning
@@ -109,7 +109,7 @@ pxyc/
 
 ### Phase 2: Multi-Clinic Architecture
 
-Pxyc implements **one database per clinic** for HIPAA-compliant data isolation. Each clinic has its own isolated database with no possibility of cross-clinic data access.
+Turtle RCM implements **one database per clinic** for HIPAA-compliant data isolation. Each clinic has its own isolated database with no possibility of cross-clinic data access.
 
 **Quick Start for Local Development:**
 ```bash
@@ -176,16 +176,80 @@ Once the backend is running, visit `http://localhost:8001/docs` for interactive 
 
 ## Testing
 
-The project follows Test-Driven Development (TDD) principles:
+### 🎯 Test Coverage Status
+
+| Component | Coverage | Status | Threshold |
+|-----------|----------|--------|-----------|
+| **Backend** | ![Coverage](https://img.shields.io/badge/coverage-80%25-yellow) | ⚠️ Development | 80%+ |
+| **Frontend** | ![Coverage](https://img.shields.io/badge/coverage-tracking-blue) | 🔄 Tracked | N/A |
+| **Beta Release** | ![Target](https://img.shields.io/badge/target-85%25-orange) | 🎯 Beta Ready | 85%+ |
+| **Production** | ![Target](https://img.shields.io/badge/target-100%25-red) | 🚀 Production | 100% |
+
+### 📊 Hierarchical Test Structure
+
+The project uses a **3-level hierarchical gate system** for efficient testing:
+
+```
+Level 0 (Root)          ← Fast health check (~5s)
+├── Level 1 (Category)  ← Unit/Integration/E2E gates (~30s)
+│   ├── Unit Tests
+│   │   ├── Level 2 (Subcategory) ← Services/API/Core gates
+│   │   │   ├── Services Tests
+│   │   │   ├── API Tests
+│   │   │   └── Core Tests
+│   ├── Integration Tests
+│   └── E2E Tests
+│       └── Level 2 (Smoke) ← Critical path tests
+```
+
+**Benefits:**
+- ⚡ Fast feedback: Gate tests run in seconds
+- 🎯 Targeted testing: Run only relevant test suites  
+- 💰 Cost efficient: Skip unnecessary tests when gates fail
+- 🔄 CI/CD optimized: Hierarchical execution in pipelines
+
+### 🚀 Quick Test Commands
 
 ```bash
-# Backend tests
-cd backend
-pytest
+# From project root - Unified test runner
+./test.sh                           # Run all tests (80% coverage)
+./test.sh --coverage 85             # Beta release check
+./test.sh --coverage 100            # Production release check
+./test.sh --backend-only            # Backend tests only
+./test.sh --frontend-only           # Frontend tests only
 
-# Frontend tests
+# Backend - Run with coverage thresholds
+cd backend
+./run_tests.sh                      # Default (80% coverage)
+./run_tests.sh --coverage 85        # Beta release (85% coverage)
+./run_tests.sh --coverage 100       # Production (100% coverage)
+./run_tests.sh --level unit         # Unit tests only
+./run_tests.sh --skip-gates         # Skip gate tests
+
+# Frontend - Hierarchical E2E testing
 cd frontend
-npm test
+./run_tests.sh                      # Gates only (fastest)
+./run_tests.sh --level smoke        # Gates + smoke tests
+./run_tests.sh --level e2e          # Full E2E suite
+./run_tests.sh --level all --browsers all  # All browsers
+
+# Traditional pytest/playwright (still supported)
+cd backend && pytest
+cd frontend && npm test
+```
+
+📚 **[Complete Testing Reference Guide](TESTING_QUICK_REFERENCE.md)** - Comprehensive testing commands and tips
+
+### 📈 Coverage Thresholds Explained
+
+- **80% (Development)**: Minimum for active development
+- **85% (Beta Release)**: Required before beta deployment
+- **100% (Production)**: Required for production releases
+
+Run tests with specific thresholds:
+```bash
+./backend/run_tests.sh --coverage 85   # Beta-ready check
+./backend/run_tests.sh --coverage 100  # Production-ready check
 ```
 
 ## CI/CD Pipeline

@@ -2,58 +2,89 @@
 const { defineConfig, devices } = require('@playwright/test');
 
 /**
+ * Hierarchical Test Configuration with Gate Tests
+ * 
+ * Test Hierarchy:
+ * - Level 0: Root gate test (tests/gate.spec.js)
+ * - Level 1: Category gates (tests/e2e/gate.spec.js)
+ * - Level 2: Feature-specific gates (tests/e2e/smoke/gate.spec.js)
+ * 
  * @see https://playwright.dev/docs/test-configuration
  */
 module.exports = defineConfig({
-  testDir: './tests/e2e',
-  /* Run tests in files in parallel */
+  testDir: './tests',
   fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-  use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: process.env.REACT_APP_FRONTEND_URL || `http://localhost:${process.env.REACT_APP_FRONTEND_PORT || 3001}`,
+  reporter: [
+    ['html', { outputFolder: 'playwright-report' }],
+    ['json', { outputFile: 'test-results.json' }],
+    ['list']
+  ],
 
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
+  use: {
+    baseURL: process.env.REACT_APP_FRONTEND_URL || `http://localhost:${process.env.REACT_APP_FRONTEND_PORT || 3001}`,
     trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
   },
 
-  /* Configure projects for major browsers */
   projects: [
+    // Gate tests - run these first
     {
-      name: 'chromium',
+      name: 'gate-l0',
+      testMatch: /tests\/gate\.spec\.js/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'gate-l1-e2e',
+      testMatch: /tests\/e2e\/gate\.spec\.js/,
+      dependencies: ['gate-l0'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'gate-l2-smoke',
+      testMatch: /tests\/e2e\/smoke\/gate\.spec\.js/,
+      dependencies: ['gate-l1-e2e'],
       use: { ...devices['Desktop Chrome'] },
     },
 
+    // Main test suites - run after gates pass
+    {
+      name: 'chromium',
+      dependencies: ['gate-l0'],
+      testIgnore: /gate\.spec\.js/,
+      use: { ...devices['Desktop Chrome'] },
+    },
     {
       name: 'firefox',
+      dependencies: ['gate-l0'],
+      testIgnore: /gate\.spec\.js/,
       use: { ...devices['Desktop Firefox'] },
     },
-
     {
       name: 'webkit',
+      dependencies: ['gate-l0'],
+      testIgnore: /gate\.spec\.js/,
       use: { ...devices['Desktop Safari'] },
     },
 
-    /* Test against mobile viewports. */
+    // Mobile testing - optional
     {
-      name: 'Mobile Chrome',
+      name: 'mobile-chrome',
+      dependencies: ['gate-l0'],
+      testIgnore: /gate\.spec\.js/,
       use: { ...devices['Pixel 5'] },
     },
     {
-      name: 'Mobile Safari',
+      name: 'mobile-safari',
+      dependencies: ['gate-l0'],
+      testIgnore: /gate\.spec\.js/,
       use: { ...devices['iPhone 12'] },
     },
   ],
 
-  /* Run your local dev server before starting the tests */
   webServer: {
     command: 'npm start',
     url: process.env.REACT_APP_FRONTEND_URL || `http://localhost:${process.env.REACT_APP_FRONTEND_PORT || 3001}`,

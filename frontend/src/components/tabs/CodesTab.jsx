@@ -6,17 +6,11 @@ import {
   Typography,
   Grid,
   Chip,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  Autocomplete,
   CircularProgress
 } from '@mui/material';
 import { AutoAwesome } from '@mui/icons-material';
 import { aiApi } from '../../services/api';
 import AISuggestionPanel from '../AISuggestionPanel';
-import AIBadge from '../AIBadge';
 
 const CodesTab = ({ 
   formData, 

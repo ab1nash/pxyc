@@ -12,7 +12,6 @@ import {
   CssBaseline,
   IconButton,
   Tooltip,
-  Divider,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -22,6 +21,7 @@ import {
   Alert,
   CircularProgress,
 } from '@mui/material';
+import TurtleLogo from './TurtleLogo';
 import {
   Dashboard as DashboardIcon,
   People as PeopleIcon,
@@ -36,6 +36,7 @@ import {
   Business as BusinessIcon,
   Logout as LogoutIcon,
   Favorite as FeedbackIcon,
+  Settings as SettingsIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
@@ -157,15 +158,35 @@ const Layout = ({ children }) => {
         }}
       >
         <Toolbar>
-          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1, fontWeight: 600 }}>
-            Pxyc - Behavioral Health RCM
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexGrow: 1 }}>
+            <TurtleLogo color={colors.primary} size={32} />
+            <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 600 }}>
+              Turtle RCM for Behavioral Health
+            </Typography>
+          </Box>
 
-          {/* User info and logout */}
+          {/* User info and actions */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Typography variant="body2" sx={{ color: 'white', fontWeight: 500 }}>
               {user?.full_name || user?.username}
             </Typography>
+
+            {/* Settings button for admin users */}
+            {user?.role === 'admin' && (
+              <Tooltip title="Admin Settings">
+                <IconButton
+                  color="inherit"
+                  onClick={() => navigate('/user-management')}
+                  sx={{
+                    '&:hover': {
+                      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                    },
+                  }}
+                >
+                  <SettingsIcon />
+                </IconButton>
+              </Tooltip>
+            )}
 
             <Tooltip title="Logout">
               <IconButton
@@ -301,6 +322,64 @@ const Layout = ({ children }) => {
             backgroundColor: 'background.paper',
             p: 1,
           }}>
+            {/* Documentation link */}
+            <Tooltip
+              title={isCollapsed ? 'Documentation' : ''}
+              placement="right"
+              arrow
+            >
+              <Box
+                onClick={() => window.open('/docs/index.html', '_blank')}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: isCollapsed ? 'center' : 'flex-start',
+                  gap: 1,
+                  color: 'text.secondary',
+                  fontSize: '0.875rem',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  py: 1,
+                  px: 1,
+                  borderRadius: 1,
+                  transition: 'background-color 0.2s',
+                  '&:hover': {
+                    backgroundColor: colors.hover,
+                    color: colors.primary,
+                  },
+                }}
+              >
+                {!isCollapsed && (
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontSize: '0.875rem',
+                      fontWeight: 500,
+                      color: 'text.secondary',
+                      lineHeight: '1rem',
+                      '&:hover': {
+                        color: colors.primary,
+                      },
+                    }}
+                  >
+                    Documentation
+                  </Typography>
+                )}
+                {isCollapsed && (
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      color: 'text.secondary',
+                    }}
+                  >
+                    DOCS
+                  </Typography>
+                )}
+              </Box>
+            </Tooltip>
+
             {/* Feedback button */}
             <Tooltip
               title={isCollapsed ? 'Send Feedback' : ''}

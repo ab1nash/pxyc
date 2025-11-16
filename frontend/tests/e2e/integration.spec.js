@@ -104,7 +104,7 @@ test.describe('Integration Tests - Complete User Flows', () => {
     await waitForAppLoad(page);
 
     // Verify full layout
-    await expect(page.locator('text=Pxyc - Behavioral Health RCM')).toBeVisible();
+    await expect(page.locator('text=Turtle RCM')).toBeVisible();
   });
 
   test('error handling and recovery', async ({ page }) => {

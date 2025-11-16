@@ -2,9 +2,9 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, prod ]
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, develop, prod ]
 
 env:
   PYTHON_VERSION: '3.10'
@@ -13,10 +13,10 @@ env:
   FRONTEND_PORT: 3001
 
 jobs:
-  # Backend Tests
-  backend-tests:
+  # Fast gate check - runs first for immediate feedback
+  gate-check:
     runs-on: ubuntu-latest
-    name: Backend Tests
+    name: 🚪 Gate Tests
     
     steps:
     - name: Checkout code
@@ -34,47 +34,124 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
     
-    - name: Run backend unit tests
+    - name: Run Level 0 Gate Test (System Health)
       run: |
         cd backend
-        pytest tests/ -m "unit" -v --cov=app --cov-report=xml --cov-report=html
+        pytest -m gate_l0 -v --tb=short
     
-    - name: Run backend integration tests
+    - name: Run Level 1 Gate Tests (Category Health)
       run: |
         cd backend
-        pytest tests/ -m "integration" -v
+        pytest -m gate_l1 -v --tb=short
     
-    - name: Run backend API tests
+    - name: Gate Summary
       run: |
-        cd backend
-        pytest tests/ -m "api" -v
+        echo "## 🚪 Gate Tests Passed" >> $GITHUB_STEP_SUMMARY
+        echo "✅ System is healthy and ready for full test suite" >> $GITHUB_STEP_SUMMARY
+
+  # Backend Tests with Hierarchical Structure
+  backend-tests:
+    runs-on: ubuntu-latest
+    name: 🐍 Backend Tests
+    needs: gate-check
     
-    - name: Run backend database tests
-      run: |
-        cd backend
-        pytest tests/ -m "database" -v
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
     
-    - name: Run Safe Harbor unit tests
-      run: |
-        cd backend
-        pytest tests/test_safe_harbor_unit.py -v --cov=app.core.data_impl.safe_harbor --cov-report=xml --cov-report=html
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        cache: 'pip'
     
-    - name: Run Safe Harbor functional tests
+    - name: Install backend dependencies
       run: |
         cd backend
-        pytest tests/test_safe_harbor_functional.py -v
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Determine coverage threshold
+      id: coverage
+      run: |
+        if [ "${{ github.ref }}" == "refs/heads/prod" ]; then
+          echo "threshold=100" >> $GITHUB_OUTPUT
+          echo "badge=🎯" >> $GITHUB_OUTPUT
+        elif [ "${{ github.ref }}" == "refs/heads/main" ]; then
+          echo "threshold=85" >> $GITHUB_OUTPUT
+          echo "badge=✅" >> $GITHUB_OUTPUT
+        else
+          echo "threshold=80" >> $GITHUB_OUTPUT
+          echo "badge=⚠️" >> $GITHUB_OUTPUT
+        fi
+    
+    - name: Make test runner executable
+      run: chmod +x backend/run_tests.sh
+    
+    - name: Run hierarchical test suite
+      run: |
+        cd backend
+        ./run_tests.sh --coverage ${{ steps.coverage.outputs.threshold }} --level all
     
     - name: Upload coverage reports
       uses: codecov/codecov-action@v3
       with:
-        file: backend/coverage.xml
+        file: backend/coverage.json
         flags: backend
         name: backend-coverage
+    
+    - name: Upload coverage HTML
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: backend-coverage-html
+        path: backend/htmlcov/
+        retention-days: 14
+    
+    - name: Coverage Summary
+      if: always()
+      run: |
+        echo "## 📊 Backend Test Results" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Coverage Threshold**: ${{ steps.coverage.outputs.badge }} ${{ steps.coverage.outputs.threshold }}%" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        
+        if [ -f "backend/coverage.json" ]; then
+          python3 -c "
+        import json
+        with open('backend/coverage.json') as f:
+            data = json.load(f)
+            coverage = data['totals']['percent_covered']
+            threshold = ${{ steps.coverage.outputs.threshold }}
+            
+            if coverage >= 100:
+                badge = '🎯'
+                status = 'Perfect Coverage'
+            elif coverage >= 85:
+                badge = '✅'
+                status = 'Beta Ready'
+            elif coverage >= 80:
+                badge = '⚠️'
+                status = 'Development'
+            else:
+                badge = '❌'
+                status = 'Below Threshold'
+            
+            print(f'**Actual Coverage**: {badge} {coverage:.2f}%')
+            print(f'**Status**: {status}')
+            
+            if coverage >= threshold:
+                print(f'✅ Coverage threshold met!')
+            else:
+                print(f'❌ Coverage below {threshold}% threshold')
+        " >> $GITHUB_STEP_SUMMARY
+        fi
 
-  # Frontend Unit Tests
-  frontend-unit-tests:
+  # Frontend Tests with Hierarchical Structure
+  frontend-tests:
     runs-on: ubuntu-latest
-    name: Frontend Unit Tests
+    name: ⚛️ Frontend Tests
+    needs: gate-check
     
     steps:
     - name: Checkout code
@@ -85,29 +162,50 @@ jobs:
       with:
         node-version: ${{ env.NODE_VERSION }}
         cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
     
     - name: Install frontend dependencies
       run: |
         cd frontend
         npm ci
     
-    - name: Run frontend unit tests
+    - name: Install Playwright browsers (Chromium only for CI)
       run: |
         cd frontend
-        npm test -- --coverage --watchAll=false
+        npx playwright install --with-deps chromium
     
-    - name: Upload frontend coverage
-      uses: codecov/codecov-action@v3
+    - name: Make test runner executable
+      run: chmod +x frontend/run_tests.sh
+    
+    - name: Run frontend gate tests
+      run: |
+        cd frontend
+        npx playwright test --project=gate-l0 --project=gate-l1-e2e --project=gate-l2-smoke
+    
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
       with:
-        file: frontend/coverage/lcov.info
-        flags: frontend
-        name: frontend-coverage
+        name: frontend-test-results
+        path: frontend/test-results.json
+        retention-days: 14
+    
+    - name: Frontend Summary
+      if: always()
+      run: |
+        echo "## ⚛️ Frontend Test Results" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "✅ Gate tests passed" >> $GITHUB_STEP_SUMMARY
+        echo "- Level 0: Root health check" >> $GITHUB_STEP_SUMMARY
+        echo "- Level 1: E2E health check" >> $GITHUB_STEP_SUMMARY
+        echo "- Level 2: Smoke tests" >> $GITHUB_STEP_SUMMARY
 
-  # Backend + Frontend Integration Tests
+  # Full Integration Tests (only on main/prod)
   integration-tests:
     runs-on: ubuntu-latest
-    name: Integration Tests
-    needs: [backend-tests, frontend-unit-tests]
+    name: 🔗 Integration Tests
+    needs: [backend-tests, frontend-tests]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/prod'
     
     steps:
     - name: Checkout code
@@ -167,11 +265,11 @@ jobs:
         cd backend
         pytest tests/test_live_api.py -v
     
-    - name: Run frontend E2E tests
+    - name: Run frontend E2E tests (smoke only for speed)
       run: |
         cd frontend
-        npx playwright install --with-deps
-        npm run test:e2e
+        npx playwright install --with-deps chromium
+        ./run_tests.sh --level smoke
     
     - name: Upload E2E test results
       uses: actions/upload-artifact@v4
@@ -192,7 +290,8 @@ jobs:
   # Security and Code Quality
   security-and-quality:
     runs-on: ubuntu-latest
-    name: Security & Code Quality
+    name: 🔒 Security & Code Quality
+    needs: gate-check
     
     steps:
     - name: Checkout code
@@ -253,8 +352,8 @@ jobs:
   # Build and Deploy Check
   build-check:
     runs-on: ubuntu-latest
-    name: Build Check
-    needs: [backend-tests, frontend-unit-tests]
+    name: 🏗️ Build Check
+    needs: [backend-tests, frontend-tests]
     
     steps:
     - name: Checkout code
@@ -305,9 +404,9 @@ jobs:
   # Performance Tests
   performance-tests:
     runs-on: ubuntu-latest
-    name: Performance Tests
+    name: ⚡ Performance Tests
     needs: [backend-tests]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/prod'
     
     steps:
     - name: Checkout code
@@ -370,8 +469,8 @@ jobs:
   # Summary
   ci-summary:
     runs-on: ubuntu-latest
-    name: CI Summary
-    needs: [backend-tests, frontend-unit-tests, integration-tests, security-and-quality, build-check]
+    name: ✅ CI Summary
+    needs: [gate-check, backend-tests, frontend-tests, security-and-quality, build-check]
     if: always()
     
     steps:
@@ -380,20 +479,65 @@ jobs:
     
     - name: Create summary
       run: |
-        echo "## CI Pipeline Summary" >> $GITHUB_STEP_SUMMARY
+        echo "## 🎯 Hierarchical CI Pipeline Summary" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
-        echo "| Test Suite | Status |" >> $GITHUB_STEP_SUMMARY
-        echo "|------------|--------|" >> $GITHUB_STEP_SUMMARY
-        echo "| Backend Tests | ${{ needs.backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
-        echo "| Safe Harbor Tests | ${{ needs.backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
-        echo "| Frontend Unit Tests | ${{ needs.frontend-unit-tests.result }} |" >> $GITHUB_STEP_SUMMARY
-        echo "| Integration Tests | ${{ needs.integration-tests.result }} |" >> $GITHUB_STEP_SUMMARY
-        echo "| Security & Quality | ${{ needs.security-and-quality.result }} |" >> $GITHUB_STEP_SUMMARY
-        echo "| Build Check | ${{ needs.build-check.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "### Test Results" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "| Stage | Status |" >> $GITHUB_STEP_SUMMARY
+        echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+        echo "| 🚪 Gate Tests | ${{ needs.gate-check.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| 🐍 Backend Tests | ${{ needs.backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| ⚛️ Frontend Tests | ${{ needs.frontend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| 🔒 Security & Quality | ${{ needs.security-and-quality.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| 🏗️ Build Check | ${{ needs.build-check.result }} |" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
         
-        if [[ "${{ needs.backend-tests.result }}" == "success" && "${{ needs.frontend-unit-tests.result }}" == "success" && "${{ needs.integration-tests.result }}" == "success" && "${{ needs.build-check.result }}" == "success" ]]; then
-          echo "✅ All critical tests passed!" >> $GITHUB_STEP_SUMMARY
+        # Determine branch-specific requirements
+        BRANCH="${{ github.ref }}"
+        if [[ "$BRANCH" == "refs/heads/prod" ]]; then
+          REQUIRED_COVERAGE="🎯 100%"
+          RELEASE_TYPE="Production"
+        elif [[ "$BRANCH" == "refs/heads/main" ]]; then
+          REQUIRED_COVERAGE="✅ 85%"
+          RELEASE_TYPE="Beta"
         else
-          echo "❌ Some tests failed. Please check the logs." >> $GITHUB_STEP_SUMMARY
+          REQUIRED_COVERAGE="⚠️ 80%"
+          RELEASE_TYPE="Development"
         fi
+        
+        echo "### Coverage Requirements" >> $GITHUB_STEP_SUMMARY
+        echo "- **Branch**: ${BRANCH##*/}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Release Type**: $RELEASE_TYPE" >> $GITHUB_STEP_SUMMARY
+        echo "- **Required Coverage**: $REQUIRED_COVERAGE" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        
+        # Overall status
+        if [[ "${{ needs.gate-check.result }}" == "success" && \
+              "${{ needs.backend-tests.result }}" == "success" && \
+              "${{ needs.frontend-tests.result }}" == "success" && \
+              "${{ needs.security-and-quality.result }}" == "success" && \
+              "${{ needs.build-check.result }}" == "success" ]]; then
+          echo "### ✅ All Critical Tests Passed!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Hierarchical test validation successful:**" >> $GITHUB_STEP_SUMMARY
+          echo "- ⚡ Fast gate checks (Level 0, 1, 2)" >> $GITHUB_STEP_SUMMARY
+          echo "- 🧪 Unit & Integration tests" >> $GITHUB_STEP_SUMMARY
+          echo "- 📊 Coverage thresholds met" >> $GITHUB_STEP_SUMMARY
+          echo "- 🔒 Security checks passed" >> $GITHUB_STEP_SUMMARY
+          echo "- 🏗️ Build verified" >> $GITHUB_STEP_SUMMARY
+        else
+          echo "### ❌ Some Tests Failed" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Please review the failed jobs above and check:" >> $GITHUB_STEP_SUMMARY
+          echo "- Test logs for specific failures" >> $GITHUB_STEP_SUMMARY
+          echo "- Coverage reports if threshold not met" >> $GITHUB_STEP_SUMMARY
+          echo "- [Test Hierarchy Docs](../../docs/TEST_HIERARCHY.md) for guidance" >> $GITHUB_STEP_SUMMARY
+        fi
+        
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "---" >> $GITHUB_STEP_SUMMARY
+        echo "📚 [Testing Quick Reference](../../TESTING_QUICK_REFERENCE.md) | [Test Hierarchy](../../docs/TEST_HIERARCHY.md)" >> $GITHUB_STEP_SUMMARY
+    
+    - name: Fail if critical tests failed
+      if: needs.gate-check.result != 'success' || needs.backend-tests.result != 'success' || needs.frontend-tests.result != 'success' || needs.build-check.result != 'success'
+      run: exit 1

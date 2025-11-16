@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Pxyc frontend now includes a comprehensive theme system that allows for consistent styling across the login page and internal pages, with the ability for admin users to customize the color scheme.
+The Turtle RCM frontend now includes a comprehensive theme system that allows for consistent styling across the login page and internal pages, with the ability for admin users to customize the color scheme.
 
 ## Features
 

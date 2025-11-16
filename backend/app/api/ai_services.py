@@ -201,10 +201,18 @@ async def predict_diagnosis_codes(
     """
     clinic_id = auth_context.clinic_id
     user_id = auth_context.user_id
-    
+
+    # Get clinic's state from Organization for state-specific code filtering
+    from app.models.organization import Organization
+
+    clinic_state = None
+    org = db.query(Organization).filter(Organization.clinic_id == clinic_id).first()
+    if org and org.address_state:
+        clinic_state = org.address_state
+
     # Build composite clinical note
     from app.models.questionnaire import StandardizedAssessmentResult
-    
+
     clinical_note = CompositeClinicalNote(
         session_id=request.session_id,
         session_start=datetime.utcnow(),
@@ -221,15 +229,16 @@ async def predict_diagnosis_codes(
         clinic_id=clinic_id,
         patient_id="anonymous"
     )
-    
-    # Get prediction
-    service = DiagnosisPredictionService()
+
+    # Get prediction with database access for state-specific codes
+    service = DiagnosisPredictionService(db=db)
     result = service.predict_diagnosis_codes(
         clinical_note=clinical_note,
         user_id=user_id,
-        clinic_id=clinic_id
+        clinic_id=clinic_id,
+        state=clinic_state,
     )
-    
+
     # Track usage
     ai_mgmt = AIManagementService(db)
     ai_mgmt.track_usage(
@@ -242,7 +251,7 @@ async def predict_diagnosis_codes(
         processing_time_ms=result.get("processing_time_ms"),
         metadata={"session_id": request.session_id}
     )
-    
+
     return result
 
 
@@ -668,6 +677,7 @@ async def delete_billing_rule(
 
 @router.post("/medical-codes/fetch-updates")
 async def fetch_medical_code_updates(
+    store_codes: bool = True,
     auth_context: AuthContext = Depends(get_current_auth_context),
     db: Session = Depends(get_db_for_auth_context),
 ):
@@ -675,6 +685,9 @@ async def fetch_medical_code_updates(
     Fetch latest DSM-5 and ICD-10-CM code updates
     Checks for new codes, deprecated codes, and changes
     Admin only
+
+    Args:
+        store_codes: If True, automatically stores fetched codes in the database
     """
     if auth_context.role != "admin":
         raise HTTPException(
@@ -683,22 +696,46 @@ async def fetch_medical_code_updates(
         )
 
     from app.services.ai.medical_code_update_service import MedicalCodeUpdateService
+    from app.models.organization import Organization
 
     try:
+        # Get clinic's state from Organization
+        clinic_state = None
+        org = (
+            db.query(Organization)
+            .filter(Organization.clinic_id == auth_context.clinic_id)
+            .first()
+        )
+
+        if org and org.address_state:
+            clinic_state = org.address_state
+
+        # Fetch code updates
         service = MedicalCodeUpdateService()
         result = service.fetch_code_updates(
             clinic_id=auth_context.clinic_id,
             user_id=auth_context.user_id,
+            state=clinic_state,
         )
+
+        # Store codes if requested
+        storage_counts = {}
+        if store_codes:
+            storage_counts = service.store_code_updates(
+                db=db, clinic_id=auth_context.clinic_id, code_updates=result
+            )
 
         return {
             "success": True,
+            "state": clinic_state,
             "new_codes": result.get("new_codes", []),
             "deprecated_codes": result.get("deprecated_codes", []),
             "changed_codes": result.get("changed_codes", []),
             "summary": result.get("summary", ""),
             "processing_time_ms": result.get("processing_time_ms", 0),
             "last_check_date": datetime.utcnow().isoformat(),
+            "stored": store_codes,
+            "storage_counts": storage_counts if store_codes else None,
         }
     except Exception as e:
         raise HTTPException(

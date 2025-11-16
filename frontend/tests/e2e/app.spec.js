@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-test.describe('Pxyc App - Basic Flows', () => {
+test.describe('Turtle RCM App - Basic Flows', () => {
   test.beforeEach(async ({ page }) => {
     // Navigate to the app before each test
     await page.goto('/');
@@ -8,7 +8,7 @@ test.describe('Pxyc App - Basic Flows', () => {
 
   test('should load the app and display dashboard', async ({ page }) => {
     // Check that the app loads
-    await expect(page).toHaveTitle(/Pxyc/);
+    await expect(page).toHaveTitle(/Turtle RCM/);
     
     // Check that the main navigation is visible
     await expect(page.locator('text=Dashboard')).toBeVisible();
@@ -59,6 +59,6 @@ test.describe('Pxyc App - Basic Flows', () => {
 
   test('should display app branding', async ({ page }) => {
     // Check that the app title is visible
-    await expect(page.locator('text=Pxyc - Behavioral Health RCM')).toBeVisible();
+    await expect(page.locator('text=Turtle RCM')).toBeVisible();
   });
 });

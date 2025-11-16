@@ -7,7 +7,7 @@
  * - Generate from session
  * - Submit workflow
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Container,
   Paper,
@@ -26,13 +26,8 @@ import {
   IconButton,
   Chip,
   Divider,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
 } from '@mui/material';
 import {
-  Save,
   Send,
   Download,
   Visibility,
@@ -41,7 +36,6 @@ import {
   CheckCircle,
 } from '@mui/icons-material';
 import { useParams, useNavigate } from 'react-router-dom';
-import CMS1500Form from '../components/CMS1500Form';
 import claimOrchestratorApi from '../services/claimOrchestratorApi';
 import { aiApi } from '../services/api';
 import ComplianceCheckPanel from '../components/ComplianceCheckPanel';
@@ -62,14 +56,7 @@ const ClaimReview = () => {
   const [complianceResult, setComplianceResult] = useState(null);
   const [checkingCompliance, setCheckingCompliance] = useState(false);
 
-  // Load claim data
-  useEffect(() => {
-    if (claimId) {
-      loadClaim();
-    }
-  }, [claimId]);
-
-  const loadClaim = async () => {
+  const loadClaim = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -81,7 +68,14 @@ const ClaimReview = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [claimId]);
+
+  // Load claim data
+  useEffect(() => {
+    if (claimId) {
+      loadClaim();
+    }
+  }, [claimId, loadClaim]);
 
   const handleFieldChange = (field, value) => {
     // Update claim data in real-time

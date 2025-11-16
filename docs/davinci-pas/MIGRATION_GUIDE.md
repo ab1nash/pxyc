@@ -20,7 +20,7 @@ alembic upgrade head
 
 ### 2. Verify Tables
 ```bash
-python verify_fhir_tables.py
+python tests/helpers/verify_fhir_tables.py
 ```
 
 ---

@@ -205,11 +205,11 @@ async def get_cpt_codes(
 
 
 @router.get("/type/dsm", response_model=List[MedicalCodeResponse])
-async def get_dsm_codes(db: Session = Depends(get_db)):
-    """Get DSM codes"""
+async def get_dsm_codes(state: Optional[str] = None, db: Session = Depends(get_db)):
+    """Get DSM codes, optionally filtered by state"""
     clinic_id = get_current_clinic_id()
     medical_code_service = MedicalCodeService(db)
-    codes = medical_code_service.get_dsm_codes(clinic_id)
+    codes = medical_code_service.get_dsm_codes(clinic_id, state)
 
     return [
         MedicalCodeResponse(
@@ -233,11 +233,11 @@ async def get_dsm_codes(db: Session = Depends(get_db)):
 
 
 @router.get("/type/icd", response_model=List[MedicalCodeResponse])
-async def get_icd_codes(db: Session = Depends(get_db)):
-    """Get ICD codes"""
+async def get_icd_codes(state: Optional[str] = None, db: Session = Depends(get_db)):
+    """Get ICD codes, optionally filtered by state"""
     clinic_id = get_current_clinic_id()
     medical_code_service = MedicalCodeService(db)
-    codes = medical_code_service.get_icd_codes(clinic_id)
+    codes = medical_code_service.get_icd_codes(clinic_id, state)
 
     return [
         MedicalCodeResponse(

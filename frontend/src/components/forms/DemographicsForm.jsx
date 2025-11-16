@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   TextField,
@@ -44,7 +44,7 @@ const DemographicsForm = ({
 
   const validateEmail = (email) => {
     if (!email || email.trim() === '') return null; // Empty is allowed
-    const emailRegex = /^[\w\.-]+@[\w\.-]+\.[a-zA-Z]{2,}$/;
+    const emailRegex = /^[\w.-]+@[\w.-]+\.[a-zA-Z]{2,}$/;
     return emailRegex.test(email) ? null : 'Invalid email format';
   };
 
@@ -116,40 +116,6 @@ const DemographicsForm = ({
     } else {
       setErrors(prev => ({ ...prev, [field]: null }));
     }
-  };
-
-  const validateForm = () => {
-    const newErrors = {};
-
-    // Required field validations
-    if (!currentData.first_name.trim()) {
-      newErrors.first_name = 'First name is required';
-    }
-    if (!currentData.last_name.trim()) {
-      newErrors.last_name = 'Last name is required';
-    }
-    if (!currentData.date_of_birth) {
-      newErrors.date_of_birth = 'Date of birth is required';
-    }
-    if (!currentData.state) {
-      newErrors.state = 'State is required';
-    } else {
-      const stateError = validateState(currentData.state);
-      if (stateError) newErrors.state = stateError;
-    }
-
-    // Optional field validations
-    const phoneError = validatePhone(currentData.phone);
-    if (phoneError) newErrors.phone = phoneError;
-
-    const emailError = validateEmail(currentData.email);
-    if (emailError) newErrors.email = emailError;
-
-    const zipError = validateZipCode(currentData.zip_code);
-    if (zipError) newErrors.zip_code = zipError;
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
   };
 
   return (

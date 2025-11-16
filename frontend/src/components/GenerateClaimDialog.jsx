@@ -14,17 +14,11 @@ import {
   DialogActions,
   Button,
   TextField,
-  Grid,
   Alert,
   CircularProgress,
   Typography,
   Box,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
   Checkbox,
-  FormControlLabel,
   List,
   ListItem,
   ListItemText,
@@ -33,7 +27,7 @@ import {
   Chip,
   InputAdornment,
 } from '@mui/material';
-import { CheckCircle, Person, CalendarToday, Search as SearchIcon } from '@mui/icons-material';
+import { CheckCircle, Person, Search as SearchIcon } from '@mui/icons-material';
 import { patientApi, sessionApi } from '../services/api';
 import claimOrchestratorApi from '../services/claimOrchestratorApi';
 

@@ -100,7 +100,7 @@ async function completePatientIntakeFlow(page, options = {}) {
  */
 async function waitForAppLoad(page) {
   await page.waitForLoadState('networkidle');
-  await page.waitForSelector('text=Pxyc - Behavioral Health RCM');
+  await page.waitForSelector('text=Turtle RCM');
 }
 
 /**

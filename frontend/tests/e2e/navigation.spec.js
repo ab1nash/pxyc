@@ -57,7 +57,7 @@ test.describe('Navigation Flow', () => {
     
     for (const pageName of pages) {
       await page.click(`text=${pageName}`);
-      await expect(page.locator('text=Pxyc - Behavioral Health RCM')).toBeVisible();
+      await expect(page.locator('text=Turtle RCM')).toBeVisible();
     }
   });
 

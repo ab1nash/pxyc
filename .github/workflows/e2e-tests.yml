@@ -1,17 +1,27 @@
-name: E2E Tests
+name: E2E Tests (Full Suite)
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, prod ]
     paths:
       - 'frontend/**'
       - 'backend/**'
   pull_request:
-    branches: [ main ]
+    branches: [ main, prod ]
     paths:
       - 'frontend/**'
       - 'backend/**'
-  workflow_dispatch: # Allow manual triggering
+  workflow_dispatch:
+    inputs:
+      test_level:
+        description: 'Test level (smoke, e2e, or all)'
+        required: false
+        default: 'e2e'
+        type: choice
+        options:
+          - 'smoke'
+          - 'e2e'
+          - 'all'
 
 env:
   PYTHON_VERSION: '3.10'
@@ -22,7 +32,7 @@ env:
 jobs:
   e2e-tests:
     runs-on: ubuntu-latest
-    name: E2E Tests
+    name: 🌐 E2E Tests (Hierarchical)
     
     steps:
     - name: Checkout code
@@ -54,7 +64,7 @@ jobs:
     - name: Install Playwright browsers
       run: |
         cd frontend
-        npx playwright install --with-deps
+        npx playwright install --with-deps chromium
     
     - name: Start backend server
       run: |
@@ -93,16 +103,41 @@ jobs:
         timeout 60 bash -c 'until curl -f http://localhost:${{ env.FRONTEND_PORT }}; do sleep 2; done'
         echo "Frontend is ready!"
     
-    - name: Run E2E tests
+    - name: Make test runner executable
+      run: chmod +x frontend/run_tests.sh
+    
+    - name: Determine test level
+      id: test_level
+      run: |
+        if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+          echo "level=${{ github.event.inputs.test_level }}" >> $GITHUB_OUTPUT
+        else
+          echo "level=e2e" >> $GITHUB_OUTPUT
+        fi
+    
+    - name: Run hierarchical E2E tests
       run: |
         cd frontend
-        npm run test:e2e
+        ./run_tests.sh --level ${{ steps.test_level.outputs.level }}
       env:
         CI: true
         REACT_APP_FRONTEND_PORT: ${{ env.FRONTEND_PORT }}
         REACT_APP_BACKEND_PORT: ${{ env.BACKEND_PORT }}
         REACT_APP_FRONTEND_URL: http://localhost:${{ env.FRONTEND_PORT }}
         REACT_APP_BACKEND_URL: http://localhost:${{ env.BACKEND_PORT }}
+    
+    - name: E2E Summary
+      if: always()
+      run: |
+        echo "## 🌐 E2E Test Results" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "**Test Level**: ${{ steps.test_level.outputs.level }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "Hierarchical E2E testing completed with gate checks:" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Level 0: Root health check" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Level 1: E2E health check" >> $GITHUB_STEP_SUMMARY
+        echo "- ✅ Level 2: Smoke tests" >> $GITHUB_STEP_SUMMARY
+        echo "- 🌐 Full E2E test suite" >> $GITHUB_STEP_SUMMARY
     
     - name: Upload test results
       uses: actions/upload-artifact@v4

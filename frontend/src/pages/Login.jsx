@@ -4,6 +4,9 @@ import { useDispatch, useSelector } from 'react-redux';
 import { login, clearError } from '../store/slices/authSlice';
 import { useTheme } from '../contexts/ThemeContext';
 import PasswordField from '../components/PasswordField';
+import TurtleLogo from '../components/TurtleLogo';
+import { Construction } from '@mui/icons-material';
+import { Popover, Box, Typography, IconButton, Tooltip } from '@mui/material';
 import './Login.css';
 
 const Login = () => {
@@ -14,6 +17,7 @@ const Login = () => {
   });
   const [formErrors, setFormErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
+  const [wipAnchor, setWipAnchor] = useState(null);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -127,6 +131,14 @@ const Login = () => {
     alert('Password reset will be implemented in Phase 2 with Firebase');
   };
 
+  const handleWipClick = (event) => {
+    setWipAnchor(event.currentTarget);
+  };
+
+  const handleWipClose = () => {
+    setWipAnchor(null);
+  };
+
   return (
     <div 
       className="login-container"
@@ -136,7 +148,10 @@ const Login = () => {
     >
       <div className="login-card">
         <div className="login-header">
-          <h1 style={{ color: colors.primary }}>Pxyc</h1>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '8px' }}>
+            <TurtleLogo color={colors.primary} size={48} />
+            <h1 style={{ color: colors.primary, margin: 0 }}>Turtle RCM</h1>
+          </div>
           <p>Behavioral Health RCM Platform</p>
         </div>
 
@@ -228,6 +243,19 @@ const Login = () => {
               'Sign In'
             )}
           </button>
+
+          <p
+            style={{
+              marginTop: '16px',
+              textAlign: 'center',
+              color: '#9ca3af',
+              fontSize: '13px',
+              fontStyle: 'italic',
+              fontWeight: '400',
+            }}
+          >
+            Log in to access user guide and documentation
+          </p>
         </div>
 
         <div className="login-footer">
@@ -272,16 +300,66 @@ const Login = () => {
               Learn about your patient rights →
             </a>
           </p>
-          <p>
-            Secure authentication powered by
-            <br />
-            <strong>Google Cloud Identity Platform</strong>
-          </p>
-          <p className="phase-notice">
-            Phase 2: Google Sign-In coming soon
-          </p>
+          <div style={{ marginTop: '16px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+            <p className="phase-notice" style={{ margin: 0 }}>
+              Google Auth
+            </p>
+            <Tooltip title="Work in Progress">
+              <IconButton
+                size="small"
+                onClick={handleWipClick}
+                sx={{
+                  color: '#424242',
+                  bgcolor: '#FFF9C4',
+                  border: '1px solid #F9A825',
+                  '&:hover': {
+                    bgcolor: '#FFF59D',
+                    color: '#212121'
+                  }
+                }}
+              >
+                <Construction fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </div>
         </div>
       </div>
+
+      {/* WIP Popover */}
+      <Popover
+        open={Boolean(wipAnchor)}
+        anchorEl={wipAnchor}
+        onClose={handleWipClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'center',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'center',
+        }}
+        PaperProps={{
+          sx: {
+            maxWidth: 320,
+            p: 2,
+            bgcolor: '#FFF9C4',
+            border: '2px solid #F9A825',
+            boxShadow: '0 4px 12px rgba(249, 168, 37, 0.3)'
+          }
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+          <Construction sx={{ color: '#F57F17', fontSize: 20, mt: 0.5 }} />
+          <Box>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: '#424242' }}>
+              Work in Progress
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#616161' }}>
+              Connect Firebase here
+            </Typography>
+          </Box>
+        </Box>
+      </Popover>
     </div>
   );
 };

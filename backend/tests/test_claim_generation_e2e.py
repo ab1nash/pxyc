@@ -14,7 +14,7 @@ from sqlalchemy.orm import sessionmaker
 import json
 from datetime import datetime, timedelta
 
-from main import app
+from app.main import app
 from app.database import Base, get_db
 from app.models.database_models import Patient, Session, User, UserRole
 from app.services.auth_service import AuthService
@@ -428,4 +428,3 @@ class TestClaimGenerationE2E:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v", "-s"])
-

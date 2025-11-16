@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.database import Base
-from main import app
+from app.main import app
 from app.core.auth_core.auth_middleware import get_current_auth_context, get_db_for_auth_context, AuthContext
 from unittest.mock import MagicMock
 
@@ -383,4 +383,3 @@ class TestErrorHandling:
         response = client.post("/api/v1/ai/rules/check-compliance", json=invalid_request)
         
         assert response.status_code == 422
-

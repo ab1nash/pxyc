@@ -30,7 +30,7 @@ tests/
 ### Unit Tests (with mocks)
 ```bash
 # Run all unit tests
-python run_tests.py
+./run_tests.sh --level unit
 
 # Run specific test file
 pytest tests/test_api_connection.py -v
@@ -42,7 +42,7 @@ pytest tests/test_api_connection.py --cov=app --cov-report=html
 ### Live API Tests (integration)
 ```bash
 # Run live API tests (requires running server)
-python run_live_tests.py
+./run_tests.sh --level integration
 
 # Run specific live test
 pytest tests/test_live_api.py -v

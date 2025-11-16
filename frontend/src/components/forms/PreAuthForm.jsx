@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   TextField,
@@ -23,7 +23,7 @@ const PreAuthForm = ({
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
   // Use formData as preAuths, with fallback to empty array
-  const preAuths = Array.isArray(formData) ? formData : [];
+  const preAuths = useMemo(() => Array.isArray(formData) ? formData : [], [formData]);
 
   // Debug logging
   useEffect(() => {
@@ -62,26 +62,6 @@ const PreAuthForm = ({
     if (onDataChange) {
       onDataChange(updated);
     }
-  };
-
-  const validatePreAuths = () => {
-    if (preAuths.length === 0) {
-      return false;
-    }
-
-    return preAuths.some(preAuth =>
-      preAuth.auth_number.trim() !== '' ||
-      preAuth.service_type.trim() !== '' ||
-      preAuth.approved_sessions > 0 ||
-      preAuth.used_sessions >= 0 ||
-      preAuth.start_date !== '' ||
-      preAuth.end_date !== ''
-    );
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    // Form submission is handled by FormWrapper
   };
 
   const handleCloseSnackbar = () => {
