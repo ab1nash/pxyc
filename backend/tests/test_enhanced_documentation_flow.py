@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base
-from app.main import app
+from main import app
 from app.models.database_models import User, Patient, Session as DBSession
 
 
@@ -237,4 +237,3 @@ if __name__ == "__main__":
     test_partial_enhanced_fields()
     
     print("\n✅ All tests passed!")
-

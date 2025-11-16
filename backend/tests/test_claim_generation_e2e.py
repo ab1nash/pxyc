@@ -14,7 +14,7 @@ from sqlalchemy.orm import sessionmaker
 import json
 from datetime import datetime, timedelta
 
-from app.main import app
+from main import app
 from app.database import Base, get_db
 from app.models.database_models import Patient, Session, User, UserRole
 from app.services.auth_service import AuthService

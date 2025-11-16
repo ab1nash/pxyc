@@ -375,7 +375,8 @@ class TestPatientPreAuthAPI:
     def client(self):
         """Test client"""
         try:
-            from app.main import app
+            from main import app
+
             return TestClient(app)
         except ImportError:
             pytest.skip("App module not available for API testing")
@@ -385,18 +386,18 @@ class TestPatientPreAuthAPI:
         """Test GET /api/v1/patients/ endpoint with pre-auths"""
         # This test requires a running database with sample data
         response = client.get("/api/v1/patients/?include_pre_auths=true")
-        
+
         # Should return 200
         assert response.status_code == 200
-        
+
         data = response.json()
         assert isinstance(data, list)
-        
+
         # Check that patients have pre_auths field
         for patient in data:
             assert "pre_auths" in patient
             assert isinstance(patient["pre_auths"], list)
-            
+
             # Check pre-auth structure if any exist
             for pre_auth in patient["pre_auths"]:
                 required_fields = [
@@ -410,12 +411,12 @@ class TestPatientPreAuthAPI:
     def test_get_patients_without_pre_auths_api(self, client):
         """Test GET /api/v1/patients/ endpoint without pre-auths"""
         response = client.get("/api/v1/patients/?include_pre_auths=false")
-        
+
         assert response.status_code == 200
-        
+
         data = response.json()
         assert isinstance(data, list)
-        
+
         # Check that patients have empty pre_auths arrays
         for patient in data:
             assert "pre_auths" in patient
@@ -425,12 +426,12 @@ class TestPatientPreAuthAPI:
     def test_get_patients_default_behavior(self, client):
         """Test that include_pre_auths defaults to true"""
         response = client.get("/api/v1/patients/")
-        
+
         assert response.status_code == 200
-        
+
         data = response.json()
         assert isinstance(data, list)
-        
+
         # Should include pre-auths by default
         for patient in data:
             assert "pre_auths" in patient

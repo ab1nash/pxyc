@@ -40,7 +40,8 @@ def test_core_imports():
 def test_app_initialization():
     """Verify FastAPI app can be initialized"""
     try:
-        from app.main import app
+        from main import app
+
         assert app is not None
         assert hasattr(app, 'routes')
         assert len(app.routes) > 0
@@ -76,4 +77,3 @@ def test_basic_api_health(client):
         assert "status" in data
     except Exception as e:
         pytest.fail(f"Health check failed: {e}")
-

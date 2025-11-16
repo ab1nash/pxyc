@@ -5,7 +5,7 @@ Endpoints for testing Vertex AI configuration and connectivity
 from fastapi import APIRouter, Depends
 from typing import Dict, Any
 from app.services.ai.vertex_test_service import VertexAITestService
-from app.api.dependencies import get_current_user
+from app.core.auth_core.auth_middleware import get_current_user
 
 router = APIRouter(prefix="/api/v1/vertex-test", tags=["vertex-ai-test"])
 
@@ -72,4 +72,3 @@ async def vertex_health_check(
         "storage": storage_result,
         "configuration": config
     }
-

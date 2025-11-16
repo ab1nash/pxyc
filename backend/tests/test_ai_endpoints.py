@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.database import Base
-from app.main import app
+from main import app
 from app.core.auth_core.auth_middleware import get_current_auth_context, get_db_for_auth_context, AuthContext
 from unittest.mock import MagicMock
 
