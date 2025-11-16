@@ -13,7 +13,7 @@ from sqlalchemy.orm import sessionmaker
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 try:
-    from app.main import app
+    from main import app
 except ImportError:
     # Fallback for when app module is not available
     app = None
