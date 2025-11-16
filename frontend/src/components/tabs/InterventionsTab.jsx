@@ -17,8 +17,15 @@ import {
   Button,
 } from '@mui/material';
 import { CheckCircle } from '@mui/icons-material';
+import AudioRecorder from '../AudioRecorder';
 
-const InterventionsTab = ({ interventionData = {}, onInterventionChange }) => {
+const InterventionsTab = ({
+  interventionData = {},
+  onInterventionChange,
+  formData = {},
+  onFormChange,
+  audioRecorderProps = {}
+}) => {
   
   const fillCommonDefaults = () => {
     const commonSession = {
@@ -93,6 +100,54 @@ const InterventionsTab = ({ interventionData = {}, onInterventionChange }) => {
 
   return (
     <Box sx={{ p: 2 }}>
+      {/* Audio Dictation - Only show if enabled */}
+      {audioRecorderProps.showAudioRecorder && (
+        <Paper sx={{ p: 2, mb: 2 }}>
+          <AudioRecorder
+            sessionId={audioRecorderProps.sessionId}
+            clinicId={audioRecorderProps.clinicId}
+            onTranscriptReady={audioRecorderProps.onTranscriptReady}
+            initialNotes={formData.notes || ''}
+            onNotesChange={(notes) => onFormChange('notes', notes)}
+          />
+        </Paper>
+      )}
+
+      {/* Assessment Section - Moved from Assessment Tab */}
+      <Paper sx={{ p: 2, mb: 2 }}>
+        <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+          Assessment & Diagnosis *
+        </Typography>
+        <Grid container spacing={2}>
+          <Grid item xs={12}>
+            <TextField
+              fullWidth
+              label="Assessment"
+              multiline
+              rows={4}
+              value={formData.assessment || ''}
+              onChange={(e) => onFormChange('assessment', e.target.value)}
+              required
+              data-testid="assessment"
+              helperText="Describe the patient's current condition, symptoms, and clinical observations"
+            />
+          </Grid>
+          <Grid item xs={12}>
+            <TextField
+              fullWidth
+              label="Diagnosis"
+              multiline
+              rows={3}
+              value={formData.diagnosis || ''}
+              onChange={(e) => onFormChange('diagnosis', e.target.value)}
+              required
+              data-testid="diagnosis"
+              helperText="Primary and secondary diagnoses with ICD-10 codes if known"
+            />
+          </Grid>
+        </Grid>
+      </Paper>
+
       <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
         <Alert severity="warning" sx={{ flex: 1 }}>
           <Typography variant="body2">

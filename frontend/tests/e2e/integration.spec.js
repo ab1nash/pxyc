@@ -41,7 +41,7 @@ test.describe('Integration Tests - Complete User Flows', () => {
       'Dashboard',
       'Patient Intake', 
       'Schedule',
-      'Medical Coding',
+      'Session Coding',
       'Claims'
     ];
 

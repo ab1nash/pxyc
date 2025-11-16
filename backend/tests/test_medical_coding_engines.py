@@ -1,8 +1,9 @@
 """
-Lean test suite for Medical Coding Engines
+Lean test suite for Session Coding Engines
 
 Tests the core functionality of diagnosis, procedure, and provider engines
 """
+
 import pytest
 from app.core.medical_coding.diagnosis_engine import DiagnosisCodingEngine
 from app.core.medical_coding.procedure_engine import ProcedureCodingEngine
@@ -249,4 +250,3 @@ def test_integration_orchestrator_flow():
     assert canonical_claim.service_lines[0].place_of_service == "11"
     assert canonical_claim.claim_totals.total_charges == 150.0
     assert len(canonical_claim.validation_errors) == 0
-

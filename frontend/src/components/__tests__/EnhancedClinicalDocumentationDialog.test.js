@@ -32,12 +32,6 @@ jest.mock('../tabs/InterventionsTab', () => {
   };
 });
 
-jest.mock('../tabs/AssessmentTab', () => {
-  return function MockAssessmentTab() {
-    return <div data-testid="assessment-tab">Assessment Tab</div>;
-  };
-});
-
 jest.mock('../tabs/TreatmentTab', () => {
   return function MockTreatmentTab() {
     return <div data-testid="treatment-tab">Treatment Tab</div>;
@@ -55,11 +49,12 @@ jest.mock('../tabs/CodesTab', () => {
   };
 });
 
-jest.mock('../tabs/NotesTab', () => {
-  return function MockNotesTab() {
-    return <div data-testid="notes-tab">Notes Tab</div>;
-  };
-});
+// Mock the API module
+jest.mock('../../services/api', () => ({
+  aiApi: {
+    getConfig: () => Promise.resolve({ data: { speech_to_text_enabled: false } })
+  }
+}));
 
 describe('EnhancedClinicalDocumentationDialog', () => {
   const defaultProps = {
@@ -87,24 +82,29 @@ describe('EnhancedClinicalDocumentationDialog', () => {
     expect(screen.getByText(/john doe/i)).toBeInTheDocument();
   });
 
-  test('shows all 8 tabs', () => {
+  test('shows all 5 tabs', async () => {
     render(<EnhancedClinicalDocumentationDialog {...defaultProps} />);
 
-    expect(screen.getByText('Audio Dictation')).toBeInTheDocument();
-    expect(screen.getByText('Mental Status Exam')).toBeInTheDocument();
-    expect(screen.getByText('Risk Assessment')).toBeInTheDocument();
-    expect(screen.getByText('Interventions & Progress')).toBeInTheDocument();
-    expect(screen.getByText('Assessment')).toBeInTheDocument();
-    expect(screen.getByText('Treatment Plan')).toBeInTheDocument();
-    expect(screen.getByText('Codes')).toBeInTheDocument();
-    expect(screen.getByText('Notes')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Interventions & Progress')).toBeInTheDocument();
+      expect(screen.getByText('Treatment Plan')).toBeInTheDocument();
+      expect(screen.getByText('Risk Assessment')).toBeInTheDocument();
+      expect(screen.getByText('Mental Status Exam')).toBeInTheDocument();
+      expect(screen.getByText('Codes')).toBeInTheDocument();
+    });
   });
 
-  test('switches tabs correctly', () => {
+  test('switches tabs correctly', async () => {
     render(<EnhancedClinicalDocumentationDialog {...defaultProps} />);
 
-    // Initially shows audio recorder (tab 0)
-    expect(screen.getByTestId('audio-recorder')).toBeInTheDocument();
+    await waitFor(() => {
+      // Initially shows Interventions tab (tab 0)
+      expect(screen.getByTestId('interventions-tab')).toBeInTheDocument();
+    });
+
+    // Click Treatment Plan tab
+    fireEvent.click(screen.getByText('Treatment Plan'));
+    expect(screen.getByTestId('treatment-tab')).toBeInTheDocument();
 
     // Click MSE tab
     fireEvent.click(screen.getByText('Mental Status Exam'));
@@ -123,11 +123,13 @@ describe('EnhancedClinicalDocumentationDialog', () => {
     expect(screen.getByText(/0%|[0-9]+%/)).toBeInTheDocument();
   });
 
-  test('disables save button when completion < 50%', () => {
+  test('enables save button', async () => {
     render(<EnhancedClinicalDocumentationDialog {...defaultProps} />);
 
-    const saveButton = screen.getByRole('button', { name: /save documentation/i });
-    expect(saveButton).toBeDisabled();
+    await waitFor(() => {
+      const saveButton = screen.getByRole('button', { name: /save documentation/i });
+      expect(saveButton).not.toBeDisabled();
+    });
   });
 
   test('handles undefined suggestedCptCodes gracefully', () => {

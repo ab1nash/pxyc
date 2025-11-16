@@ -22,6 +22,7 @@ import {
   LocationOn,
   AutoAwesome,
 } from '@mui/icons-material';
+import AIBadge from './AIBadge';
 
 const ComplianceCheckPanel = ({ result, loading, onRecheck }) => {
   if (loading) {
@@ -69,10 +70,15 @@ const ComplianceCheckPanel = ({ result, loading, onRecheck }) => {
     <Paper elevation={3} sx={{ p: 3, my: 2, borderLeft: 4, borderColor: result.compliant ? 'success.main' : 'warning.main' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <AutoAwesome color="primary" sx={{ fontSize: 28 }} />
           <Typography variant="h6" component="h3">
-            AI Compliance Check
+            Compliance Check
           </Typography>
+          <AIBadge
+            variant="chip"
+            label="AI-Powered"
+            size="small"
+            message="AI-powered compliance checking based on state and payer-specific billing rules. All results should be reviewed by billing staff."
+          />
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Chip

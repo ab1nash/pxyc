@@ -22,6 +22,7 @@ import {
   Search,
   ErrorOutline,
 } from '@mui/icons-material';
+import LoadingSpinner from './LoadingSpinner';
 
 const SessionsList = ({ 
   sessions = [], 
@@ -35,9 +36,9 @@ const SessionsList = ({
   const [codingFilter, setCodingFilter] = useState('all');
 
   const getDocumentationStatus = (session) => {
-    // Calculate documentation completeness based on 8 sections (same as dialog)
+    // Calculate documentation completeness based on 5 tabs (matching Enhanced Clinical Documentation Dialog)
     let completed = 0;
-    const total = 8;
+    const total = 5;
 
     // Try to parse composite note if available
     let compositeNote = null;
@@ -50,38 +51,28 @@ const SessionsList = ({
       // Not JSON, treat as plain notes
     }
 
-    // Section 1: Audio Dictation (optional)
-    if (compositeNote?.audio_transcript) completed++;
-
-    // Section 2: Interventions & Progress (required)
+    // Tab 0: Interventions & Progress (includes Assessment & Diagnosis) - Required
     const hasInterventions = (compositeNote?.interventions_used && compositeNote.interventions_used.length > 0) ||
       (session.interventions_used && session.interventions_used.length > 0);
     const hasProgress = compositeNote?.progress_toward_goals || session.progress_toward_goals;
-    if (hasInterventions && hasProgress) completed++;
+    const hasAssessment = session.assessment && session.diagnosis;
+    if (hasInterventions && hasProgress && hasAssessment) completed++;
 
-    // Section 3: Risk Assessment (required)
+    // Tab 1: Treatment Plan (optional)
+    if (session.treatment_plan) completed++;
+
+    // Tab 2: Risk Assessment (required)
     const hasRisk = compositeNote?.risk_assessment?.suicidal_ideation_status &&
       compositeNote?.risk_assessment?.si_overall_risk;
     if (hasRisk) completed++;
 
-    // Section 4: Mental Status Exam (optional)
+    // Tab 3: Mental Status Exam (optional)
     const hasMSE = compositeNote?.mental_status_exam &&
       Object.keys(compositeNote.mental_status_exam).length > 5;
     if (hasMSE) completed++;
 
-    // Section 5: Assessment (required)
-    if (session.assessment && session.diagnosis) completed++;
-
-    // Section 6: Treatment Plan (optional)
-    if (session.treatment_plan) completed++;
-
-    // Section 7: Codes (optional)
+    // Tab 4: Codes (optional)
     if (session.cpt_code || (session.cpt_codes && session.cpt_codes.length > 0)) completed++;
-
-    // Section 8: Notes (optional)
-    const hasNotes = (session.notes && session.notes.trim() && !compositeNote) ||
-      compositeNote?.legacy_notes;
-    if (hasNotes) completed++;
 
     let percentage = Math.round((completed / total) * 100);
 
@@ -182,14 +173,7 @@ const SessionsList = ({
   }, [sessions, searchQuery, statusFilter, codingFilter]);
 
   if (loading) {
-    return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 4 }}>
-        <CircularProgress size={40} sx={{ mb: 2 }} />
-        <Typography variant="body1" color="textSecondary">
-          Loading sessions...
-        </Typography>
-      </Box>
-    );
+    return <LoadingSpinner size={40} message="Loading sessions..." fullHeight={true} />;
   }
 
   if (sessions.length === 0) {
@@ -240,7 +224,7 @@ const SessionsList = ({
                 onChange={(e) => setStatusFilter(e.target.value)}
                 label="Documentation Status"
               >
-                <MenuItem value="all">All Statuses</MenuItem>
+                <MenuItem value="all">All</MenuItem>
                 <MenuItem value="complete">Complete</MenuItem>
                 <MenuItem value="mostly_complete">Mostly Complete</MenuItem>
                 <MenuItem value="partial">Partial</MenuItem>
@@ -257,9 +241,9 @@ const SessionsList = ({
                 onChange={(e) => setCodingFilter(e.target.value)}
                 label="Coding Status"
               >
-                <MenuItem value="all">All Codes</MenuItem>
-                <MenuItem value="coded">Fully Coded</MenuItem>
-                <MenuItem value="partial">Partial Codes</MenuItem>
+                <MenuItem value="all">All</MenuItem>
+                <MenuItem value="coded">Coded</MenuItem>
+                <MenuItem value="partial">Partly Coded</MenuItem>
                 <MenuItem value="not_coded">Not Coded</MenuItem>
               </Select>
             </FormControl>

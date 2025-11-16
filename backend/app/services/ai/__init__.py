@@ -1,5 +1,4 @@
 """
 AI Services
-Vertex AI-powered services for medical coding, rules engine, and denial management
+Vertex AI-powered services for session Coding, rules engine, and denial management
 """
-

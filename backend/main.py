@@ -159,6 +159,7 @@ from app.api import (
     medical_codes,
     scheduler,
     clinical_documentation,
+    documentation_engine,
     enums,
     auth,
     analytics,
@@ -185,6 +186,7 @@ app.include_router(
     prefix="/api/v1/clinical-documentation",
     tags=["clinical-documentation"],
 )
+app.include_router(documentation_engine.router)  # Prefix already defined in router
 app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["analytics"])
 app.include_router(
     prior_authorization.router,

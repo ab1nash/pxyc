@@ -49,8 +49,8 @@ const collapsedDrawerWidth = 64;
 const menuItems = [
   { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
   { text: 'Patient Intake', icon: <PeopleIcon />, path: '/patients' },
-  { text: 'Schedule', icon: <ScheduleIcon />, path: '/schedule' },
-  { text: 'Medical Coding', icon: <MedicalIcon />, path: '/medical-coding' },
+  { text: 'Appointments', icon: <ScheduleIcon />, path: '/schedule' },
+  { text: 'Session Coding', icon: <MedicalIcon />, path: '/medical-coding' },
   { text: 'Claims', icon: <ClaimsIcon />, path: '/claims' },
   { text: 'AI Services', icon: <AIManagementIcon />, path: '/ai-management', adminOnly: true },
   { text: 'Billing Rules', icon: <PolicyIcon />, path: '/rules-management', adminOnly: true },
@@ -299,7 +299,7 @@ const Layout = ({ children }) => {
             borderTop: '1px solid',
             borderColor: 'divider',
             backgroundColor: 'background.paper',
-            p: 2,
+            p: 1,
           }}>
             {/* Feedback button */}
             <Tooltip
@@ -319,7 +319,7 @@ const Layout = ({ children }) => {
                   fontWeight: 500,
                   cursor: 'pointer',
                   py: 1,
-                  px: 0,
+                  px: 1,
                   borderRadius: 1,
                   transition: 'background-color 0.2s',
                   '&:hover': {
@@ -330,7 +330,7 @@ const Layout = ({ children }) => {
                   },
                 }}
               >
-                <FeedbackIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                <FeedbackIcon sx={{ fontSize: '1rem', color: 'text.secondary' }} />
                 {!isCollapsed && (
                   <Typography
                     variant="body2"
@@ -338,6 +338,8 @@ const Layout = ({ children }) => {
                       fontSize: '0.875rem',
                       fontWeight: 500,
                       color: 'text.secondary',
+                      lineHeight: '1rem',
+                      mt: 0.25,
                     }}
                   >
                     Send us feedback
@@ -361,9 +363,9 @@ const Layout = ({ children }) => {
                 fontSize: '0.875rem',
                 fontWeight: 500,
                 py: 1,
-                px: 0,
+                px: 1,
               }}>
-                <BusinessIcon sx={{ fontSize: 16 }} />
+                <BusinessIcon sx={{ fontSize: '1rem', color: 'text.secondary', pb: '3px' }} />
                 {!isCollapsed && (
                   <Typography
                     variant="body2"

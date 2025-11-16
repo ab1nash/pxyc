@@ -26,7 +26,6 @@ import {
   Card,
   CardContent,
   Alert,
-  CircularProgress,
   Tabs,
   Tab,
   Tooltip,
@@ -41,7 +40,6 @@ import {
   Add,
   Description,
   TrendingUp,
-  TrendingDown,
   AttachMoney,
   Receipt,
   Assessment,
@@ -51,6 +49,8 @@ import { useNavigate } from 'react-router-dom';
 import { claimApi, enumsApi } from '../services/api';
 import GenerateClaimDialog from '../components/GenerateClaimDialog';
 import claimOrchestratorApi from '../services/claimOrchestratorApi';
+import BruceBanner from '../components/BruceBanner';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const Claims = () => {
   const navigate = useNavigate();
@@ -295,9 +295,7 @@ const Claims = () => {
 
         <TabPanel value={tabValue} index={0}>
           {loading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-              <CircularProgress />
-            </Box>
+            <LoadingSpinner size={40} message="Loading claims..." fullHeight={true} />
           ) : (
             <TableContainer>
               <Table>
@@ -381,6 +379,10 @@ const Claims = () => {
         </TabPanel>
 
         <TabPanel value={tabValue} index={1}>
+          <BruceBanner
+            title="Analytics - Work in Progress"
+            message="The Analytics module is actively being developed. Some features may be incomplete or subject to change."
+          />
           {analytics && (
             <>
               <Box sx={{ mb: 3, p: 2, bgcolor: 'background.paper', borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>

@@ -14,17 +14,8 @@ import { fetchPatients } from '../store/slices/patientSlice';
 import { fetchUsers } from '../store/slices/userSlice';
 import { clinicalDocumentationApi, sessionApi } from '../services/api';
 import SessionsList from '../components/SessionsList';
-import ClinicalDocumentationDialog from '../components/ClinicalDocumentationDialog';
 import EnhancedClinicalDocumentationDialog from '../components/EnhancedClinicalDocumentationDialog';
-
-// ============================================================================
-// FEATURE FLAG: AI-Powered Documentation Engine
-// ============================================================================
-// Set to true to enable AI-powered enhanced documentation (Phase 2)
-// Set to false to use legacy documentation dialog
-// Toggle this constant to switch between old/new UI - no other changes needed
-const USE_ENHANCED_DOCUMENTATION = true;
-// ============================================================================
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const MedicalCoding = () => {
   const dispatch = useDispatch();
@@ -39,25 +30,6 @@ const MedicalCoding = () => {
   const [error, setError] = useState(null);
   const [selectedSession, setSelectedSession] = useState(null);
   const [documentationDialog, setDocumentationDialog] = useState(false);
-  // const [tabValue, setTabValue] = useState(0);
-
-  // Form states
-  const [formData, setFormData] = useState({
-    assessment: '',
-    diagnosis: '',
-    treatment_plan: '',
-    notes: '',
-    dsm_code: '',
-    dsm_description: '',
-    icd_code: '',
-    icd_description: '',
-    cpt_codes: [],
-    modifiers: [],
-    dsm_codes: [],
-    icd_codes: [],
-  });
-
-  const [suggestedCptCodes, setSuggestedCptCodes] = useState([]);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
   // Load initial data
@@ -137,21 +109,6 @@ const MedicalCoding = () => {
       setLoadingDocumentation(true);
       const response = await clinicalDocumentationApi.getDocumentation(session.id);
       setSelectedSession(response.data);
-      setFormData({
-        assessment: response.data.assessment || '',
-        diagnosis: response.data.diagnosis || '',
-        treatment_plan: response.data.treatment_plan || '',
-        notes: response.data.notes || '',
-        dsm_code: '',
-        dsm_description: '',
-        icd_code: '',
-        icd_description: '',
-        cpt_codes: response.data.cpt_codes || [],
-        modifiers: response.data.modifiers || [],
-        dsm_codes: response.data.dsm_codes || [],
-        icd_codes: response.data.icd_codes || [],
-      });
-      setSuggestedCptCodes(response.data.suggested_cpt_codes || []);
       setDocumentationDialog(true);
     } catch (err) {
       console.error('Error loading documentation:', err);
@@ -160,74 +117,12 @@ const MedicalCoding = () => {
     }
   };
 
-  const handleFormChange = useCallback((field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  }, []);
-
-  const handleAddDsmCode = useCallback(() => {
-    if (!formData.dsm_code.trim()) return;
-
-    const newDsmCode = {
-      code: formData.dsm_code.trim(),
-      description: formData.dsm_description.trim(),
-      id: Date.now() // Simple ID for React key
-    };
-
-    setFormData(prev => ({
-      ...prev,
-      dsm_codes: [...(prev.dsm_codes || []), newDsmCode],
-      dsm_code: '',
-      dsm_description: ''
-    }));
-  }, [formData.dsm_code, formData.dsm_description]);
-
-  const handleAddIcdCode = useCallback(() => {
-    if (!formData.icd_code.trim()) return;
-
-    const newIcdCode = {
-      code: formData.icd_code.trim(),
-      description: formData.icd_description.trim(),
-      id: Date.now() // Simple ID for React key
-    };
-
-    setFormData(prev => ({
-      ...prev,
-      icd_codes: [...(prev.icd_codes || []), newIcdCode],
-      icd_code: '',
-      icd_description: ''
-    }));
-  }, [formData.icd_code, formData.icd_description]);
-
-  const handleSelectCptCode = useCallback((cptCode) => {
-    setFormData(prev => ({
-      ...prev,
-      cpt_codes: [cptCode.code],
-      modifiers: cptCode.modifiers || []
-    }));
-  }, []);
-
-  const handleRemoveDsmCode = useCallback((codeId) => {
-    setFormData(prev => ({
-      ...prev,
-      dsm_codes: (prev.dsm_codes || []).filter(code => code.id !== codeId)
-    }));
-  }, []);
-
-  const handleRemoveIcdCode = useCallback((codeId) => {
-    setFormData(prev => ({
-      ...prev,
-      icd_codes: (prev.icd_codes || []).filter(code => code.id !== codeId)
-    }));
-  }, []);
-
   const handleSubmit = async (compositeNoteData) => {
     try {
       setLoadingDocumentation(true);
 
       if (selectedSession) {
-        // Use compositeNoteData if provided (from enhanced dialog), otherwise use formData
-        const dataToSave = compositeNoteData || formData;
-        await clinicalDocumentationApi.updateDocumentation(selectedSession.id, dataToSave);
+        await clinicalDocumentationApi.updateDocumentation(selectedSession.id, compositeNoteData);
         setSnackbar({ open: true, message: 'Clinical documentation updated successfully', severity: 'success' });
 
         // Close dialog after successful save
@@ -254,7 +149,7 @@ const MedicalCoding = () => {
       <Paper sx={{ p: 3 }}>
         <Typography variant="h4" component="h1" gutterBottom>
           <Psychology sx={{ mr: 1, verticalAlign: 'middle' }} />
-          Medical Coding
+          Session Coding
         </Typography>
 
         {error && (
@@ -280,32 +175,13 @@ const MedicalCoding = () => {
           searchParams={searchParams}
         />
 
-        {/* Conditional rendering based on feature flag */}
-        {USE_ENHANCED_DOCUMENTATION ? (
-          <EnhancedClinicalDocumentationDialog
-            open={documentationDialog}
-            onClose={() => setDocumentationDialog(false)}
-            selectedSession={selectedSession}
-            onSubmit={handleSubmit}
-            loadingDocumentation={loadingDocumentation}
-          />
-        ) : (
-            <ClinicalDocumentationDialog
-              open={documentationDialog}
-              onClose={() => setDocumentationDialog(false)}
-              selectedSession={selectedSession}
-              formData={formData}
-              onFormChange={handleFormChange}
-              onAddDsmCode={handleAddDsmCode}
-              onAddIcdCode={handleAddIcdCode}
-              onRemoveDsmCode={handleRemoveDsmCode}
-              onRemoveIcdCode={handleRemoveIcdCode}
-              onSelectCptCode={handleSelectCptCode}
-              suggestedCptCodes={suggestedCptCodes}
-              onSubmit={handleSubmit}
-              loadingDocumentation={loadingDocumentation}
-            />
-        )}
+        <EnhancedClinicalDocumentationDialog
+          open={documentationDialog}
+          onClose={() => setDocumentationDialog(false)}
+          selectedSession={selectedSession}
+          onSubmit={handleSubmit}
+          loadingDocumentation={loadingDocumentation}
+        />
 
         {/* Snackbar for notifications */}
         <Snackbar

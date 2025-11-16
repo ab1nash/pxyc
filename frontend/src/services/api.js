@@ -185,6 +185,9 @@ export const aiApi = {
   },
   deleteBillingRule: (ruleId) => api.delete(`/api/v1/ai/rules/${ruleId}`),
   
+  // Medical Code Updates
+  fetchMedicalCodeUpdates: () => api.post('/api/v1/ai/medical-codes/fetch-updates'),
+
   // Denial Prediction
   predictDenialRisk: (request) => api.post('/api/v1/ai/denial/predict-risk', request),
   

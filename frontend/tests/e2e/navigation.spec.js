@@ -11,7 +11,7 @@ test.describe('Navigation Flow', () => {
       { text: 'Dashboard', expectedTitle: 'Dashboard' },
       { text: 'Patient Intake', expectedTitle: 'Patient Intake' },
       { text: 'Schedule', expectedTitle: 'Schedule' },
-      { text: 'Medical Coding', expectedTitle: 'Medical Coding' },
+      { text: 'Session Coding', expectedTitle: 'Session Coding' },
       { text: 'Claims', expectedTitle: 'Claims' }
     ];
 
@@ -53,7 +53,7 @@ test.describe('Navigation Flow', () => {
 
   test('should display app branding consistently', async ({ page }) => {
     // Check that the app title is visible on all pages
-    const pages = ['Dashboard', 'Patient Intake', 'Schedule', 'Medical Coding', 'Claims'];
+    const pages = ['Dashboard', 'Patient Intake', 'Schedule', 'Session Coding', 'Claims'];
     
     for (const pageName of pages) {
       await page.click(`text=${pageName}`);

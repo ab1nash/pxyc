@@ -114,6 +114,23 @@ async def transcribe_audio(
                 detail=result.get("message", "Transcription failed")
             )
 
+        # Track usage in AI management
+        ai_mgmt.track_usage(
+            clinic_id=auth_context.clinic_id,
+            service_name="speech_to_text",
+            operation="transcribe",
+            user_id=auth_context.user_id,
+            input_tokens=0,  # Audio doesn't have tokens
+            output_tokens=result.get("word_count", 0),
+            success=True,
+            processing_time_ms=result.get("processing_time_ms"),
+            metadata={
+                "session_id": session_id,
+                "word_count": result.get("word_count", 0),
+                "confidence": result.get("confidence", 0.0),
+            },
+        )
+
         return TranscribeResponse(
             success=True,
             transcript=result["transcript"],

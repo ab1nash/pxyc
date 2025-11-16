@@ -14,7 +14,7 @@ test.describe('Pxyc App - Basic Flows', () => {
     await expect(page.locator('text=Dashboard')).toBeVisible();
     await expect(page.locator('text=Patient Intake')).toBeVisible();
     await expect(page.locator('text=Schedule')).toBeVisible();
-    await expect(page.locator('text=Medical Coding')).toBeVisible();
+    await expect(page.locator('text=Session Coding')).toBeVisible();
     await expect(page.locator('text=Claims')).toBeVisible();
     
     // Check that dashboard content is displayed
@@ -33,9 +33,9 @@ test.describe('Pxyc App - Basic Flows', () => {
     await page.click('text=Schedule');
     await expect(page.locator('h1:has-text("Schedule")')).toBeVisible();
     
-    // Test navigation to Medical Coding
-    await page.click('text=Medical Coding');
-    await expect(page.locator('h1:has-text("Medical Coding")')).toBeVisible();
+    // Test navigation to Session Coding
+    await page.click('text=Session Coding');
+    await expect(page.locator('h1:has-text("Session Coding")')).toBeVisible();
     
     // Test navigation to Claims
     await page.click('text=Claims');
@@ -48,7 +48,7 @@ test.describe('Pxyc App - Basic Flows', () => {
 
   test('should have responsive navigation', async ({ page }) => {
     // Check that navigation items are clickable and have proper styling
-    const navItems = ['Dashboard', 'Patient Intake', 'Schedule', 'Medical Coding', 'Claims'];
+    const navItems = ['Dashboard', 'Patient Intake', 'Schedule', 'Session Coding', 'Claims'];
     
     for (const item of navItems) {
       const navItem = page.locator(`text=${item}`);

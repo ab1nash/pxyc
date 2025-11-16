@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { completePatientIntakeFlow, loginAsDoctor } = require('./helpers/test-helpers');
 
-test.describe('Medical Coding Module', () => {
+test.describe('Session Coding Module', () => {
   test.beforeEach(async ({ page }) => {
     await loginAsDoctor(page);
   });
@@ -22,7 +22,7 @@ test.describe('Medical Coding Module', () => {
     await page.selectOption('[data-testid="service-type"]', 'INDIVIDUAL_THERAPY');
     await page.click('[data-testid="save-appointment-btn"]');
     
-    // Navigate to medical coding for this session
+    // Navigate to session Coding for this session
     await page.click('[data-testid="appointment-2024-01-15-10:00"]');
     await page.click('[data-testid="clinical-documentation-btn"]');
     
@@ -89,7 +89,7 @@ test.describe('Medical Coding Module', () => {
     await page.selectOption('[data-testid="service-type"]', 'INDIVIDUAL_THERAPY');
     await page.click('[data-testid="save-appointment-btn"]');
     
-    // Navigate to medical coding
+    // Navigate to session Coding
     await page.click('[data-testid="appointment-2024-01-16-11:00"]');
     await page.click('[data-testid="clinical-documentation-btn"]');
     
@@ -111,7 +111,7 @@ test.describe('Medical Coding Module', () => {
   });
 
   test('System validates required fields before saving', async ({ page }) => {
-    // Navigate to medical coding
+    // Navigate to session Coding
     await page.goto('/schedule');
     await page.click('[data-testid="appointment-2024-01-15-10:00"]');
     await page.click('[data-testid="clinical-documentation-btn"]');
@@ -138,7 +138,7 @@ test.describe('Medical Coding Module', () => {
     await page.check('[data-testid="is-telehealth"]');
     await page.click('[data-testid="save-appointment-btn"]');
     
-    // Navigate to medical coding
+    // Navigate to session Coding
     await page.click('[data-testid="appointment-2024-01-17-15:00"]');
     await page.click('[data-testid="clinical-documentation-btn"]');
     

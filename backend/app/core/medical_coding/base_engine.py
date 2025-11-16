@@ -7,12 +7,12 @@ from typing import Any, Dict
 
 class BaseEngine(ABC):
     """
-    Abstract base class for all medical coding engines.
-    
-    Each engine processes a specific aspect of medical coding
+    Abstract base class for all session Coding engines.
+
+    Each engine processes a specific aspect of session Coding
     (diagnosis, procedure, provider info, etc.)
     """
-    
+
     def __init__(self, clinic_id: str):
         """
         Initialize engine with clinic context
@@ -21,7 +21,7 @@ class BaseEngine(ABC):
             clinic_id: Clinic identifier for multi-tenant data access
         """
         self.clinic_id = clinic_id
-    
+
     @abstractmethod
     def process(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -34,7 +34,7 @@ class BaseEngine(ABC):
             Dictionary with processed/enriched data
         """
         pass
-    
+
     def validate(self, data: Dict[str, Any]) -> bool:
         """
         Validate processed data (optional override)
@@ -46,9 +46,8 @@ class BaseEngine(ABC):
             True if valid, False otherwise
         """
         return True
-    
+
     def log(self, message: str, level: str = "INFO"):
         """Helper method for logging"""
         # Can integrate with app logging_core later
         print(f"[{level}] {self.__class__.__name__}: {message}")
-

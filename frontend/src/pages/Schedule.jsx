@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Container,
   Paper,
@@ -27,6 +27,7 @@ import {
   ToggleButtonGroup,
   Chip,
   CircularProgress,
+  InputAdornment,
 } from '@mui/material';
 import {
   CalendarToday,
@@ -40,6 +41,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Code,
+  Search,
 } from '@mui/icons-material';
 import { Calendar as BigCalendar, momentLocalizer } from 'react-big-calendar';
 import moment from 'moment';
@@ -50,6 +52,7 @@ import { fetchPatients } from '../store/slices/patientSlice';
 import { fetchUsers } from '../store/slices/userSlice';
 import { schedulerApi, enumsApi } from '../services/api';
 import axios from 'axios';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const localizer = momentLocalizer(moment);
 
@@ -205,7 +208,10 @@ const Schedule = () => {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [view, setView] = useState('week');
   const [viewMode, setViewMode] = useState('calendar');
-  const [listDateRange, setListDateRange] = useState('day');
+
+  // Search and filter states
+  const [searchQuery, setSearchQuery] = useState('');
+  const [preAuthFilter, setPreAuthFilter] = useState('all');
 
 
   // Dialog states
@@ -245,7 +251,7 @@ const Schedule = () => {
 
   useEffect(() => {
     loadAppointments();
-  }, [selectedDate, viewMode, listDateRange]);
+  }, [selectedDate, viewMode, view]);
 
   const loadServiceTypes = async () => {
     try {
@@ -256,19 +262,43 @@ const Schedule = () => {
     }
   };
 
+  // Filter and search appointments
+  const filteredAppointments = useMemo(() => {
+    let filtered = [...appointments];
+
+    // Search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(apt =>
+        apt.patient_name?.toLowerCase().includes(query) ||
+        apt.doctor_name?.toLowerCase().includes(query) ||
+        apt.service_type?.toLowerCase().includes(query) ||
+        apt.notes?.toLowerCase().includes(query)
+      );
+    }
+
+    // Pre-auth filter
+    if (preAuthFilter !== 'all') {
+      filtered = filtered.filter(apt => {
+        const preAuthInfo = apt.pre_auth_info;
+
+        if (preAuthFilter === 'needed') return !preAuthInfo;
+        if (preAuthFilter === 'expired') return preAuthInfo?.is_expired;
+        if (preAuthFilter === 'low_sessions') return preAuthInfo?.remaining_sessions <= 2 && !preAuthInfo?.is_expired;
+        if (preAuthFilter === 'active') return preAuthInfo && !preAuthInfo?.is_expired && preAuthInfo?.remaining_sessions > 2;
+        return true;
+      });
+    }
+
+    return filtered;
+  }, [appointments, searchQuery, preAuthFilter]);
+
   const loadAppointments = async () => {
     try {
       setLoading(true);
 
-      let startDate, endDate;
-      if (viewMode === 'list') {
-        startDate = moment(selectedDate).startOf(listDateRange).format('YYYY-MM-DD');
-        endDate = moment(selectedDate).endOf(listDateRange).format('YYYY-MM-DD');
-      } else {
-        startDate = moment(selectedDate).startOf('month').format('YYYY-MM-DD');
-        endDate = moment(selectedDate).endOf('month').format('YYYY-MM-DD');
-      }
-
+      const startDate = moment(selectedDate).startOf(view).format('YYYY-MM-DD');
+      const endDate = moment(selectedDate).endOf(view).format('YYYY-MM-DD');
 
       const response = await schedulerApi.getAppointments({ start_date: startDate, end_date: endDate });
       setAppointments(response.data.appointments || []);
@@ -418,7 +448,7 @@ const Schedule = () => {
   };
 
   const handleOpenMedicalCoding = (appointment, sameTab = false) => {
-    // Open Medical Coding page with the session ID
+    // Open Session Coding page with the session ID
     const medicalCodingUrl = `/medical-coding?sessionId=${appointment.id}`;
     if (sameTab) {
       // Navigate in the same tab
@@ -613,54 +643,47 @@ const Schedule = () => {
     );
   };
 
-  const CustomToolbar = (toolbar) => (
-    <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Typography variant="h6">
-        {moment(toolbar.date).format('MMMM YYYY')}
-      </Typography>
-      <Box>
-        <Button
-          variant={toolbar.view === 'month' ? 'contained' : 'outlined'}
-          size="small"
-          onClick={() => toolbar.onView('month')}
-          sx={{ mr: 1 }}
+  const CustomToolbar = (toolbar) => {
+    const getTitle = () => {
+      if (toolbar.view === 'day') {
+        return moment(toolbar.date).format('dddd, MMMM D, YYYY');
+      }
+      if (toolbar.view === 'week') {
+        const start = moment(toolbar.date).startOf('week').format('MMM D');
+        const end = moment(toolbar.date).endOf('week').format('MMM D, YYYY');
+        return `${start} - ${end}`;
+      }
+      if (toolbar.view === 'month') {
+        return moment(toolbar.date).format('MMMM YYYY');
+      }
+    };
+
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, p: 1, borderRadius: 1 }}>
+        <Box>
+          <IconButton onClick={() => toolbar.onNavigate('PREV')}>
+            <ChevronLeft />
+          </IconButton>
+          <IconButton onClick={() => toolbar.onNavigate('NEXT')}>
+            <ChevronRight />
+          </IconButton>
+        </Box>
+        <Typography variant="h6">
+          {getTitle()}
+        </Typography>
+        <ToggleButtonGroup
+          value={toolbar.view}
+          exclusive
+          onChange={(e, newView) => { if (newView) toolbar.onView(newView) }}
+          aria-label="date range"
         >
-          Month
-        </Button>
-        <Button
-          variant={toolbar.view === 'week' ? 'contained' : 'outlined'}
-          size="small"
-          onClick={() => toolbar.onView('week')}
-          sx={{ mr: 1 }}
-        >
-          Week
-        </Button>
-        <Button
-          variant={toolbar.view === 'day' ? 'contained' : 'outlined'}
-          size="small"
-          onClick={() => toolbar.onView('day')}
-          sx={{ mr: 1 }}
-        >
-          Day
-        </Button>
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={() => toolbar.onNavigate('PREV')}
-          sx={{ mr: 1 }}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={() => toolbar.onNavigate('NEXT')}
-        >
-          Next
-        </Button>
+          <ToggleButton value="day" aria-label="day view">Day</ToggleButton>
+          <ToggleButton value="week" aria-label="week view">Week</ToggleButton>
+          <ToggleButton value="month" aria-label="month view">Month</ToggleButton>
+        </ToggleButtonGroup>
       </Box>
-    </Box>
-  );
+    );
+  };
 
   const eventPropGetter = (event) => ({
     style: getEventStyle(event),
@@ -672,7 +695,7 @@ const Schedule = () => {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
           <Typography variant="h4" component="h1">
             <CalendarToday sx={{ mr: 1, verticalAlign: 'middle' }} />
-            Schedule
+            Appointments
           </Typography>
           <Box>
             <ToggleButtonGroup
@@ -711,11 +734,58 @@ const Schedule = () => {
           </Alert>
         )}
 
-        {viewMode === 'calendar' ? (
+        {/* Search and Filters */}
+        <Paper sx={{ p: 2, mb: 3 }}>
+          <Grid container spacing={2} alignItems="center">
+            <Grid item xs={12} md={6}>
+              <TextField
+                fullWidth
+                size="small"
+                placeholder="Search by patient, doctor, service type, or notes..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Search />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </Grid>
+
+            <Grid item xs={12} md={4}>
+              <FormControl fullWidth size="small">
+                <InputLabel>Pre-Authorization Status</InputLabel>
+                <Select
+                  value={preAuthFilter}
+                  onChange={(e) => setPreAuthFilter(e.target.value)}
+                  label="Pre-Authorization Status"
+                >
+                  <MenuItem value="all">All Appointments</MenuItem>
+                  <MenuItem value="needed">Pre-Auth Needed</MenuItem>
+                  <MenuItem value="expired">Pre-Auth Expired</MenuItem>
+                  <MenuItem value="low_sessions">Low Sessions (≤2)</MenuItem>
+                  <MenuItem value="active">Active Pre-Auth</MenuItem>
+                </Select>
+              </FormControl>
+            </Grid>
+
+            <Grid item xs={12} md={2}>
+              <Typography variant="caption" color="textSecondary">
+                {filteredAppointments.length} of {appointments.length}
+              </Typography>
+            </Grid>
+          </Grid>
+        </Paper>
+
+        {loading ? (
+          <LoadingSpinner size={40} message="Loading appointments..." fullHeight={true} />
+        ) : viewMode === 'calendar' ? (
           <Box sx={{ height: '600px' }}>
             <BigCalendar
               localizer={localizer}
-              events={appointments.map(apt => ({
+                events={filteredAppointments.map(apt => ({
                 id: apt.id,
                 title: apt.patient_name,
                 start: new Date(`${apt.session_date}T${apt.session_time}`),
@@ -743,11 +813,11 @@ const Schedule = () => {
           </Box>
         ) : (
           <AppointmentListView
-            appointments={appointments}
+                appointments={filteredAppointments}
             selectedDate={selectedDate}
             onDateChange={setSelectedDate}
-            dateRange={listDateRange}
-            onDateRangeChange={setListDateRange}
+                dateRange={view}
+                onDateRangeChange={setView}
             onAppointmentSelect={handleSelectEvent}
           />
         )}
@@ -974,7 +1044,7 @@ const Schedule = () => {
                 data-testid="medical-coding-same-tab-btn"
                 sx={{ mr: 1 }}
               >
-                Medical Coding (Same Tab)
+                Session Coding (Same Tab)
               </Button>
               <Button
                 onClick={() => handleOpenMedicalCoding(appointmentDetails, false)}
@@ -982,7 +1052,7 @@ const Schedule = () => {
                 startIcon={<Code />}
                 data-testid="medical-coding-new-tab-btn"
               >
-                Medical Coding (New Tab)
+                Session Coding (New Tab)
               </Button>
             </Box>
           </DialogActions>

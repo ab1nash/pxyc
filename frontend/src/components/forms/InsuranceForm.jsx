@@ -8,6 +8,7 @@ import {
   Select,
   MenuItem,
 } from '@mui/material';
+import BruceBanner from '../BruceBanner';
 
 const InsuranceForm = ({
   formData = {},
@@ -45,6 +46,10 @@ const InsuranceForm = ({
 
   return (
     <Box sx={{ mt: 2 }}>
+      <BruceBanner
+        title="Add documents here"
+        message="Upload insurance cards and related documents in this section."
+      />
       <Grid container spacing={2}>
         <Grid item xs={12}>
           <TextField

@@ -16,7 +16,6 @@ import {
   Button,
   Grid,
   TextField,
-  CircularProgress,
   Alert,
   Dialog,
   DialogTitle,
@@ -47,6 +46,7 @@ import claimOrchestratorApi from '../services/claimOrchestratorApi';
 import { aiApi } from '../services/api';
 import ComplianceCheckPanel from '../components/ComplianceCheckPanel';
 import { Policy } from '@mui/icons-material';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const ClaimReview = () => {
   const { claimId } = useParams();
@@ -204,9 +204,8 @@ const ClaimReview = () => {
 
   if (loading && !claim) {
     return (
-      <Container maxWidth="lg" sx={{ mt: 4, textAlign: 'center' }}>
-        <CircularProgress />
-        <Typography sx={{ mt: 2 }}>Loading claim...</Typography>
+      <Container maxWidth="lg" sx={{ mt: 4 }}>
+        <LoadingSpinner size={40} message="Loading claim..." fullHeight={true} />
       </Container>
     );
   }

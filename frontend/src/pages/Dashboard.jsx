@@ -24,20 +24,42 @@ import {
   DialogContent,
   DialogActions,
   IconButton,
+  Collapse,
+  LinearProgress,
+  Tooltip,
+  Menu,
+  MenuItem,
+  Checkbox,
+  ListItemIcon,
+  Popover,
 } from '@mui/material';
 import {
   People as PeopleIcon,
-  Schedule as ScheduleIcon,
   Warning as WarningIcon,
   Search as SearchIcon,
   Person as PersonIcon,
-  Block as BlockIcon,
   Edit as EditIcon,
   Close as CloseIcon,
+  CalendarToday,
+  Psychology,
+  AttachMoney,
+  TrendingUp,
+  ExpandMore,
+  ExpandLess,
+  Info,
+  CheckCircle,
+  Settings as SettingsIcon,
+  Visibility,
+  VisibilityOff,
+  Construction,
 } from '@mui/icons-material';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchPatients } from '../store/slices/patientSlice';
 import { useNavigate } from 'react-router-dom';
+import { schedulerApi, sessionApi, claimApi } from '../services/api';
+import claimOrchestratorApi from '../services/claimOrchestratorApi';
+import moment from 'moment';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const Dashboard = () => {
   const dispatch = useDispatch();
@@ -53,9 +75,125 @@ const Dashboard = () => {
   const [patientDetails, setPatientDetails] = useState(null);
   const [patientDialog, setPatientDialog] = useState(false);
 
+  // State for additional dashboard data
+  const [upcomingAppointments, setUpcomingAppointments] = useState([]);
+  const [recentSessions, setRecentSessions] = useState([]);
+  const [claimsAnalytics, setClaimsAnalytics] = useState(null);
+  const [infoExpanded, setInfoExpanded] = useState(false);
+
+  // Loading states for each section
+  const [appointmentsLoading, setAppointmentsLoading] = useState(false);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+
+  // Dashboard customization
+  const [settingsAnchor, setSettingsAnchor] = useState(null);
+  const [wipAnchor, setWipAnchor] = useState(null);
+  const [wipMessage, setWipMessage] = useState('');
+  const [visibleSections, setVisibleSections] = useState(() => {
+    const saved = localStorage.getItem('dashboardSections');
+    return saved ? JSON.parse(saved) : {
+      quickInfo: true,
+      upcomingAppointments: true,
+      sessionsToCoding: true,
+      claimsAnalytics: true,
+      patients: true,
+      alerts: true,
+    };
+  });
+
   useEffect(() => {
     dispatch(fetchPatients('default_clinic'));
+    if (visibleSections.upcomingAppointments) loadUpcomingAppointments();
+    if (visibleSections.sessionsToCoding) loadRecentSessions();
+    if (visibleSections.claimsAnalytics) loadClaimsAnalytics();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch]);
+
+  const toggleSection = (section) => {
+    const newSections = {
+      ...visibleSections,
+      [section]: !visibleSections[section],
+    };
+    setVisibleSections(newSections);
+    localStorage.setItem('dashboardSections', JSON.stringify(newSections));
+  };
+
+  const handleSettingsOpen = (event) => {
+    setSettingsAnchor(event.currentTarget);
+  };
+
+  const handleSettingsClose = () => {
+    setSettingsAnchor(null);
+  };
+
+  const toggleAllSections = (show) => {
+    const newSections = Object.keys(visibleSections).reduce((acc, key) => {
+      acc[key] = show;
+      return acc;
+    }, {});
+    setVisibleSections(newSections);
+    localStorage.setItem('dashboardSections', JSON.stringify(newSections));
+  };
+
+  const handleWipClick = (event, message) => {
+    setWipAnchor(event.currentTarget);
+    setWipMessage(message);
+  };
+
+  const handleWipClose = () => {
+    setWipAnchor(null);
+    setWipMessage('');
+  };
+
+  const loadUpcomingAppointments = async () => {
+    try {
+      setAppointmentsLoading(true);
+      const today = moment().format('YYYY-MM-DD');
+      const nextWeek = moment().add(7, 'days').format('YYYY-MM-DD');
+      const response = await schedulerApi.getAppointments({ start_date: today, end_date: nextWeek });
+      const appointments = response.data.appointments || [];
+      setUpcomingAppointments(appointments.slice(0, 5));
+    } catch (err) {
+      console.error('Error loading appointments:', err);
+    } finally {
+      setAppointmentsLoading(false);
+    }
+  };
+
+  const loadRecentSessions = async () => {
+    try {
+      setSessionsLoading(true);
+      const response = await sessionApi.getSessions('default_clinic');
+      const sessionsData = response.data?.data || response.data || response || [];
+      const sessions = Array.isArray(sessionsData) ? sessionsData : [];
+      const incompleteSessions = sessions.filter(s => s.completion_percentage < 100).slice(0, 5);
+      setRecentSessions(incompleteSessions);
+    } catch (err) {
+      console.error('Error loading sessions:', err);
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  const loadClaimsAnalytics = async () => {
+    try {
+      setAnalyticsLoading(true);
+      const response = await claimOrchestratorApi.getSummary();
+      setClaimsAnalytics(response.data);
+    } catch (err) {
+      console.error('Error loading claims analytics:', err);
+      try {
+        const response = await claimApi.getClaimsAnalytics('default_clinic');
+        const analyticsData = response.data?.data || response.data || response || null;
+        setClaimsAnalytics(analyticsData);
+      } catch (fallbackErr) {
+        console.error('Fallback analytics also failed:', fallbackErr);
+      }
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  };
 
   // Filter patients based on search term
   const filteredPatients = patients.filter(patient => {
@@ -186,38 +324,238 @@ const Dashboard = () => {
     setCurrentPage(1); // Reset to first page when searching
   };
 
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+    }).format(amount || 0);
+  };
+
   const stats = [
     {
       title: 'Total Patients',
       value: totalPatients,
       icon: <PeopleIcon sx={{ fontSize: 40 }} />,
       color: '#1976d2',
+      wip: false,
+    },
+    {
+      title: 'Upcoming Appointments',
+      value: upcomingAppointments.length,
+      icon: <CalendarToday sx={{ fontSize: 40 }} />,
+      color: '#9c27b0',
+      wip: false,
+    },
+    {
+      title: 'Sessions to Code',
+      value: recentSessions.length,
+      icon: <Psychology sx={{ fontSize: 40 }} />,
+      color: '#ff9800',
+      wip: false,
     },
     {
       title: 'Expiring Pre-Auths',
       value: expiringPreAuths.length,
       icon: <WarningIcon sx={{ fontSize: 40 }} />,
       color: '#d32f2f',
-    },
-    {
-      title: 'Expired Pre-Auths',
-      value: expiredPreAuths.length,
-      icon: <BlockIcon sx={{ fontSize: 40 }} />,
-      color: '#f44336',
-    },
-    {
-      title: 'Active Pre-Auths',
-      value: activePreAuths.length,
-      icon: <ScheduleIcon sx={{ fontSize: 40 }} />,
-      color: '#388e3c',
+      wip: false,
     },
   ];
 
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Dashboard
-      </Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Typography variant="h4" component="h1">
+          Dashboard
+        </Typography>
+        <Tooltip title="Customize Dashboard">
+          <IconButton onClick={handleSettingsOpen} color="primary">
+            <SettingsIcon />
+          </IconButton>
+        </Tooltip>
+      </Box>
+
+      {/* Dashboard Settings Menu */}
+      <Menu
+        anchorEl={settingsAnchor}
+        open={Boolean(settingsAnchor)}
+        onClose={handleSettingsClose}
+        PaperProps={{
+          sx: { width: 280 }
+        }}
+      >
+        <MenuItem disabled>
+          <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+            Dashboard Sections
+          </Typography>
+        </MenuItem>
+        <Divider />
+        <Box sx={{ px: 2, py: 1, display: 'flex', gap: 1 }}>
+          <Button
+            size="small"
+            variant="outlined"
+            fullWidth
+            onClick={() => toggleAllSections(true)}
+          >
+            Show All
+          </Button>
+          <Button
+            size="small"
+            variant="outlined"
+            fullWidth
+            onClick={() => toggleAllSections(false)}
+          >
+            Hide All
+          </Button>
+        </Box>
+        <Divider sx={{ my: 1 }} />
+        <MenuItem onClick={() => toggleSection('quickInfo')}>
+          <ListItemIcon>
+            {visibleSections.quickInfo ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
+          </ListItemIcon>
+          <ListItemText>Quick Info Panel</ListItemText>
+          <Checkbox checked={visibleSections.quickInfo} size="small" />
+        </MenuItem>
+        <MenuItem onClick={() => toggleSection('claimsAnalytics')}>
+          <ListItemIcon>
+            {visibleSections.claimsAnalytics ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
+          </ListItemIcon>
+          <ListItemText>Claims Analytics</ListItemText>
+          <Checkbox checked={visibleSections.claimsAnalytics} size="small" />
+        </MenuItem>
+        <MenuItem onClick={() => toggleSection('patients')}>
+          <ListItemIcon>
+            {visibleSections.patients ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
+          </ListItemIcon>
+          <ListItemText>Patients List</ListItemText>
+          <Checkbox checked={visibleSections.patients} size="small" />
+        </MenuItem>
+        <MenuItem onClick={() => toggleSection('alerts')}>
+          <ListItemIcon>
+            {visibleSections.alerts ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
+          </ListItemIcon>
+          <ListItemText>Alerts & Notifications</ListItemText>
+          <Checkbox checked={visibleSections.alerts} size="small" />
+        </MenuItem>
+        <MenuItem onClick={() => toggleSection('upcomingAppointments')}>
+          <ListItemIcon>
+            {visibleSections.upcomingAppointments ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
+          </ListItemIcon>
+          <ListItemText>Upcoming Appointments</ListItemText>
+          <Checkbox checked={visibleSections.upcomingAppointments} size="small" />
+        </MenuItem>
+        <MenuItem onClick={() => toggleSection('sessionsToCoding')}>
+          <ListItemIcon>
+            {visibleSections.sessionsToCoding ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
+          </ListItemIcon>
+          <ListItemText>Sessions to Code</ListItemText>
+          <Checkbox checked={visibleSections.sessionsToCoding} size="small" />
+        </MenuItem>
+      </Menu>
+
+      {/* Collapsible Info Summary Section */}
+      {visibleSections.quickInfo && (
+        <Paper
+          variant="outlined"
+          sx={{
+            mb: 3,
+            overflow: 'hidden',
+            border: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          <Box
+            sx={{
+              p: 2,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              cursor: 'pointer',
+              bgcolor: 'background.paper',
+              borderBottom: infoExpanded ? '1px solid' : 'none',
+              borderColor: 'divider',
+              '&:hover': { bgcolor: 'action.hover' }
+            }}
+            onClick={() => setInfoExpanded(!infoExpanded)}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <Info sx={{ mr: 1, color: 'primary.main' }} />
+              <Typography variant="h6" color="text.primary">
+                Dashboard Quick Info
+              </Typography>
+            </Box>
+            {infoExpanded ? <ExpandLess color="action" /> : <ExpandMore color="action" />}
+          </Box>
+          <Collapse in={infoExpanded}>
+            <Box sx={{ p: 3, bgcolor: 'background.default' }}>
+              <Grid container spacing={2}>
+                <Grid item xs={12} md={6}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1 }}>
+                    Overview
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                    This dashboard provides a real-time overview of your practice. Monitor patient pre-authorizations,
+                    upcoming appointments, sessions requiring documentation, and claims analytics all in one place.
+                  </Typography>
+                  <Divider sx={{ my: 2 }} />
+                  <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1 }}>
+                    Quick Actions
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    <Button size="small" variant="outlined" onClick={() => navigate('/patients')}>
+                      Add Patient
+                    </Button>
+                    <Button size="small" variant="outlined" onClick={() => navigate('/schedule')}>
+                      Schedule
+                    </Button>
+                    <Button size="small" variant="outlined" onClick={() => navigate('/medical-coding')}>
+                      Session Coding
+                    </Button>
+                    <Button size="small" variant="outlined" onClick={() => navigate('/claims')}>
+                      Claims
+                    </Button>
+                  </Box>
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1 }}>
+                    Key Metrics
+                  </Typography>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Typography variant="body2">Active Pre-Auths:</Typography>
+                      <Chip label={activePreAuths.length} color="success" size="small" />
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Typography variant="body2">Expired Pre-Auths:</Typography>
+                      <Chip label={expiredPreAuths.length} color="error" size="small" />
+                    </Box>
+                    {claimsAnalytics?.kpis && (
+                      <>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <Typography variant="body2">First-Pass Acceptance:</Typography>
+                          <Chip
+                            label={`${claimsAnalytics.kpis.first_pass_acceptance_rate?.toFixed(1)}%`}
+                            color={claimsAnalytics.kpis.first_pass_acceptance_rate >= 95 ? "success" : "warning"}
+                            size="small"
+                          />
+                        </Box>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <Typography variant="body2">Denial Rate:</Typography>
+                          <Chip
+                            label={`${claimsAnalytics.kpis.denial_rate?.toFixed(1)}%`}
+                            color={claimsAnalytics.kpis.denial_rate <= 5 ? "success" : "warning"}
+                            size="small"
+                          />
+                        </Box>
+                      </>
+                    )}
+                  </Box>
+                </Grid>
+              </Grid>
+            </Box>
+          </Collapse>
+        </Paper>
+      )}
       
       <Grid container spacing={3}>
         {stats.map((stat, index) => (
@@ -232,18 +570,156 @@ const Dashboard = () => {
                     {stat.value}
                   </Typography>
                 </Box>
-                <Typography color="text.secondary">
-                  {stat.title}
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Typography color="text.secondary">
+                    {stat.title}
+                  </Typography>
+                  {stat.wip && (
+                    <Tooltip title="Work in Progress">
+                      <IconButton
+                        size="small"
+                        onClick={(e) => handleWipClick(e, stat.wipMessage)}
+                        sx={{
+                          ml: 1,
+                          color: '#424242',
+                          bgcolor: '#FFF9C4',
+                          border: '1px solid #F9A825',
+                          '&:hover': {
+                            bgcolor: '#FFF59D',
+                            color: '#212121'
+                          }
+                        }}
+                      >
+                        <Construction fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </Box>
               </CardContent>
             </Card>
           </Grid>
         ))}
       </Grid>
 
+      {/* Claims Analytics Summary */}
+      {visibleSections.claimsAnalytics && (analyticsLoading ? (
+        <Grid container spacing={3} sx={{ mt: 1 }}>
+          <Grid item xs={12}>
+            <Paper sx={{ p: 3 }}>
+              <LoadingSpinner size={30} message="Loading claims analytics..." />
+            </Paper>
+          </Grid>
+        </Grid>
+      ) : claimsAnalytics?.kpis && (
+        <Grid container spacing={3} sx={{ mt: 1 }}>
+          <Grid item xs={12} md={4}>
+            <Card sx={{ background: 'linear-gradient(135deg, #6bb990 0%, #4a9474 100%)', color: 'white', position: 'relative' }}>
+              <CardContent>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CheckCircle fontSize="small" />
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      First-Pass Acceptance
+                    </Typography>
+                  </Box>
+                  <Tooltip title="Connect Payer Modules">
+                    <IconButton
+                      size="small"
+                      onClick={(e) => handleWipClick(e, 'Connect payer integration modules here to enable automated claims submission and real-time acceptance tracking.')}
+                      sx={{
+                        color: '#424242',
+                        bgcolor: '#FFF9C4',
+                        border: '1px solid #F9A825',
+                        '&:hover': {
+                          bgcolor: '#FFF59D',
+                          color: '#212121'
+                        }
+                      }}
+                    >
+                      <Construction fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+                <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                  {claimsAnalytics.kpis.first_pass_acceptance_rate?.toFixed(1)}%
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <Card sx={{ background: 'linear-gradient(135deg, #64a89d 0%, #4f8b82 100%)', color: 'white', position: 'relative' }}>
+              <CardContent>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <AttachMoney fontSize="small" />
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      Total Charges (30d)
+                    </Typography>
+                  </Box>
+                  <Tooltip title="Connect Payer Modules">
+                    <IconButton
+                      size="small"
+                      onClick={(e) => handleWipClick(e, 'Connect payer integration modules here to sync billing data and track charges across all payers automatically.')}
+                      sx={{
+                        color: '#424242',
+                        bgcolor: '#FFF9C4',
+                        border: '1px solid #F9A825',
+                        '&:hover': {
+                          bgcolor: '#FFF59D',
+                          color: '#212121'
+                        }
+                      }}
+                    >
+                      <Construction fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+                <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                  {formatCurrency(claimsAnalytics.kpis.total_charges_last_30_days)}
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <Card sx={{ background: 'linear-gradient(135deg, #6db387 0%, #579970 100%)', color: 'white', position: 'relative' }}>
+              <CardContent>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <TrendingUp fontSize="small" />
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      Total Payments (30d)
+                    </Typography>
+                  </Box>
+                  <Tooltip title="Connect Payer Modules">
+                    <IconButton
+                      size="small"
+                      onClick={(e) => handleWipClick(e, 'Connect payer integration modules here to receive automated payment notifications and reconciliation updates.')}
+                      sx={{
+                        color: '#424242',
+                        bgcolor: '#FFF9C4',
+                        border: '1px solid #F9A825',
+                        '&:hover': {
+                          bgcolor: '#FFF59D',
+                          color: '#212121'
+                        }
+                      }}
+                    >
+                      <Construction fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+                <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                  {formatCurrency(claimsAnalytics.kpis.total_payments_last_30_days)}
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+      ))}
 
       <Grid container spacing={3} sx={{ mt: 2 }}>
-        <Grid item xs={12} md={6}>
+        {visibleSections.patients && (
+          <Grid item xs={12} md={visibleSections.alerts ? 6 : 12}>
           <Paper sx={{ p: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Typography variant="h6">
@@ -328,8 +804,10 @@ const Dashboard = () => {
             )}
           </Paper>
         </Grid>
+        )}
 
-        <Grid item xs={12} md={6}>
+        {visibleSections.alerts && (
+          <Grid item xs={12} md={visibleSections.patients ? 6 : 12}>
           <Paper sx={{ p: 3 }}>
             <Typography variant="h6" gutterBottom>
               Alerts & Notifications
@@ -389,7 +867,169 @@ const Dashboard = () => {
             )}
           </Paper>
         </Grid>
+        )}
       </Grid>
+
+      {/* Additional Dashboard Sections */}
+      {(visibleSections.upcomingAppointments || visibleSections.sessionsToCoding) && (
+        <Grid container spacing={3} sx={{ mt: 2 }}>
+          {/* Upcoming Appointments */}
+          {visibleSections.upcomingAppointments && (
+            <Grid item xs={12} md={visibleSections.sessionsToCoding ? 6 : 12}>
+              <Paper sx={{ p: 3 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                  <Typography variant="h6">
+                    <CalendarToday sx={{ mr: 1, verticalAlign: 'middle', fontSize: 20 }} />
+                    Upcoming Appointments
+                  </Typography>
+                  <Button
+                    size="small"
+                    onClick={() => navigate('/schedule')}
+                  >
+                    View All
+                  </Button>
+                </Box>
+                {appointmentsLoading ? (
+                  <LoadingSpinner size={30} message="Loading appointments..." />
+                ) : upcomingAppointments.length > 0 ? (
+                  <List sx={{ maxHeight: 400, overflow: 'auto' }}>
+                    {upcomingAppointments.map((apt) => (
+                      <ListItem key={apt.id} disablePadding>
+                        <ListItemButton
+                          sx={{
+                            border: '1px solid #e0e0e0',
+                            borderRadius: 1,
+                            mb: 1,
+                            '&:hover': {
+                              backgroundColor: '#f5f5f5',
+                              borderColor: '#1976d2'
+                            }
+                          }}
+                        >
+                          <ListItemText
+                            primary={
+                              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
+                                  {apt.patient_name}
+                                </Typography>
+                                {apt.is_telehealth && (
+                                  <Chip label="Telehealth" size="small" color="primary" />
+                                )}
+                              </Box>
+                            }
+                            secondary={
+                              <Box>
+                                <Typography variant="body2" color="text.secondary">
+                                  {moment(`${apt.session_date}T${apt.session_time}`).format('MMM D, YYYY h:mm A')}
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                  {apt.service_type.replace(/_/g, ' ')} - {apt.duration} min
+                                </Typography>
+                              </Box>
+                            }
+                          />
+                        </ListItemButton>
+                      </ListItem>
+                    ))}
+                  </List>
+                ) : (
+                  <Typography color="text.secondary">
+                    No upcoming appointments in the next 7 days.
+                  </Typography>
+                )}
+              </Paper>
+            </Grid>
+          )}
+
+          {/* Sessions Requiring Documentation */}
+          {visibleSections.sessionsToCoding && (
+            <Grid item xs={12} md={visibleSections.upcomingAppointments ? 6 : 12}>
+              <Paper sx={{ p: 3 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                  <Typography variant="h6">
+                    <Psychology sx={{ mr: 1, verticalAlign: 'middle', fontSize: 20 }} />
+                    Sessions to Code
+                  </Typography>
+                  <Button
+                    size="small"
+                    onClick={() => navigate('/medical-coding')}
+                  >
+                    View All
+                  </Button>
+                </Box>
+                {sessionsLoading ? (
+                  <LoadingSpinner size={30} message="Loading sessions..." />
+                ) : recentSessions.length > 0 ? (
+                  <List sx={{ maxHeight: 400, overflow: 'auto' }}>
+                    {recentSessions.map((session) => (
+                      <ListItem key={session.id} disablePadding>
+                        <ListItemButton
+                          sx={{
+                            border: '1px solid #e0e0e0',
+                            borderRadius: 1,
+                            mb: 1,
+                            '&:hover': {
+                              backgroundColor: '#f5f5f5',
+                              borderColor: '#1976d2'
+                            }
+                          }}
+                          onClick={() => navigate(`/medical-coding?sessionId=${session.id}`)}
+                        >
+                          <ListItemText
+                            primary={
+                              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
+                                  {session.patient_name || 'Unknown Patient'}
+                                </Typography>
+                                <Chip
+                                  label={`${session.completion_percentage}%`}
+                                  size="small"
+                                  sx={{
+                                    bgcolor: session.completion_percentage === 100 ? '#81c784' : '#FFF9C4',
+                                    color: session.completion_percentage === 100 ? '#1b5e20' : '#424242',
+                                    border: session.completion_percentage === 100 ? '1px solid #66bb6a' : '1px solid #F9A825',
+                                    fontWeight: 600
+                                  }}
+                                />
+                              </Box>
+                            }
+                            secondary={
+                              <Box>
+                                <Typography variant="body2" color="text.secondary">
+                                  {moment(`${session.session_date}T${session.session_time}`).format('MMM D, YYYY')}
+                                </Typography>
+                                <Box sx={{ mt: 1, mb: 0.5 }}>
+                                  <LinearProgress
+                                    variant="determinate"
+                                    value={session.completion_percentage}
+                                    sx={{
+                                      height: 6,
+                                      borderRadius: 3,
+                                      bgcolor: '#FFF9C4',
+                                      border: '1px solid #F9A825',
+                                      '& .MuiLinearProgress-bar': {
+                                        bgcolor: session.completion_percentage === 100 ? '#81c784' : '#F57F17'
+                                      }
+                                    }}
+                                  />
+                                </Box>
+                              </Box>
+                            }
+                          />
+                        </ListItemButton>
+                      </ListItem>
+                    ))}
+                  </List>
+                ) : (
+                  <Typography color="text.secondary">
+                    All sessions are fully documented!
+                  </Typography>
+                )}
+              </Paper>
+            </Grid>
+          )}
+        </Grid>
+      )}
 
       {/* Patient Details Dialog */}
       <Dialog
@@ -664,6 +1304,42 @@ const Dashboard = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* WIP Popover */}
+      <Popover
+        open={Boolean(wipAnchor)}
+        anchorEl={wipAnchor}
+        onClose={handleWipClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'center',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'center',
+        }}
+        PaperProps={{
+          sx: {
+            maxWidth: 320,
+            p: 2,
+            bgcolor: '#FFF9C4',
+            border: '2px solid #F9A825',
+            boxShadow: '0 4px 12px rgba(249, 168, 37, 0.3)'
+          }
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+          <Construction sx={{ color: '#F57F17', fontSize: 20, mt: 0.5 }} />
+          <Box>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: '#424242' }}>
+              Work in Progress
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#616161' }}>
+              {wipMessage}
+            </Typography>
+          </Box>
+        </Box>
+      </Popover>
     </Container>
   );
 };

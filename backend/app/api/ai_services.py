@@ -664,3 +664,44 @@ async def delete_billing_rule(
     db.commit()
 
     return {"success": True, "message": "Billing rule deactivated successfully"}
+
+
+@router.post("/medical-codes/fetch-updates")
+async def fetch_medical_code_updates(
+    auth_context: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_for_auth_context),
+):
+    """
+    Fetch latest DSM-5 and ICD-10-CM code updates
+    Checks for new codes, deprecated codes, and changes
+    Admin only
+    """
+    if auth_context.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can fetch medical code updates",
+        )
+
+    from app.services.ai.medical_code_update_service import MedicalCodeUpdateService
+
+    try:
+        service = MedicalCodeUpdateService()
+        result = service.fetch_code_updates(
+            clinic_id=auth_context.clinic_id,
+            user_id=auth_context.user_id,
+        )
+
+        return {
+            "success": True,
+            "new_codes": result.get("new_codes", []),
+            "deprecated_codes": result.get("deprecated_codes", []),
+            "changed_codes": result.get("changed_codes", []),
+            "summary": result.get("summary", ""),
+            "processing_time_ms": result.get("processing_time_ms", 0),
+            "last_check_date": datetime.utcnow().isoformat(),
+        }
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to fetch medical code updates: {str(e)}",
+        )

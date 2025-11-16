@@ -11,19 +11,16 @@ import {
   Tabs,
   Tab,
   Alert,
-  Chip,
   Badge,
 } from '@mui/material';
-import { CheckCircle, ErrorOutline } from '@mui/icons-material';
+import { CheckCircle } from '@mui/icons-material';
 import { ErrorBoundary } from './ErrorBoundary';
-import AudioRecorder from './AudioRecorder';
-import AssessmentTab from './tabs/AssessmentTab';
 import MentalStatusExamTab from './tabs/MentalStatusExamTab';
 import RiskAssessmentTab from './tabs/RiskAssessmentTab';
 import InterventionsTab from './tabs/InterventionsTab';
 import TreatmentTab from './tabs/TreatmentTab';
 import CodesTab from './tabs/CodesTab';
-import NotesTab from './tabs/NotesTab';
+import { aiApi } from '../services/api';
 
 const EnhancedClinicalDocumentationDialog = ({
   open = false,
@@ -41,10 +38,27 @@ const EnhancedClinicalDocumentationDialog = ({
     dsm_codes: [],
     icd_codes: [],
     cpt_codes: [],
-    modifiers: []
+    modifiers: [],
+    icd_code: '',
+    icd_description: '',
+    cpt_code: '',
+    cpt_description: ''
   });
   const [validationResult, setValidationResult] = useState(null);
-  const [suggestedCptCodes, setSuggestedCptCodes] = useState([]);
+  const [aiConfig, setAiConfig] = useState(null);
+
+  // Fetch AI config when dialog opens
+  useEffect(() => {
+    if (open) {
+      aiApi.getConfig().then(response => {
+        setAiConfig(response.data);
+      }).catch(err => {
+        console.error('Failed to fetch AI config:', err);
+        // Set default config if fetch fails
+        setAiConfig({ speech_to_text_enabled: false });
+      });
+    }
+  }, [open]);
 
   // Reset state when a new session is selected
   useEffect(() => {
@@ -69,10 +83,13 @@ const EnhancedClinicalDocumentationDialog = ({
         dsm_codes: selectedSession.dsm_codes || [],
         icd_codes: selectedSession.icd_codes || [],
         cpt_codes: selectedSession.cpt_codes || [],
-        modifiers: selectedSession.modifiers || []
+        modifiers: selectedSession.modifiers || [],
+        icd_code: '',
+        icd_description: '',
+        cpt_code: '',
+        cpt_description: ''
       });
       setValidationResult(null);
-      setSuggestedCptCodes(selectedSession.suggested_cpt_codes || []);
     }
   }, [selectedSession?.id]);
 
@@ -82,56 +99,10 @@ const EnhancedClinicalDocumentationDialog = ({
 
   const handleTranscriptReady = useCallback((transcriptData) => {
     setAudioTranscript(transcriptData.transcript);
-    // Auto-advance to next tab after transcription
-    setActiveTab(1);
   }, []);
 
   const handleFormChange = useCallback((field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-  }, []);
-
-  const handleAddDsmCode = useCallback(() => {
-    if (!formData.dsm_code?.trim()) return;
-    const newCode = {
-      code: formData.dsm_code.trim(),
-      description: formData.dsm_description?.trim() || '',
-      id: Date.now()
-    };
-    setFormData(prev => ({
-      ...prev,
-      dsm_codes: [...(prev.dsm_codes || []), newCode],
-      dsm_code: '',
-      dsm_description: ''
-    }));
-  }, [formData.dsm_code, formData.dsm_description]);
-
-  const handleAddIcdCode = useCallback(() => {
-    if (!formData.icd_code?.trim()) return;
-    const newCode = {
-      code: formData.icd_code.trim(),
-      description: formData.icd_description?.trim() || '',
-      id: Date.now()
-    };
-    setFormData(prev => ({
-      ...prev,
-      icd_codes: [...(prev.icd_codes || []), newCode],
-      icd_code: '',
-      icd_description: ''
-    }));
-  }, [formData.icd_code, formData.icd_description]);
-
-  const handleRemoveDsmCode = useCallback((codeId) => {
-    setFormData(prev => ({
-      ...prev,
-      dsm_codes: (prev.dsm_codes || []).filter(c => c.id !== codeId)
-    }));
-  }, []);
-
-  const handleRemoveIcdCode = useCallback((codeId) => {
-    setFormData(prev => ({
-      ...prev,
-      icd_codes: (prev.icd_codes || []).filter(c => c.id !== codeId)
-    }));
   }, []);
 
   const handleSelectCptCode = useCallback((cptCode) => {
@@ -141,6 +112,12 @@ const EnhancedClinicalDocumentationDialog = ({
       modifiers: cptCode.modifiers || []
     }));
   }, []);
+
+  // Create handleInputChange wrapper to match CodesTab expected API
+  const handleInputChange = useCallback((event) => {
+    const { name, value } = event.target;
+    handleFormChange(name, value);
+  }, [handleFormChange]);
 
   const handleSubmit = useCallback(async () => {
     // Compose the complete clinical note
@@ -174,13 +151,16 @@ const EnhancedClinicalDocumentationDialog = ({
 
   const getTabStatus = (tabIndex) => {
     switch (tabIndex) {
-      case 0: // Audio
-        return { complete: !!audioTranscript, required: false };
-      case 1: // Interventions - Required
+      case 0: // Interventions & Progress - Required
         return { 
-          complete: (interventionData.interventions_used || []).length > 0 && interventionData.progress_toward_goals,
+          complete: (interventionData.interventions_used || []).length > 0 &&
+            interventionData.progress_toward_goals &&
+            !!formData.assessment &&
+            !!formData.diagnosis,
           required: true 
         };
+      case 1: // Treatment
+        return { complete: !!formData.treatment_plan, required: false };
       case 2: // Risk - Required
         return { 
           complete: !!riskData.suicidal_ideation_status && !!riskData.si_overall_risk,
@@ -188,14 +168,8 @@ const EnhancedClinicalDocumentationDialog = ({
         };
       case 3: // MSE
         return { complete: Object.keys(mseData).length > 5, required: false };
-      case 4: // Assessment - Required
-        return { complete: !!formData.assessment && !!formData.diagnosis, required: true };
-      case 5: // Treatment
-        return { complete: !!formData.treatment_plan, required: false };
-      case 6: // Codes
+      case 4: // Codes
         return { complete: (formData.cpt_codes || []).length > 0, required: false };
-      case 7: // Notes
-        return { complete: !!formData.notes, required: false };
       default:
         return { complete: false, required: false };
     }
@@ -203,9 +177,9 @@ const EnhancedClinicalDocumentationDialog = ({
 
   const getCompletionStatus = () => {
     let completed = 0;
-    let total = 8;
+    let total = 5;
     
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 5; i++) {
       if (getTabStatus(i).complete) completed++;
     }
     
@@ -268,14 +242,11 @@ const EnhancedClinicalDocumentationDialog = ({
               sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}
             >
               {[
-                { label: 'Audio Dictation', index: 0 },
-                { label: 'Interventions & Progress', index: 1 },
+                  { label: 'Interventions & Progress', index: 0 },
+                  { label: 'Treatment Plan', index: 1 },
                 { label: 'Risk Assessment', index: 2 },
                 { label: 'Mental Status Exam', index: 3 },
-                { label: 'Assessment', index: 4 },
-                { label: 'Treatment Plan', index: 5 },
-                { label: 'Codes', index: 6 },
-                { label: 'Notes', index: 7 },
+                  { label: 'Codes', index: 4 },
               ].map(tab => {
                 const status = getTabStatus(tab.index);
                 
@@ -322,67 +293,59 @@ const EnhancedClinicalDocumentationDialog = ({
             <ErrorBoundary>
               <Box sx={{ minHeight: '400px', maxHeight: '60vh', overflowY: 'auto' }}>
                 {activeTab === 0 && (
-                <AudioRecorder
-                  sessionId={selectedSession?.id}
-                  clinicId={selectedSession?.clinic_id}
-                  onTranscriptReady={handleTranscriptReady}
-                />
-              )}
+                    <InterventionsTab
+                      interventionData={interventionData}
+                      onInterventionChange={setInterventionData}
+                      formData={formData}
+                      onFormChange={handleFormChange}
+                      audioRecorderProps={{
+                        sessionId: selectedSession?.id,
+                        clinicId: selectedSession?.clinic_id,
+                        onTranscriptReady: handleTranscriptReady,
+                        showAudioRecorder: aiConfig?.speech_to_text_enabled
+                      }}
+                    />
+                  )}
 
-              {activeTab === 1 && (
-                <InterventionsTab
-                  interventionData={interventionData}
-                  onInterventionChange={setInterventionData}
-                />
-              )}
+                  {activeTab === 1 && (
+                    <TreatmentTab
+                      formData={formData}
+                      onFormChange={handleFormChange}
+                    />
+                  )}
 
-              {activeTab === 2 && (
-                <RiskAssessmentTab
-                  riskData={riskData}
-                  onRiskChange={setRiskData}
-                />
-              )}
+                  {activeTab === 2 && (
+                    <RiskAssessmentTab
+                      riskData={riskData}
+                      onRiskChange={setRiskData}
+                    />
+                  )}
 
-              {activeTab === 3 && (
-                <MentalStatusExamTab
-                  mseData={mseData}
-                  onMseChange={setMseData}
-                />
-              )}
+                  {activeTab === 3 && (
+                    <MentalStatusExamTab
+                      mseData={mseData}
+                      onMseChange={setMseData}
+                    />
+                  )}
 
-              {activeTab === 4 && (
-                <AssessmentTab
-                  formData={formData}
-                  onFormChange={handleFormChange}
-                />
-              )}
-
-              {activeTab === 5 && (
-                <TreatmentTab
-                  formData={formData}
-                  onFormChange={handleFormChange}
-                />
-              )}
-
-              {activeTab === 6 && (
-                <CodesTab
-                  formData={formData}
-                  onFormChange={handleFormChange}
-                  onAddDsmCode={handleAddDsmCode}
-                  onAddIcdCode={handleAddIcdCode}
-                  onRemoveDsmCode={handleRemoveDsmCode}
-                  onRemoveIcdCode={handleRemoveIcdCode}
-                  onSelectCptCode={handleSelectCptCode}
-                  suggestedCptCodes={suggestedCptCodes}
-                />
-              )}
-
-              {activeTab === 7 && (
-                <NotesTab
-                  formData={formData}
-                  onFormChange={handleFormChange}
-                />
-              )}
+                  {activeTab === 4 && (
+                    <CodesTab
+                      formData={formData}
+                      handleInputChange={handleInputChange}
+                      handleSelectCptCode={handleSelectCptCode}
+                      sessionData={selectedSession}
+                      documentation={{
+                        subjective_report: interventionData.subjective_report,
+                        audio_transcript: audioTranscript,
+                        interventions_used: interventionData.interventions_used,
+                        content_of_therapy: interventionData.content_of_therapy,
+                        progress_toward_goals: interventionData.progress_toward_goals,
+                        mental_status_exam: mseData,
+                        risk_assessment: riskData,
+                        standardized_assessments: selectedSession?.standardized_assessments || []
+                      }}
+                    />
+                  )}
               </Box>
             </ErrorBoundary>
 

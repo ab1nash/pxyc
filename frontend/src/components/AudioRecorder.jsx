@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   Box,
   Button,
@@ -6,27 +6,40 @@ import {
   CircularProgress,
   Alert,
   LinearProgress,
-  Chip,
+  TextField,
+  Snackbar,
 } from '@mui/material';
 import {
   Mic,
   Stop,
   PlayArrow,
+  Pause,
   Delete,
 } from '@mui/icons-material';
 import api from '../services/api';
+import { sessionApi } from '../services/api';
+import AIBadge from './AIBadge';
 
-const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
+const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady, initialNotes = '', onNotesChange }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [audioBlob, setAudioBlob] = useState(null);
   const [transcript, setTranscript] = useState('');
+  const [notes, setNotes] = useState(initialNotes);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [error, setError] = useState(null);
   const [recordingDuration, setRecordingDuration] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [saveSnackbar, setSaveSnackbar] = useState({ open: false, message: '' });
   
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
   const timerRef = useRef(null);
+  const audioRef = useRef(null);
+
+  // Sync with external notes changes
+  useEffect(() => {
+    setNotes(initialNotes);
+  }, [initialNotes]);
 
   const startRecording = useCallback(async () => {
     try {
@@ -35,7 +48,6 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
       const stream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
           channelCount: 1,
-          sampleRate: 16000,
           echoCancellation: true,
           noiseSuppression: true
         } 
@@ -87,6 +99,16 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
     }
   }, [isRecording]);
 
+  const autoSaveNotes = useCallback(async (notesToSave) => {
+    try {
+      await sessionApi.updateSession(sessionId, { notes: notesToSave });
+      setSaveSnackbar({ open: true, message: '✓ Notes auto-saved' });
+    } catch (err) {
+      console.error('Auto-save failed:', err);
+      // Don't show error to user - silent fail for auto-save
+    }
+  }, [sessionId]);
+
   const transcribeAudio = useCallback(async () => {
     if (!audioBlob) return;
     
@@ -98,7 +120,7 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
       formData.append('audio_file', audioBlob, 'recording.webm');
       
       const response = await api.post(
-        `/documentation/transcribe?session_id=${sessionId}&clinic_id=${clinicId}`,
+        `/api/v1/documentation/transcribe${sessionId ? `?session_id=${sessionId}` : ''}`,
         formData,
         {
           headers: {
@@ -108,15 +130,32 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
       );
       
       if (response.data.success) {
-        setTranscript(response.data.transcript);
+        const newTranscript = response.data.transcript;
+        setTranscript(newTranscript);
         
-        // Notify parent component
+        // Append to existing notes or create new
+        const updatedNotes = notes
+          ? `${notes}\n\n${newTranscript}`
+          : newTranscript;
+
+        setNotes(updatedNotes);
+
+        // Notify parent component with updated notes
+        if (onNotesChange) {
+          onNotesChange(updatedNotes);
+        }
+
         if (onTranscriptReady) {
           onTranscriptReady({
-            transcript: response.data.transcript,
+            transcript: newTranscript,
             confidence: response.data.confidence,
             wordCount: response.data.word_count
           });
+        }
+
+        // Auto-save notes after transcription
+        if (sessionId) {
+          autoSaveNotes(updatedNotes);
         }
       } else {
         setError('Transcription failed. Please try again.');
@@ -127,14 +166,47 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
     } finally {
       setIsTranscribing(false);
     }
-  }, [audioBlob, sessionId, clinicId, onTranscriptReady]);
+  }, [audioBlob, sessionId, notes, onTranscriptReady, onNotesChange, autoSaveNotes]);
+
+  const playAudio = useCallback(() => {
+    if (audioBlob && audioRef.current) {
+      const audioUrl = URL.createObjectURL(audioBlob);
+      audioRef.current.src = audioUrl;
+      audioRef.current.play();
+      setIsPlaying(true);
+    }
+  }, [audioBlob]);
+
+  const pauseAudio = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+  }, []);
+
+  const handleAudioEnded = useCallback(() => {
+    setIsPlaying(false);
+  }, []);
 
   const clearRecording = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = '';
+    }
     setAudioBlob(null);
     setTranscript('');
     setRecordingDuration(0);
     setError(null);
+    setIsPlaying(false);
   }, []);
+
+  const handleNotesChange = useCallback((e) => {
+    const newNotes = e.target.value;
+    setNotes(newNotes);
+    if (onNotesChange) {
+      onNotesChange(newNotes);
+    }
+  }, [onNotesChange]);
 
   const formatDuration = (seconds) => {
     const mins = Math.floor(seconds / 60);
@@ -143,14 +215,19 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
   };
 
   return (
-    <Box sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+    <Box sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 1, overflow: 'visible' }}>
+      {/* Hidden audio element for playback */}
+      <audio
+        ref={audioRef}
+        onEnded={handleAudioEnded}
+        style={{ display: 'none' }}
+      />
+
       <Typography variant="h6" gutterBottom>
         Audio Dictation
-        <Chip 
-          label="AI-Assisted" 
-          size="small" 
-          color="primary" 
-          sx={{ ml: 1, fontSize: '0.7rem' }}
+        <AIBadge
+          message="AI-powered speech-to-text transcription. Transcripts should be reviewed and edited by clinicians before finalizing."
+          sx={{ ml: 1 }}
         />
       </Typography>
       
@@ -167,11 +244,10 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
       <Box sx={{ mb: 2 }}>
         {!isRecording && !audioBlob && (
           <Button
-            variant="contained"
-            color="error"
+            variant="outlined"
+            color="success"
             startIcon={<Mic />}
             onClick={startRecording}
-            fullWidth
           >
             Start Recording
           </Button>
@@ -186,11 +262,10 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
               </Typography>
             </Box>
             <Button
-              variant="contained"
-              color="primary"
+              variant="outlined"
+              color="error"
               startIcon={<Stop />}
               onClick={stopRecording}
-              fullWidth
             >
               Stop Recording
             </Button>
@@ -202,19 +277,20 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
             <Alert severity="success" sx={{ mb: 2 }}>
               Recording complete ({formatDuration(recordingDuration)})
             </Alert>
-            <Box sx={{ display: 'flex', gap: 1 }}>
+            <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
               <Button
-                variant="contained"
-                color="primary"
-                onClick={transcribeAudio}
+                variant="outlined"
+                size="small"
+                color={isPlaying ? "secondary" : "primary"}
+                onClick={isPlaying ? pauseAudio : playAudio}
                 disabled={isTranscribing}
-                startIcon={isTranscribing ? <CircularProgress size={16} /> : <PlayArrow />}
-                fullWidth
+                startIcon={isPlaying ? <Pause /> : <PlayArrow />}
               >
-                {isTranscribing ? 'Transcribing...' : 'Transcribe Audio'}
+                {isPlaying ? 'Pause' : 'Play'}
               </Button>
               <Button
                 variant="outlined"
+                size="small"
                 color="error"
                 onClick={clearRecording}
                 disabled={isTranscribing}
@@ -223,6 +299,15 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
                 Clear
               </Button>
             </Box>
+            <Button
+              variant="outlined"
+              color="primary"
+              onClick={transcribeAudio}
+              disabled={isTranscribing}
+              startIcon={isTranscribing ? <CircularProgress size={16} /> : <PlayArrow />}
+            >
+              {isTranscribing ? 'Transcribing...' : 'Transcribe Audio'}
+            </Button>
           </Box>
         )}
 
@@ -236,25 +321,57 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady }) => {
         )}
       </Box>
 
-      {transcript && (
-        <Box sx={{ mt: 2, p: 2, bgcolor: 'background.paper', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="subtitle2" color="primary" gutterBottom>
-            Transcript (AI-Generated)
-          </Typography>
-          <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-            {transcript}
-          </Typography>
-          <Box sx={{ mt: 2, display: 'flex', gap: 1 }}>
+      {/* Editable Notes Field */}
+      <Box sx={{ mt: 2 }}>
+        <TextField
+          fullWidth
+          multiline
+          rows={6}
+          label="Session Notes"
+          placeholder="Audio transcriptions will appear here. You can edit them freely."
+          value={notes}
+          onChange={handleNotesChange}
+          helperText={transcript ? "✓ Latest transcription added" : "Record audio to automatically transcribe notes"}
+          InputProps={{
+            sx: {
+              fontFamily: 'monospace',
+            }
+          }}
+          sx={{
+            '& textarea': {
+              resize: 'vertical',
+            }
+          }}
+        />
+        {transcript && (
+          <Box sx={{ mt: 1, display: 'flex', gap: 1 }}>
             <Button
               size="small"
               variant="outlined"
               onClick={clearRecording}
             >
-              Record Again
+              Record Another
             </Button>
           </Box>
-        </Box>
-      )}
+        )}
+      </Box>
+
+      {/* Auto-save notification */}
+      <Snackbar
+        open={saveSnackbar.open}
+        autoHideDuration={2000}
+        onClose={() => setSaveSnackbar({ open: false, message: '' })}
+        message={saveSnackbar.message}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        sx={{
+          '& .MuiSnackbarContent-root': {
+            backgroundColor: 'success.main',
+            fontSize: '0.875rem',
+            minWidth: 'auto',
+            padding: '8px 16px',
+          }
+        }}
+      />
     </Box>
   );
 };

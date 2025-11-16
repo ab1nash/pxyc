@@ -7,7 +7,6 @@ import {
   Button,
   Alert,
   Snackbar,
-  CircularProgress,
 } from '@mui/material';
 import { useDispatch, useSelector } from 'react-redux';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -17,6 +16,7 @@ import DemographicsForm from '../components/forms/DemographicsForm';
 import InsuranceForm from '../components/forms/InsuranceForm';
 import PreAuthForm from '../components/forms/PreAuthForm';
 import { getBehaviorConfig } from '../components/forms/behaviors';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const steps = ['Demographics', 'Insurance Information', 'Pre-Authorizations'];
 
@@ -152,11 +152,8 @@ const EditPatient = () => {
   // Show loading spinner while fetching patient data
   if (loading && !isDataLoaded) {
     return (
-      <Container maxWidth="md" sx={{ mt: 4, mb: 4, display: 'flex', justifyContent: 'center' }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <CircularProgress />
-          <Typography>Loading patient data...</Typography>
-        </Box>
+      <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
+        <LoadingSpinner size={40} message="Loading patient data..." fullHeight={true} />
       </Container>
     );
   }

@@ -3,9 +3,6 @@ import {
   Container,
   Paper,
   Typography,
-  Stepper,
-  Step,
-  StepLabel,
   Box,
   Button,
   Alert,
@@ -37,6 +34,10 @@ const PatientIntake = () => {
 
   const handleBack = () => {
     setActiveStep((prevActiveStep) => prevActiveStep - 1);
+  };
+
+  const handleStepClick = (step) => {
+    setActiveStep(step);
   };
 
   const handleDemographicsSubmit = (data) => {
@@ -144,13 +145,67 @@ const PatientIntake = () => {
           </Alert>
         )}
 
-        <Stepper activeStep={activeStep} sx={{ mb: 4 }}>
-          {steps.map((label) => (
-            <Step key={label}>
-              <StepLabel>{label}</StepLabel>
-            </Step>
-          ))}
-        </Stepper>
+        <Box sx={{ mb: 4 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
+            {steps.map((label, index) => (
+              <Box
+                key={label}
+                onClick={() => handleStepClick(index)}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  cursor: 'pointer',
+                  px: 3,
+                  py: 2,
+                  borderRadius: 2,
+                  border: activeStep === index ? '2px solid' : '2px solid transparent',
+                  borderColor: activeStep === index ? 'primary.main' : 'transparent',
+                  backgroundColor: activeStep === index ? 'primary.50' : 'transparent',
+                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  '&:hover': {
+                    backgroundColor: activeStep === index ? 'primary.100' : 'action.hover',
+                    transform: 'translateY(-2px)',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                    borderColor: activeStep === index ? 'primary.main' : 'primary.light',
+                  },
+                  '&:active': {
+                    transform: 'translateY(0px)',
+                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+                  },
+                  '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: 'linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.1) 50%, transparent 70%)',
+                    transform: 'translateX(-100%)',
+                    transition: 'transform 0.6s',
+                  },
+                  '&:hover::before': {
+                    transform: 'translateX(100%)',
+                  }
+                }}
+              >
+                <Typography
+                  variant="body1"
+                  sx={{
+                    fontWeight: activeStep === index ? 600 : 500,
+                    color: activeStep === index ? 'primary.main' : 'text.primary',
+                    transition: 'all 0.3s ease',
+                    position: 'relative',
+                    zIndex: 1,
+                  }}
+                >
+                  {label}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+        </Box>
 
         <Box sx={{ mb: 3 }}>
           {renderStepContent(activeStep)}

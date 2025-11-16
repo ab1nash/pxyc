@@ -21,11 +21,11 @@ class SpeechToTextService(VertexAIClient):
     - Real-time streaming capability
     - Speech adaptation for behavioral health terms
     """
-    
+
     def __init__(self):
         super().__init__()
         self.speech_client = speech.SpeechClient()
-        
+
         # Behavioral health vocabulary hints for speech adaptation
         self.medical_phrases = [
             # Common therapy modalities
@@ -57,7 +57,7 @@ class SpeechToTextService(VertexAIClient):
             "PCL-5",
             "AUDIT-C"
         ]
-    
+
     def transcribe_audio(
         self,
         audio_content: bytes,
@@ -91,36 +91,37 @@ class SpeechToTextService(VertexAIClient):
                 clinic_id=clinic_id,
                 metadata={"session_id": session_id}
             )
-            
+
             # Configure audio
             audio = types.RecognitionAudio(content=audio_content)
-            
+
             # Configure recognition with medical model
+            # WEBM OPUS is recorded at 48000 Hz by browsers
             config = types.RecognitionConfig(
-                encoding=types.RecognitionConfig.AudioEncoding.LINEAR16,
-                sample_rate_hertz=16000,
+                encoding=types.RecognitionConfig.AudioEncoding.WEBM_OPUS,
+                sample_rate_hertz=48000,
                 language_code=language_code,
-                
                 # Use medical_dictation model for healthcare terminology
                 model="medical_dictation",
                 use_enhanced=True,
-                
                 # Enable punctuation features
                 enable_automatic_punctuation=enable_automatic_punctuation,
                 enable_spoken_punctuation=enable_spoken_punctuation,
-                
                 # Speech adaptation for behavioral health terms
-                speech_contexts=[
-                    types.SpeechContext(phrases=self.medical_phrases)
-                ],
-                
+                speech_contexts=[types.SpeechContext(phrases=self.medical_phrases)],
                 # Get word-level timestamps for future features
-                enable_word_time_offsets=True
+                enable_word_time_offsets=True,
+                # Alternative transcripts for better accuracy
+                max_alternatives=1,
+                # Enable word confidence for quality analysis
+                enable_word_confidence=True,
+                # Profanity filter off for clinical accuracy
+                profanity_filter=False,
             )
-            
+
             # Perform transcription
             response = self.speech_client.recognize(config=config, audio=audio)
-            
+
             # Extract transcript and confidence
             if not response.results:
                 return {
@@ -129,29 +130,32 @@ class SpeechToTextService(VertexAIClient):
                     "confidence": 0.0,
                     "message": "No speech detected in audio"
                 }
-            
+
             # Combine all results
             transcript_parts = []
             total_confidence = 0.0
             word_count = 0
-            
+
             for result in response.results:
                 alternative = result.alternatives[0]
                 transcript_parts.append(alternative.transcript)
                 total_confidence += alternative.confidence
                 word_count += len(alternative.words) if alternative.words else 0
-            
+
             full_transcript = " ".join(transcript_parts)
             avg_confidence = total_confidence / len(response.results) if response.results else 0.0
-            
+
+            # Post-process transcript to fix punctuation spacing
+            cleaned_transcript = self._clean_transcript(full_transcript)
+
             result_data = {
                 "success": True,
-                "transcript": full_transcript,
+                "transcript": cleaned_transcript,
                 "confidence": avg_confidence,
                 "word_count": word_count,
-                "audio_duration_seconds": None  # Could be calculated from timestamps
+                "audio_duration_seconds": None,  # Could be calculated from timestamps
             }
-            
+
             self._log_ai_response(
                 service="speech_to_text",
                 operation="transcribe",
@@ -164,7 +168,7 @@ class SpeechToTextService(VertexAIClient):
                     "confidence": avg_confidence
                 }
             )
-            
+
             # Log for HIPAA compliance - audio was processed
             Logger.log(
                 action=LogAction.SDH_DATA_ACCESSED,
@@ -178,9 +182,9 @@ class SpeechToTextService(VertexAIClient):
                     "audio_stored": False  # Audio NOT stored per security requirements
                 }
             )
-            
+
             return result_data
-            
+
         except Exception as e:
             return self._handle_vertex_error(
                 error=e,
@@ -191,7 +195,7 @@ class SpeechToTextService(VertexAIClient):
                     "clinic_id": clinic_id
                 }
             )
-    
+
     def transcribe_streaming(
         self,
         audio_generator,
@@ -219,7 +223,7 @@ class SpeechToTextService(VertexAIClient):
                 clinic_id=clinic_id,
                 metadata={"session_id": session_id}
             )
-            
+
             # Streaming configuration
             config = types.RecognitionConfig(
                 encoding=types.RecognitionConfig.AudioEncoding.LINEAR16,
@@ -231,12 +235,12 @@ class SpeechToTextService(VertexAIClient):
                 enable_spoken_punctuation=True,
                 speech_contexts=[types.SpeechContext(phrases=self.medical_phrases)]
             )
-            
+
             streaming_config = types.StreamingRecognitionConfig(
                 config=config,
                 interim_results=True  # Get interim results for real-time display
             )
-            
+
             # Create streaming request generator
             def request_generator():
                 yield types.StreamingRecognizeRequest(
@@ -244,29 +248,29 @@ class SpeechToTextService(VertexAIClient):
                 )
                 for audio_chunk in audio_generator:
                     yield types.StreamingRecognizeRequest(audio_content=audio_chunk)
-            
+
             # Perform streaming recognition
             responses = self.speech_client.streaming_recognize(request_generator())
-            
+
             # Collect results
             final_transcript = ""
             interim_transcripts = []
-            
+
             for response in responses:
                 for result in response.results:
                     transcript = result.alternatives[0].transcript
-                    
+
                     if result.is_final:
                         final_transcript += transcript + " "
                     else:
                         interim_transcripts.append(transcript)
-            
+
             result_data = {
                 "success": True,
                 "final_transcript": final_transcript.strip(),
                 "interim_count": len(interim_transcripts)
             }
-            
+
             self._log_ai_response(
                 service="speech_to_text",
                 operation="transcribe_streaming",
@@ -275,16 +279,66 @@ class SpeechToTextService(VertexAIClient):
                 clinic_id=clinic_id,
                 metadata={"session_id": session_id}
             )
-            
+
             return result_data
-            
+
         except Exception as e:
             return self._handle_vertex_error(
                 error=e,
                 operation="transcribe_streaming",
                 context={"session_id": session_id}
             )
-    
+
+    def _clean_transcript(self, transcript: str) -> str:
+        """
+        Post-process transcript to fix common formatting issues
+
+        Fixes:
+        - Spacing before punctuation: "word ." -> "word."
+        - Spacing after punctuation: "word.next" -> "word. next"
+        - Multiple spaces
+        - Sentence capitalization
+
+        Args:
+            transcript: Raw transcript text
+
+        Returns:
+            Cleaned transcript with proper formatting
+        """
+        import re
+
+        if not transcript:
+            return transcript
+
+        # Fix spacing before punctuation marks
+        transcript = re.sub(r"\s+([.,!?;:])", r"\1", transcript)
+
+        # Ensure space after punctuation (except at end or before numbers)
+        transcript = re.sub(r"([.,!?;:])([^\s\d])", r"\1 \2", transcript)
+
+        # Remove multiple spaces
+        transcript = re.sub(r"\s+", " ", transcript)
+
+        # Capitalize first letter
+        if transcript:
+            transcript = (
+                transcript[0].upper() + transcript[1:]
+                if len(transcript) > 1
+                else transcript.upper()
+            )
+
+        # Capitalize after sentence-ending punctuation
+        transcript = re.sub(
+            r"([.!?])\s+([a-z])",
+            lambda m: m.group(1) + " " + m.group(2).upper(),
+            transcript,
+        )
+
+        # Trim whitespace
+        transcript = transcript.strip()
+
+        return transcript
+
     def add_custom_vocabulary(self, phrases: List[str]):
         """
         Add custom vocabulary for speech adaptation
@@ -293,4 +347,3 @@ class SpeechToTextService(VertexAIClient):
             phrases: List of additional medical/clinical phrases
         """
         self.medical_phrases.extend(phrases)
-

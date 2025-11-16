@@ -7,16 +7,15 @@ import api from './api';
 /**
  * Transcribe audio to text
  * @param {File} audioFile - Audio file blob
- * @param {string} sessionId - Session ID
- * @param {string} clinicId - Clinic ID
+ * @param {string} sessionId - Session ID (optional)
  * @returns {Promise} Transcription result
  */
-export const transcribeAudio = async (audioFile, sessionId, clinicId) => {
+export const transcribeAudio = async (audioFile, sessionId) => {
   const formData = new FormData();
   formData.append('audio_file', audioFile);
 
   const response = await api.post(
-    `/documentation/transcribe?session_id=${sessionId}&clinic_id=${clinicId}`,
+    `/api/v1/documentation/transcribe${sessionId ? `?session_id=${sessionId}` : ''}`,
     formData,
     {
       headers: {
