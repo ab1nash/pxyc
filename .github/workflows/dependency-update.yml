@@ -56,21 +56,10 @@ jobs:
         # Check for security vulnerabilities
         pip-audit --format=json --output=audit_report.json || true
         
-        # Generate requirements.txt with updated versions
-        pip-compile --upgrade requirements.in --output-file=requirements-updated.txt || true
-        
         echo "### Outdated Python Packages:" >> $GITHUB_STEP_SUMMARY
         if [ -f outdated_packages.json ]; then
-          python -c "
-          import json
-          with open('outdated_packages.json', 'r') as f:
-              data = json.load(f)
-          if data:
-              for pkg in data[:10]:  # Show first 10
-                  print(f'- {pkg[\"name\"]}: {pkg[\"version\"]} -> {pkg[\"latest_version\"]}')
-          else:
-              print('No outdated packages found')
-          " >> $GITHUB_STEP_SUMMARY
+          printf 'import json\nwith open("outdated_packages.json") as f:\n    data = json.load(f)\nif data:\n    for pkg in data[:10]:\n        print(f"- {pkg[\"name\"]}: {pkg[\"version\"]} -> {pkg[\"latest_version\"]}")\nelse:\n    print("No outdated packages found")\n' > process_outdated.py
+          python3 process_outdated.py >> $GITHUB_STEP_SUMMARY
         else
           echo "No outdated packages found" >> $GITHUB_STEP_SUMMARY
         fi
@@ -78,16 +67,8 @@ jobs:
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "### Security Vulnerabilities:" >> $GITHUB_STEP_SUMMARY
         if [ -f audit_report.json ]; then
-          python -c "
-          import json
-          with open('audit_report.json', 'r') as f:
-              data = json.load(f)
-          if 'vulnerabilities' in data and data['vulnerabilities']:
-              for vuln in data['vulnerabilities'][:5]:  # Show first 5
-                  print(f'- {vuln[\"package\"]}: {vuln[\"vulnerability\"]}')
-          else:
-              print('No security vulnerabilities found')
-          " >> $GITHUB_STEP_SUMMARY
+          printf 'import json\nwith open("audit_report.json") as f:\n    data = json.load(f)\nvulns = data.get("vulnerabilities", [])\nif vulns:\n    for vuln in vulns[:5]:\n        print(f"- {vuln[\"package\"]}: {vuln[\"vulnerability\"]}")\nelse:\n    print("No security vulnerabilities found")\n' > process_audit.py
+          python3 process_audit.py >> $GITHUB_STEP_SUMMARY
         else
           echo "No security vulnerabilities found" >> $GITHUB_STEP_SUMMARY
         fi
@@ -156,7 +137,6 @@ jobs:
         path: |
           backend/outdated_packages.json
           backend/audit_report.json
-          backend/requirements-updated.txt
           frontend/outdated_npm.json
           frontend/npm_audit.json
           frontend/ncu_report.json
