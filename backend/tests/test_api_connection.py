@@ -77,12 +77,12 @@ class TestAPIMocking:
 
     @pytest.mark.api
     @pytest.mark.unit
-    @patch('app.core.ai_core.ai_interface.GeminiAI')
-    def test_ai_service_mocking(self, mock_gemini, client: TestClient):
+    @patch('app.core.ai_core.vertex_client.VertexAIClient')
+    def test_ai_service_mocking(self, mock_vertex, client: TestClient):
         """Test AI service integration with mocks"""
-        mock_gemini_instance = Mock()
-        mock_gemini_instance.generate_content.return_value = "Mock AI response"
-        mock_gemini.return_value = mock_gemini_instance
+        mock_vertex_instance = Mock()
+        mock_vertex_instance.generate_content.return_value = "Mock AI response"
+        mock_vertex.return_value = mock_vertex_instance
 
         # Test any AI endpoint
         response = client.get("/api/v1/medical-codes/suggest-cpt?duration=60")

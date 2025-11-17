@@ -3,6 +3,7 @@ Tests for Billing Rules Management
 Covers: Create, Read, Update, Delete, Integration with Rules Engine
 """
 import pytest
+import os
 from unittest.mock import Mock, patch, MagicMock
 from app.models.billing_rule import BillingRule, RuleType, RuleStatus
 from app.services.ai.rules_engine_service import RulesEngineService
@@ -120,12 +121,12 @@ class TestBillingRuleModel:
 
 
 class TestRuleGeneratorService:
-    """Test Rule Generator Service"""
+    """Test Rule Generator Service - Uses synthetic test data, no real GCP"""
     
     @patch('app.services.ai.rule_generator_service.GenerativeModel')
     def test_generate_state_rules_success(self, mock_model_class):
-        """Test successful state rule generation"""
-        # Mock Vertex AI response
+        """Test successful state rule generation with synthetic data"""
+        # Mock Vertex AI response with synthetic data
         mock_response = Mock()
         mock_response.text = '''
         ```json
@@ -164,8 +165,8 @@ class TestRuleGeneratorService:
     
     @patch('app.services.ai.rule_generator_service.GenerativeModel')
     def test_generate_payer_rules_success(self, mock_model_class):
-        """Test successful payer rule generation"""
-        # Mock Vertex AI response
+        """Test successful payer rule generation with synthetic data"""
+        # Mock Vertex AI response with synthetic data
         mock_response = Mock()
         mock_response.text = '''
         {
@@ -203,7 +204,7 @@ class TestRuleGeneratorService:
     
     @patch('app.services.ai.rule_generator_service.GenerativeModel')
     def test_generate_rules_invalid_json(self, mock_model_class):
-        """Test handling of invalid JSON response"""
+        """Test handling of invalid JSON response with synthetic data"""
         # Mock invalid response
         mock_response = Mock()
         mock_response.text = "This is not valid JSON"
@@ -225,7 +226,7 @@ class TestRuleGeneratorService:
     
     @patch('app.services.ai.rule_generator_service.GenerativeModel')
     def test_generate_rules_missing_fields(self, mock_model_class):
-        """Test handling of missing required fields"""
+        """Test handling of missing required fields with synthetic data"""
         # Mock response with missing fields
         mock_response = Mock()
         mock_response.text = '''

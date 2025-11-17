@@ -2,7 +2,7 @@
 
 [![Deploy Pxyc to GCP](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml/badge.svg?branch=prod)](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml)
 [![CI Pipeline](https://github.com/ab1nash/pxyc/workflows/CI%20Pipeline/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/ci.yml)
-[![E2E Tests](https://github.com/ab1nash/pxyc/workflows/E2E%20Tests/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/e2e-tests.yml)
+[![codecov](https://codecov.io/gh/ab1nash/pxyc/branch/main/graph/badge.svg)](https://codecov.io/gh/ab1nash/pxyc)
 [![Security Scan](https://github.com/ab1nash/pxyc/workflows/Security%20Scan/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/security.yml)
 [![Code Quality](https://github.com/ab1nash/pxyc/workflows/Code%20Quality/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/code-quality.yml)
 [![FHIR R4](https://img.shields.io/badge/FHIR-R4-blue.svg)](http://hl7.org/fhir/R4/)
@@ -191,14 +191,13 @@ The project uses a **3-level hierarchical gate system** for efficient testing:
 
 ```
 Level 0 (Root)          ← Fast health check (~5s)
-├── Level 1 (Category)  ← Unit/Integration/E2E gates (~30s)
+├── Level 1 (Category)  ← Unit/Integration gates (~30s)
 │   ├── Unit Tests
 │   │   ├── Level 2 (Subcategory) ← Services/API/Core gates
 │   │   │   ├── Services Tests
 │   │   │   ├── API Tests
 │   │   │   └── Core Tests
-│   ├── Integration Tests
-│   └── E2E Tests
+│   └── Integration Tests
 │       └── Level 2 (Smoke) ← Critical path tests
 ```
 
@@ -226,16 +225,12 @@ cd backend
 ./run_tests.sh --level unit         # Unit tests only
 ./run_tests.sh --skip-gates         # Skip gate tests
 
-# Frontend - Hierarchical E2E testing
+# Frontend - React Component Testing
 cd frontend
-./run_tests.sh                      # Gates only (fastest)
-./run_tests.sh --level smoke        # Gates + smoke tests
-./run_tests.sh --level e2e          # Full E2E suite
-./run_tests.sh --level all --browsers all  # All browsers
+npm test                            # Run React component tests
 
-# Traditional pytest/playwright (still supported)
+# Traditional pytest (still supported)
 cd backend && pytest
-cd frontend && npm test
 ```
 
 📚 **[Complete Testing Reference Guide](TESTING_QUICK_REFERENCE.md)** - Comprehensive testing commands and tips
@@ -257,17 +252,13 @@ Run tests with specific thresholds:
 This project includes a comprehensive CI/CD pipeline with the following workflows:
 
 ### 🚀 **CI Pipeline** (`ci.yml`)
-- **Backend Tests**: Unit, integration, API, and database tests
+- **Backend Tests**: Unit, integration, API, and database tests with coverage tracking
 - **Frontend Tests**: React component and utility tests  
 - **Integration Tests**: Full-stack testing with running services
 - **Security & Quality**: Code quality checks and security scanning
 - **Build Check**: Ensures both backend and frontend build successfully
 - **Performance Tests**: Load testing and performance validation
-
-### 🧪 **E2E Tests** (`e2e-tests.yml`)
-- End-to-end testing with Playwright
-- Full user journey testing
-- Screenshot and video capture on failures
+- **Coverage Reporting**: Automated code coverage reports uploaded to Codecov
 
 ### 🔒 **Security Scan** (`security.yml`)
 - Automated security vulnerability scanning
@@ -302,7 +293,6 @@ This project includes a comprehensive CI/CD pipeline with the following workflow
 # Individual test suites
 cd backend && pytest tests/ -v
 cd frontend && npm test
-./scripts/run-e2e-tests.sh
 ```
 
 ## Utility Scripts
@@ -332,14 +322,6 @@ python scripts/test_database.py
 ```
 
 ### Frontend Scripts
-
-**`run-e2e-tests.sh`** - Run Playwright E2E tests
-```bash
-./scripts/run-e2e-tests.sh              # Headless mode
-./scripts/run-e2e-tests.sh --headed     # With visible browser
-./scripts/run-e2e-tests.sh --ui         # UI mode
-./scripts/run-e2e-tests.sh --debug      # Debug mode
-```
 
 **`setup-frontend-env.sh`** - Setup frontend environment variables
 ```bash

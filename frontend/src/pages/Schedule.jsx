@@ -950,22 +950,11 @@ const Schedule = () => {
                         </Grid>
                         {appointmentDetails.pre_auth_info.remaining_sessions <= 2 && (
                           <Alert severity="warning" sx={{ mt: 2 }}>
-                            <Warning sx={{ mr: 1 }} />
-                            Only {appointmentDetails.pre_auth_info.remaining_sessions} sessions remaining!
+                            Only {appointmentDetails.pre_auth_info.remaining_sessions} sessions remaining
                           </Alert>
                         )}
                       </CardContent>
                     </Card>
-                  </Grid>
-                )}
-                {appointmentDetails.notes && (
-                  <Grid item xs={12}>
-                    <Typography variant="subtitle2" color="textSecondary">
-                      Notes
-                    </Typography>
-                    <Typography variant="body1">
-                      {appointmentDetails.notes}
-                    </Typography>
                   </Grid>
                 )}
 

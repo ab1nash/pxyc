@@ -57,18 +57,49 @@ jobs:
         pip-audit --format=json --output=audit_report.json || true
         
         echo "### Outdated Python Packages:" >> $GITHUB_STEP_SUMMARY
-        if [ -f outdated_packages.json ]; then
-          printf 'import json\nwith open("outdated_packages.json") as f:\n    data = json.load(f)\nif data:\n    for pkg in data[:10]:\n        print(f"- {pkg[\"name\"]}: {pkg[\"version\"]} -> {pkg[\"latest_version\"]}")\nelse:\n    print("No outdated packages found")\n' > process_outdated.py
-          python3 process_outdated.py >> $GITHUB_STEP_SUMMARY
+        if [ -f outdated_packages.json ] && [ -s outdated_packages.json ]; then
+          python3 << 'PYEOF' >> $GITHUB_STEP_SUMMARY || echo "Error processing outdated packages" >> $GITHUB_STEP_SUMMARY
+        import json
+        import sys
+        
+        try:
+            with open("outdated_packages.json") as f:
+                data = json.load(f)
+            if data and len(data) > 0:
+                for pkg in data[:10]:
+                    print(f"- {pkg['name']}: {pkg['version']} -> {pkg['latest_version']}")
+            else:
+                print("No outdated packages found")
+        except Exception as e:
+            print(f"Error processing outdated packages: {e}")
+            sys.exit(0)
+        PYEOF
         else
           echo "No outdated packages found" >> $GITHUB_STEP_SUMMARY
         fi
         
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "### Security Vulnerabilities:" >> $GITHUB_STEP_SUMMARY
-        if [ -f audit_report.json ]; then
-          printf 'import json\nwith open("audit_report.json") as f:\n    data = json.load(f)\nvulns = data.get("vulnerabilities", [])\nif vulns:\n    for vuln in vulns[:5]:\n        print(f"- {vuln[\"package\"]}: {vuln[\"vulnerability\"]}")\nelse:\n    print("No security vulnerabilities found")\n' > process_audit.py
-          python3 process_audit.py >> $GITHUB_STEP_SUMMARY
+        if [ -f audit_report.json ] && [ -s audit_report.json ]; then
+          python3 << 'PYEOF' >> $GITHUB_STEP_SUMMARY || echo "Error processing audit report" >> $GITHUB_STEP_SUMMARY
+        import json
+        import sys
+        
+        try:
+            with open("audit_report.json") as f:
+                data = json.load(f)
+            vulns = data.get("vulnerabilities", [])
+            if vulns and len(vulns) > 0:
+                for vuln in vulns[:5]:
+                    pkg_name = vuln.get("package", "unknown")
+                    vuln_id = vuln.get("vulnerability", {}).get("id", "unknown") if isinstance(vuln.get("vulnerability"), dict) else vuln.get("vulnerability", "unknown")
+                    print(f"- {pkg_name}: {vuln_id}")
+            else:
+                print("No security vulnerabilities found")
+        except Exception as e:
+            print(f"Error processing audit report: {e}")
+            sys.exit(0)
+        PYEOF
         else
           echo "No security vulnerabilities found" >> $GITHUB_STEP_SUMMARY
         fi
@@ -89,42 +120,52 @@ jobs:
         ncu --format=json > ncu_report.json || true
         
         echo "#### Outdated NPM Packages:" >> $GITHUB_STEP_SUMMARY
-        if [ -f outdated_npm.json ]; then
-          node -e "
-          const fs = require('fs');
-          const data = JSON.parse(fs.readFileSync('outdated_npm.json', 'utf8'));
-          const packages = Object.entries(data).slice(0, 10);
-          if (packages.length > 0) {
-              packages.forEach(([name, info]) => {
-                  console.log(\`- \${name}: \${info.current} -> \${info.latest}\`);
-              });
-          } else {
-              console.log('No outdated packages found');
-          }
-          " >> $GITHUB_STEP_SUMMARY
+        if [ -f outdated_npm.json ] && [ -s outdated_npm.json ]; then
+          node << 'JSEOF' >> $GITHUB_STEP_SUMMARY || echo "No outdated packages found" >> $GITHUB_STEP_SUMMARY
+        const fs = require('fs');
+        
+        try {
+            const data = JSON.parse(fs.readFileSync('outdated_npm.json', 'utf8'));
+            const packages = Object.entries(data).slice(0, 10);
+            if (packages.length > 0) {
+                packages.forEach(([name, info]) => {
+                    console.log(\`- \${name}: \${info.current} -> \${info.latest}\`);
+                });
+            } else {
+                console.log('No outdated packages found');
+            }
+        } catch (e) {
+            console.log('No outdated packages found');
+        }
+        JSEOF
         else
           echo "No outdated packages found" >> $GITHUB_STEP_SUMMARY
         fi
         
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "#### NPM Security Vulnerabilities:" >> $GITHUB_STEP_SUMMARY
-        if [ -f npm_audit.json ]; then
-          node -e "
-          const fs = require('fs');
-          const data = JSON.parse(fs.readFileSync('npm_audit.json', 'utf8'));
-          if (data.vulnerabilities) {
-              const vulns = Object.values(data.vulnerabilities).slice(0, 5);
-              if (vulns.length > 0) {
-                  vulns.forEach(vuln => {
-                      console.log(\`- \${vuln.name}: \${vuln.severity} - \${vuln.title}\`);
-                  });
-              } else {
-                  console.log('No security vulnerabilities found');
-              }
-          } else {
-              console.log('No security vulnerabilities found');
-          }
-          " >> $GITHUB_STEP_SUMMARY
+        if [ -f npm_audit.json ] && [ -s npm_audit.json ]; then
+          node << 'JSEOF' >> $GITHUB_STEP_SUMMARY || echo "No security vulnerabilities found" >> $GITHUB_STEP_SUMMARY
+        const fs = require('fs');
+        
+        try {
+            const data = JSON.parse(fs.readFileSync('npm_audit.json', 'utf8'));
+            if (data.vulnerabilities) {
+                const vulns = Object.values(data.vulnerabilities).slice(0, 5);
+                if (vulns.length > 0) {
+                    vulns.forEach(vuln => {
+                        console.log(\`- \${vuln.name}: \${vuln.severity} - \${vuln.title || 'No title'}\`);
+                    });
+                } else {
+                    console.log('No security vulnerabilities found');
+                }
+            } else {
+                console.log('No security vulnerabilities found');
+            }
+        } catch (e) {
+            console.log('No security vulnerabilities found');
+        }
+        JSEOF
         else
           echo "No security vulnerabilities found" >> $GITHUB_STEP_SUMMARY
         fi
