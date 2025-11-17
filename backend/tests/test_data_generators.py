@@ -7,15 +7,16 @@ ALL DATA IS SYNTHETIC - No real patient information, real GCP credentials, or pr
 Purpose:
 - Centralized test data management
 - Consistent synthetic data across all tests
+- Reuses data from init_db.py and reference code files (SINGLE SOURCE OF TRUTH)
 - Easy to maintain and update test datasets
 - Complete isolation from real systems
 
 Usage:
     from tests.test_data_generators import SyntheticDataStore
-    
+
     # Get synthetic patient
     patient = SyntheticDataStore.get_synthetic_patient()
-    
+
     # Get synthetic clinical note
     note = SyntheticDataStore.get_synthetic_clinical_note()
 """
@@ -23,91 +24,117 @@ Usage:
 from typing import Dict, List, Any, Optional
 from datetime import datetime, timedelta
 import random
+import sys
+import os
+
+# Add backend directory to path to import reference data
+backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if backend_dir not in sys.path:
+    sys.path.insert(0, backend_dir)
+
+# Import reference codes from single source of truth
+from data.reference_codes.seed_cpt_codes import CPT_CODES
+from data.reference_codes.seed_icd10_codes import ICD10_CODES
+from data.reference_codes.seed_pos_codes import POS_CODES
 
 
 class SyntheticDataStore:
     """
     Centralized store for all synthetic test data.
     This class provides factory methods for generating consistent test data.
+    REUSES DATA FROM init_db.py and reference code files - SINGLE SOURCE OF TRUTH
     """
-    
+
     # ============================================================================
-    # Medical Codes and Reference Data (Synthetic)
+    # Medical Codes and Reference Data (from seed files)
     # ============================================================================
-    
-    MEDICAL_CODES = {
-        'cpt_codes': {
-            '90791': {'description': 'Psychiatric diagnostic evaluation', 'duration': 60},
-            '90832': {'description': 'Psychotherapy 30 minutes', 'duration': 30},
-            '90834': {'description': 'Psychotherapy 45 minutes', 'duration': 45},
-            '90837': {'description': 'Psychotherapy 60 minutes', 'duration': 60},
-            '90839': {'description': 'Psychotherapy for crisis, first 60 minutes', 'duration': 60},
-            '90846': {'description': 'Family psychotherapy without patient', 'duration': 50},
-            '90847': {'description': 'Family psychotherapy with patient', 'duration': 50},
-            '90853': {'description': 'Group psychotherapy', 'duration': 60},
-        },
-        'icd_codes': {
-            'F32.0': 'Major depressive disorder, single episode, mild',
-            'F32.1': 'Major depressive disorder, single episode, moderate',
-            'F32.2': 'Major depressive disorder, single episode, severe',
-            'F33.0': 'Major depressive disorder, recurrent, mild',
-            'F41.0': 'Panic disorder',
-            'F41.1': 'Generalized anxiety disorder',
-            'F43.10': 'Post-traumatic stress disorder, unspecified',
-            'F43.12': 'Post-traumatic stress disorder, chronic',
-        },
-        'dsm_codes': {
-            '296.21': 'Major Depressive Disorder, Single Episode, Mild',
-            '296.22': 'Major Depressive Disorder, Single Episode, Moderate',
-            '296.23': 'Major Depressive Disorder, Single Episode, Severe',
-            '300.00': 'Anxiety Disorder, Unspecified',
-            '300.01': 'Panic Disorder Without Agoraphobia',
-            '309.81': 'Posttraumatic Stress Disorder',
-        },
-        'modifiers': {
-            '95': 'Synchronous telemedicine service',
-            'GT': 'Via interactive audio and video telecommunications',
-            'HK': 'Specialized mental health program',
-            'HA': 'Child/adolescent program',
-            'HO': 'Mental health service',
-            'UC': 'Medicaid level of care',
-        },
-        'place_of_service': {
-            '02': 'Telehealth provided other than in patient home',
-            '10': 'Telehealth provided in patient home',
-            '11': 'Office',
-            '12': 'Home',
-            '53': 'Community mental health center',
-            '99': 'Other place of service',
+
+    # Build CPT codes dict from actual seed data
+    _CPT_DICT = {
+        code["code"]: {
+            "description": code["description"],
+            "duration": (
+                (code["max_duration_minutes"] + code["min_duration_minutes"]) // 2
+                if code.get("max_duration_minutes")
+                else 60
+            ),
         }
+        for code in CPT_CODES
     }
-    
+
+    # Build ICD codes dict from actual seed data
+    _ICD_DICT = {code["code"]: code["description"] for code in ICD10_CODES}
+
+    # Build POS codes dict from actual seed data
+    _POS_DICT = {code["pos_code"]: code["description"] for code in POS_CODES}
+
+    MEDICAL_CODES = {
+        "cpt_codes": _CPT_DICT,
+        "icd_codes": _ICD_DICT,
+        "dsm_codes": _ICD_DICT,  # Reuse ICD codes for DSM mapping in tests
+        "modifiers": {
+            "95": "Synchronous telemedicine service",
+            "GT": "Via interactive audio and video telecommunications",
+            "HK": "Specialized mental health program",
+            "HA": "Child/adolescent program",
+            "HO": "Mental health service",
+            "UC": "Medicaid level of care",
+        },
+        "place_of_service": _POS_DICT,
+    }
+
     # ============================================================================
-    # Geographic and Organizational Data (Synthetic)
+    # Geographic and Organizational Data (reuse from init_db.py)
     # ============================================================================
-    
+
+    # Payer names from init_db.py populate_payer_configurations()
+    _PAYER_NAMES = [
+        "Blue Cross Blue Shield",
+        "Medicare",
+        "Medicaid",
+        "UnitedHealthcare",
+        "Aetna",
+    ]
+
     GAZETTEERS = {
-        'states': ['CA', 'NY', 'TX', 'FL', 'IL', 'OH', 'PA', 'MI', 'GA', 'NC'],
-        'cities': ['Testville', 'Mocktown', 'Synthcity', 'Fakeburg', 'Demodale'],
-        'payers': [
-            'Synthetic Insurance Co',
-            'Mock Health Plan',
-            'Test Medical Group',
-            'Demo Benefits Inc',
-            'Fake Care Network'
+        "states": [
+            "CA",
+            "NY",
+            "TX",
+            "FL",
+            "IL",
+            "OH",
+            "PA",
+            "MI",
+            "GA",
+            "NC",
+            "AZ",
+            "ND",
+            "UT",
+            "KY",
         ],
-        'clinic_names': [
-            'Test Behavioral Health Center',
-            'Synthetic Wellness Clinic',
-            'Mock Mental Health Services',
-            'Demo Counseling Center'
-        ]
+        "cities": [
+            "Anytown",
+            "Otherville",
+            "Springfield",
+            "Riverside",
+            "Atlanta",
+            "Orlando",
+            "Phoenix",
+        ],
+        "payers": _PAYER_NAMES,
+        "clinic_names": [
+            "Pine Valley Mental Health Clinic",
+            "Oakwood Behavioral Health Center",
+            "Riverside Wellness Center",
+            "Default Mental Health Clinic",
+        ],
     }
-    
+
     # ============================================================================
     # Clinical Documentation Templates (Synthetic)
     # ============================================================================
-    
+
     CLINICAL_NOTES = {
         'individual_therapy': """
 Patient: {patient_name} (ID: {patient_id})
@@ -172,11 +199,11 @@ Group members engaged in therapeutic activities focused on {theme}.
 CPT Code: 90853
 """
     }
-    
+
     # ============================================================================
     # Billing Rules (Synthetic - Not Real Payer Requirements)
     # ============================================================================
-    
+
     BILLING_RULES = {
         'state_telehealth_rules': {
             'CA': {
@@ -232,11 +259,11 @@ CPT Code: 90853
             }
         }
     }
-    
+
     # ============================================================================
     # Patient Data Generators
     # ============================================================================
-    
+
     @staticmethod
     def get_synthetic_patient(patient_id: Optional[str] = None) -> Dict[str, Any]:
         """
@@ -245,36 +272,41 @@ CPT Code: 90853
         """
         if not patient_id:
             patient_id = f"TEST-{random.randint(1000, 9999)}"
-        
+
         first_names = ['TestPatient', 'SynthPatient', 'MockPatient', 'DemoPatient']
         last_names = ['Synthetic', 'TestData', 'MockRecord', 'FakeEntry']
-        
+
+        state = random.choice(SyntheticDataStore.GAZETTEERS["states"])
+        city = random.choice(SyntheticDataStore.GAZETTEERS["cities"])
+
         return {
-            'id': patient_id,
-            'first_name': random.choice(first_names),
-            'last_name': random.choice(last_names),
-            'date_of_birth': '1990-01-01',
-            'gender': random.choice(['Male', 'Female', 'Other']),
-            'phone': '+1-555-0100',  # Reserved for testing
-            'email': f'test-{patient_id}@synthetic-data.example',
-            'address': {
-                'street': f'{random.randint(100, 999)} Test Street',
-                'city': random.choice(SyntheticDataStore.GAZETTEERS['cities']),
-                'state': random.choice(SyntheticDataStore.GAZETTEERS['states']),
-                'zip_code': '99999'  # Invalid ZIP for testing
+            "id": patient_id,
+            "first_name": random.choice(first_names),
+            "last_name": random.choice(last_names),
+            "date_of_birth": "1990-01-01",
+            "gender": random.choice(
+                ["M", "F", "O"]
+            ),  # Single letter format for Demographics schema
+            "phone": "555-0100",  # Valid phone format for testing
+            "email": f"test-{patient_id}@synthetic-data.example",
+            "address": f"{random.randint(100, 999)} Test Street",
+            "city": city,
+            "state": state,
+            "zip_code": "12345",  # Valid ZIP for testing
+            "insurance": {
+                "insurance_name": random.choice(
+                    SyntheticDataStore.GAZETTEERS["payers"]
+                ),
+                "policy_number": f"POL-{random.randint(100000, 999999)}",
+                "group_number": f"GRP-{random.randint(1000, 9999)}",
+                "subscriber_id": f"SUB-{random.randint(100000, 999999)}",
+                "relationship_to_subscriber": "self",  # Lowercase for InsuranceInfo schema
+                "effective_date": "2024-01-01",
+                "expiration_date": "2024-12-31",
             },
-            'insurance': {
-                'insurance_name': random.choice(SyntheticDataStore.GAZETTEERS['payers']),
-                'policy_number': f'POL-{random.randint(100000, 999999)}',
-                'group_number': f'GRP-{random.randint(1000, 9999)}',
-                'subscriber_id': f'SUB-{random.randint(100000, 999999)}',
-                'relationship_to_subscriber': 'Self',
-                'effective_date': '2024-01-01',
-                'expiration_date': '2024-12-31'
-            },
-            'notes': 'SYNTHETIC TEST DATA - Not a real patient'
+            "notes": "SYNTHETIC TEST DATA - Not a real patient",
         }
-    
+
     @staticmethod
     def get_synthetic_clinical_note(
         note_type: str = 'individual_therapy',
@@ -289,10 +321,10 @@ CPT Code: 90853
             note_type,
             SyntheticDataStore.CLINICAL_NOTES['individual_therapy']
         )
-        
+
         today = datetime.now()
         next_week = today + timedelta(days=7)
-        
+
         return template.format(
             patient_name=patient_name,
             patient_id=patient_id,
@@ -316,7 +348,7 @@ CPT Code: 90853
             group_topic='Coping Skills',
             theme='stress management'
         )
-    
+
     @staticmethod
     def get_synthetic_session_data() -> Dict[str, Any]:
         """
@@ -334,7 +366,7 @@ CPT Code: 90853
             'status': random.choice(['scheduled', 'completed', 'cancelled']),
             'notes': 'Synthetic session data for testing'
         }
-    
+
     @staticmethod
     def get_synthetic_claim_data() -> Dict[str, Any]:
         """
@@ -353,11 +385,11 @@ CPT Code: 90853
             'status': 'pending',
             'notes': 'Synthetic claim for testing'
         }
-    
+
     # ============================================================================
     # Mock AI/GCP Response Generators
     # ============================================================================
-    
+
     @staticmethod
     def get_mock_ai_code_extraction_response() -> Dict[str, List[str]]:
         """
@@ -372,7 +404,7 @@ CPT Code: 90853
             'confidence': 0.95,
             'processing_time_ms': random.randint(100, 500)
         }
-    
+
     @staticmethod
     def get_mock_ai_billing_rule_response(rule_type: str = 'state') -> Dict[str, Any]:
         """
@@ -385,7 +417,7 @@ CPT Code: 90853
         else:
             payer = random.choice(list(SyntheticDataStore.BILLING_RULES['payer_specific_rules'].keys()))
             return SyntheticDataStore.BILLING_RULES['payer_specific_rules'][payer]
-    
+
     @staticmethod
     def get_mock_vertex_ai_client():
         """
@@ -393,7 +425,7 @@ CPT Code: 90853
         Returns a mock object that simulates Vertex AI without any real connection.
         """
         from unittest.mock import Mock
-        
+
         mock_client = Mock()
         mock_client.generate_content = Mock(
             return_value=Mock(text="Synthetic AI response for testing")
@@ -401,13 +433,13 @@ CPT Code: 90853
         mock_client.model_name = 'test-model'
         mock_client.project_id = 'test-synthetic-project'
         mock_client.location = 'test-region'
-        
+
         return mock_client
-    
+
     # ============================================================================
     # Bulk Data Generators
     # ============================================================================
-    
+
     @staticmethod
     def generate_patient_cohort(count: int = 10) -> List[Dict[str, Any]]:
         """
@@ -417,7 +449,7 @@ CPT Code: 90853
             SyntheticDataStore.get_synthetic_patient(f'TEST-{1000 + i}')
             for i in range(count)
         ]
-    
+
     @staticmethod
     def generate_session_batch(count: int = 20) -> List[Dict[str, Any]]:
         """
@@ -427,7 +459,7 @@ CPT Code: 90853
             SyntheticDataStore.get_synthetic_session_data()
             for _ in range(count)
         ]
-    
+
     @staticmethod
     def generate_claim_batch(count: int = 50) -> List[Dict[str, Any]]:
         """
@@ -467,4 +499,3 @@ def get_synthetic_payer_rules(payer: str) -> Dict[str, Any]:
         payer,
         list(SyntheticDataStore.BILLING_RULES['payer_specific_rules'].values())[0]  # Default
     )
-

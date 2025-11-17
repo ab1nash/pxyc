@@ -50,6 +50,10 @@ class MedicalCodeService:
         """Get ICD codes, optionally filtered by state"""
         return self.medical_code_repo.get_codes_by_type(clinic_id, CodeType.ICD, state)
 
+    def get_medical_code(self, code_id: str, clinic_id: str) -> Optional[MedicalCode]:
+        """Get medical code by ID"""
+        return self.medical_code_repo.get(code_id, clinic_id)
+
     def get_code_by_code(
         self, 
         clinic_id: str, 

@@ -60,17 +60,21 @@ class TestAPIMocking:
         create_response = client.post("/api/v1/patients/", json=mock_patient_data)
         assert create_response.status_code == 200
         patient_id = create_response.json()["id"]
-        
+
         # Read
         get_response = client.get(f"/api/v1/patients/{patient_id}")
         assert get_response.status_code == 200
         assert get_response.json()["id"] == patient_id
-        
+
         # Update
         update_data = {"notes": "Updated notes"}
         update_response = client.put(f"/api/v1/patients/{patient_id}", json=update_data)
+        if update_response.status_code != 200:
+            print(
+                f"Update failed with status {update_response.status_code}: {update_response.json()}"
+            )
         assert update_response.status_code == 200
-        
+
         # Delete
         delete_response = client.delete(f"/api/v1/patients/{patient_id}")
         assert delete_response.status_code == 200
@@ -95,10 +99,10 @@ class TestAPIMocking:
         """Test API with mocked database operations"""
         mock_session = Mock()
         mock_get_db.return_value = mock_session
-        
+
         # Mock empty result
         mock_session.query.return_value.filter.return_value.all.return_value = []
-        
+
         response = client.get("/api/v1/patients/")
         assert response.status_code == 200
 

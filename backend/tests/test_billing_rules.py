@@ -122,9 +122,13 @@ class TestBillingRuleModel:
 
 class TestRuleGeneratorService:
     """Test Rule Generator Service - Uses synthetic test data, no real GCP"""
-    
-    @patch('app.services.ai.rule_generator_service.GenerativeModel')
-    def test_generate_state_rules_success(self, mock_model_class):
+
+    @patch.dict(
+        "os.environ", {"GCP_PROJECT_ID": "test-project", "GCP_REGION": "us-central1"}
+    )
+    @patch("app.core.ai_core.vertex_client.aiplatform.init")
+    @patch("app.services.ai.rule_generator_service.GenerativeModel")
+    def test_generate_state_rules_success(self, mock_model_class, mock_vertex_init):
         """Test successful state rule generation with synthetic data"""
         # Mock Vertex AI response with synthetic data
         mock_response = Mock()
@@ -142,11 +146,11 @@ class TestRuleGeneratorService:
         }
         ```
         '''
-        
+
         mock_model = Mock()
         mock_model.generate_content.return_value = mock_response
         mock_model_class.return_value = mock_model
-        
+
         service = RuleGeneratorService()
         result = service.generate_state_telehealth_rules(
             state_code="OH",
@@ -154,7 +158,7 @@ class TestRuleGeneratorService:
             user_id="test-user",
             clinic_id="test-clinic"
         )
-        
+
         assert result["success"] is True
         assert "rule_data" in result
         assert result["rule_data"]["modifier"] == "95"
@@ -162,9 +166,13 @@ class TestRuleGeneratorService:
         assert len(result["rule_data"]["requirements"]) == 3
         assert "Ohio Medicaid" in result["rule_data"]["source"]
         assert "processing_time_ms" in result
-    
-    @patch('app.services.ai.rule_generator_service.GenerativeModel')
-    def test_generate_payer_rules_success(self, mock_model_class):
+
+    @patch.dict(
+        "os.environ", {"GCP_PROJECT_ID": "test-project", "GCP_REGION": "us-central1"}
+    )
+    @patch("app.core.ai_core.vertex_client.aiplatform.init")
+    @patch("app.services.ai.rule_generator_service.GenerativeModel")
+    def test_generate_payer_rules_success(self, mock_model_class, mock_vertex_init):
         """Test successful payer rule generation with synthetic data"""
         # Mock Vertex AI response with synthetic data
         mock_response = Mock()
@@ -182,11 +190,11 @@ class TestRuleGeneratorService:
             "source": "Blue Cross Blue Shield Provider Manual Q4 2025"
         }
         '''
-        
+
         mock_model = Mock()
         mock_model.generate_content.return_value = mock_response
         mock_model_class.return_value = mock_model
-        
+
         service = RuleGeneratorService()
         result = service.generate_payer_rules(
             payer_name="Blue Cross Blue Shield",
@@ -194,25 +202,29 @@ class TestRuleGeneratorService:
             user_id="test-user",
             clinic_id="test-clinic"
         )
-        
+
         assert result["success"] is True
         assert "rule_data" in result
         assert "90791" in result["rule_data"]["preauth_required"]
         assert "90839" in result["rule_data"]["preauth_required"]
         assert len(result["rule_data"]["documentation_requirements"]) == 2
         assert result["rule_data"]["modifiers"]["telehealth"] == "95"
-    
-    @patch('app.services.ai.rule_generator_service.GenerativeModel')
-    def test_generate_rules_invalid_json(self, mock_model_class):
+
+    @patch.dict(
+        "os.environ", {"GCP_PROJECT_ID": "test-project", "GCP_REGION": "us-central1"}
+    )
+    @patch("app.core.ai_core.vertex_client.aiplatform.init")
+    @patch("app.services.ai.rule_generator_service.GenerativeModel")
+    def test_generate_rules_invalid_json(self, mock_model_class, mock_vertex_init):
         """Test handling of invalid JSON response with synthetic data"""
         # Mock invalid response
         mock_response = Mock()
         mock_response.text = "This is not valid JSON"
-        
+
         mock_model = Mock()
         mock_model.generate_content.return_value = mock_response
         mock_model_class.return_value = mock_model
-        
+
         service = RuleGeneratorService()
         result = service.generate_state_telehealth_rules(
             state_code="MI",
@@ -220,12 +232,16 @@ class TestRuleGeneratorService:
             user_id="test-user",
             clinic_id="test-clinic"
         )
-        
+
         assert result["success"] is False
         assert "error" in result
-    
-    @patch('app.services.ai.rule_generator_service.GenerativeModel')
-    def test_generate_rules_missing_fields(self, mock_model_class):
+
+    @patch.dict(
+        "os.environ", {"GCP_PROJECT_ID": "test-project", "GCP_REGION": "us-central1"}
+    )
+    @patch("app.core.ai_core.vertex_client.aiplatform.init")
+    @patch("app.services.ai.rule_generator_service.GenerativeModel")
+    def test_generate_rules_missing_fields(self, mock_model_class, mock_vertex_init):
         """Test handling of missing required fields with synthetic data"""
         # Mock response with missing fields
         mock_response = Mock()
@@ -234,11 +250,11 @@ class TestRuleGeneratorService:
             "modifier": "95"
         }
         '''
-        
+
         mock_model = Mock()
         mock_model.generate_content.return_value = mock_response
         mock_model_class.return_value = mock_model
-        
+
         service = RuleGeneratorService()
         result = service.generate_state_telehealth_rules(
             state_code="WI",
@@ -246,7 +262,7 @@ class TestRuleGeneratorService:
             user_id="test-user",
             clinic_id="test-clinic"
         )
-        
+
         assert result["success"] is False
         assert "error" in result
 
@@ -555,4 +571,3 @@ pytestmark = pytest.mark.unit
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
-

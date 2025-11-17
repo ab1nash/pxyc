@@ -97,6 +97,9 @@ Thumbs.db
 # Ignore test output
 test-results/
 test-output/
+frontend/playwright-report/
+frontend/test-results.json
+frontend/.auth/
 
 # Ignore coverage output
 coverage/

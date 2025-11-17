@@ -3,6 +3,19 @@
  */
 
 /**
+ * Login helper for tests that need to authenticate manually
+ * @param {import('@playwright/test').Page} page - Playwright page object
+ * @param {Object} credentials - Login credentials
+ */
+async function login(page, credentials = { username: 'admin', password: 'admin123' }) {
+  await page.goto('/login');
+  await page.fill('input[name="username"]', credentials.username);
+  await page.fill('input[name="password"]', credentials.password);
+  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.waitForURL(/.*\/(dashboard)?/, { timeout: 10000 });
+}
+
+/**
  * Fill out a complete patient demographics form
  * @param {import('@playwright/test').Page} page - Playwright page object
  * @param {Object} patientData - Patient data object
@@ -75,22 +88,22 @@ async function completePatientIntakeFlow(page, options = {}) {
   } = options;
 
   // Start patient intake
-  await page.click('text=Patient Intake');
+  await page.getByText('Patient Intake').click();
   await page.waitForLoadState('networkidle');
 
   // Fill demographics
   await fillDemographicsForm(page, demographicsData);
-  await page.click('button:has-text("Continue")');
+  await page.getByRole('button', { name: 'Continue' }).click();
   await page.waitForLoadState('networkidle');
 
   // Fill insurance
   await fillInsuranceForm(page, insuranceData);
-  await page.click('button:has-text("Continue")');
+  await page.getByRole('button', { name: 'Continue' }).click();
   await page.waitForLoadState('networkidle');
 
   if (!skipPreAuth) {
     // Complete pre-authorization step
-    await page.click('button:has-text("Complete Patient Intake")');
+    await page.getByRole('button', { name: 'Complete Patient Intake' }).click();
   }
 }
 
@@ -100,7 +113,7 @@ async function completePatientIntakeFlow(page, options = {}) {
  */
 async function waitForAppLoad(page) {
   await page.waitForLoadState('networkidle');
-  await page.waitForSelector('text=Turtle RCM');
+  await page.getByText('Turtle RCM').waitFor();
 }
 
 /**
@@ -125,9 +138,9 @@ function getBackendUrl() {
  * @param {string} pageName - Name of the page to navigate to
  */
 async function navigateToPage(page, pageName) {
-  await page.click(`text=${pageName}`);
+  await page.getByText(pageName).click();
   await page.waitForLoadState('networkidle');
-  await page.waitForSelector(`h1:has-text("${pageName}")`);
+  await page.getByRole('heading', { name: pageName, level: 1 }).waitFor();
 }
 
 /**
@@ -155,6 +168,7 @@ async function takeDebugScreenshot(page, name) {
 }
 
 module.exports = {
+  login,
   fillDemographicsForm,
   fillInsuranceForm,
   completePatientIntakeFlow,

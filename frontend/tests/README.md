@@ -6,17 +6,32 @@ This directory contains end-to-end tests for the Turtle RCM frontend application
 
 - Node.js 18 or higher (Playwright requires Node 18+)
 - The frontend application should be running on `http://localhost:3001`
+- The backend should be running with the default admin user (username: `admin`, password: `admin123`)
+
+## Authentication
+
+Tests are automatically authenticated using a setup script (`auth.setup.js`) that runs before all tests:
+- Logs in with default admin credentials (`admin` / `admin123`)
+- Saves the authentication state to `.auth/user.json`
+- All tests reuse this authenticated state
+
+If you need to test with different credentials or test login functionality specifically, use the `login()` helper from `test-helpers.js`.
 
 ## Test Structure
 
 ```
 tests/
+├── auth.setup.js                # Authentication setup (runs first)
+├── gate.spec.js                 # Level 0 gate tests
 ├── e2e/
+│   ├── gate.spec.js             # Level 1 gate tests
 │   ├── app.spec.js              # Basic app functionality tests
 │   ├── dashboard.spec.js        # Dashboard-specific tests
 │   ├── patient-intake.spec.js   # Patient intake flow tests
 │   ├── navigation.spec.js       # Navigation and routing tests
 │   ├── integration.spec.js      # End-to-end integration tests
+│   ├── smoke/
+│   │   └── gate.spec.js         # Level 2 gate tests
 │   └── helpers/
 │       └── test-helpers.js      # Reusable test utilities
 └── README.md                    # This file
@@ -85,6 +100,7 @@ npm run test:e2e:report
 
 The `helpers/test-helpers.js` file contains reusable functions:
 
+- `login()` - Manually login with custom credentials (optional)
 - `fillDemographicsForm()` - Fill out patient demographics
 - `fillInsuranceForm()` - Fill out insurance information
 - `completePatientIntakeFlow()` - Complete entire intake process

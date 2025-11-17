@@ -31,23 +31,38 @@ module.exports = defineConfig({
   },
 
   projects: [
+    // Setup authentication once before all tests
+    {
+      name: 'setup',
+      testMatch: /.*\.setup\.js/,
+    },
     // Gate tests - run these first
     {
       name: 'gate-l0',
       testMatch: /tests\/gate\.spec\.js/,
-      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: '.auth/user.json',
+      },
     },
     {
       name: 'gate-l1-e2e',
       testMatch: /tests\/e2e\/gate\.spec\.js/,
       dependencies: ['gate-l0'],
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: '.auth/user.json',
+      },
     },
     {
       name: 'gate-l2-smoke',
       testMatch: /tests\/e2e\/smoke\/gate\.spec\.js/,
       dependencies: ['gate-l1-e2e'],
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: '.auth/user.json',
+      },
     },
 
     // Main test suites - run after gates pass
@@ -55,19 +70,28 @@ module.exports = defineConfig({
       name: 'chromium',
       dependencies: ['gate-l0'],
       testIgnore: /gate\.spec\.js/,
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: '.auth/user.json',
+      },
     },
     {
       name: 'firefox',
       dependencies: ['gate-l0'],
       testIgnore: /gate\.spec\.js/,
-      use: { ...devices['Desktop Firefox'] },
+      use: {
+        ...devices['Desktop Firefox'],
+        storageState: '.auth/user.json',
+      },
     },
     {
       name: 'webkit',
       dependencies: ['gate-l0'],
       testIgnore: /gate\.spec\.js/,
-      use: { ...devices['Desktop Safari'] },
+      use: {
+        ...devices['Desktop Safari'],
+        storageState: '.auth/user.json',
+      },
     },
 
     // Mobile testing - optional
@@ -75,13 +99,19 @@ module.exports = defineConfig({
       name: 'mobile-chrome',
       dependencies: ['gate-l0'],
       testIgnore: /gate\.spec\.js/,
-      use: { ...devices['Pixel 5'] },
+      use: {
+        ...devices['Pixel 5'],
+        storageState: '.auth/user.json',
+      },
     },
     {
       name: 'mobile-safari',
       dependencies: ['gate-l0'],
       testIgnore: /gate\.spec\.js/,
-      use: { ...devices['iPhone 12'] },
+      use: {
+        ...devices['iPhone 12'],
+        storageState: '.auth/user.json',
+      },
     },
   ],
 

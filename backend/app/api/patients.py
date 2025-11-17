@@ -262,12 +262,14 @@ async def update_patient(
         if patient_data.notes is not None:
             update_dict["notes"] = patient_data.notes
 
-        # Validate data
-        errors = patient_service.validate_patient_data(update_dict)
-        if errors:
-            raise HTTPException(
-                status_code=422, detail=f"Validation errors: {', '.join(errors)}"
-            )
+        # Skip validation for partial updates (only notes)
+        # Full validation only needed when demographics or insurance are provided
+        if patient_data.demographics or patient_data.insurance:
+            errors = patient_service.validate_patient_data(update_dict)
+            if errors:
+                raise HTTPException(
+                    status_code=422, detail=f"Validation errors: {', '.join(errors)}"
+                )
 
         patient = patient_service.update_patient(patient_id, clinic_id, update_dict)
 
