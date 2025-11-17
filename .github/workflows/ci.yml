@@ -1,5 +1,14 @@
 name: CI Pipeline
 
+# Test Hierarchy:
+# 1. gate-check: Fast gate tests (backend only)
+# 2. backend-tests: Full backend test suite (depends on gate-check)
+# 3. frontend-tests: Frontend gate tests only (depends on gate-check)
+# 4. e2e-tests: Full E2E test suite (downstream from frontend-tests, only on main/prod)
+#
+# Note: E2E tests are downstream from frontend tests - they run the full E2E suite
+# after frontend gate tests pass, ensuring fast feedback on basic functionality first.
+
 on:
   push:
     branches: [ main, develop, prod ]
@@ -148,9 +157,11 @@ jobs:
         fi
 
   # Frontend Tests with Hierarchical Structure
+  # Runs gate tests only for fast feedback
+  # Full E2E tests run downstream in e2e-tests job
   frontend-tests:
     runs-on: ubuntu-latest
-    name: ⚛️ Frontend Tests
+    name: ⚛️ Frontend Tests (Gates Only)
     needs: gate-check
     
     steps:
@@ -177,10 +188,18 @@ jobs:
     - name: Make test runner executable
       run: chmod +x frontend/run_tests.sh
     
-    - name: Run frontend gate tests
+    - name: Run frontend hierarchical tests
       run: |
         cd frontend
-        npx playwright test --project=gate-l0 --project=gate-l1-e2e --project=gate-l2-smoke
+        ./run_tests.sh --level gates-only --browsers chromium
+      env:
+        CI: true
+        BROWSER: none
+        PORT: ${{ env.FRONTEND_PORT }}
+        REACT_APP_FRONTEND_PORT: ${{ env.FRONTEND_PORT }}
+        REACT_APP_BACKEND_PORT: ${{ env.BACKEND_PORT }}
+        REACT_APP_FRONTEND_URL: http://localhost:${{ env.FRONTEND_PORT }}
+        REACT_APP_BACKEND_URL: http://localhost:${{ env.BACKEND_PORT }}
     
     - name: Upload test results
       uses: actions/upload-artifact@v4
@@ -195,15 +214,19 @@ jobs:
       run: |
         echo "## ⚛️ Frontend Test Results" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
-        echo "✅ Gate tests passed" >> $GITHUB_STEP_SUMMARY
-        echo "- Level 0: Root health check" >> $GITHUB_STEP_SUMMARY
-        echo "- Level 1: E2E health check" >> $GITHUB_STEP_SUMMARY
-        echo "- Level 2: Smoke tests" >> $GITHUB_STEP_SUMMARY
+        echo "✅ Hierarchical test execution completed" >> $GITHUB_STEP_SUMMARY
+        echo "- Level 0: Root health check (gate-l0)" >> $GITHUB_STEP_SUMMARY
+        echo "- Level 1: Category gates (gate-l1-e2e)" >> $GITHUB_STEP_SUMMARY
+        echo "- Level 2: Feature gates (gate-l2-smoke)" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "Using hierarchical test runner: \`./run_tests.sh --level gates-only\`" >> $GITHUB_STEP_SUMMARY
 
-  # Full Integration Tests (only on main/prod)
-  integration-tests:
+  # E2E Tests - Downstream from Frontend Tests
+  # Runs full E2E test suite after frontend gate tests pass
+  # Only runs on main/prod branches for comprehensive testing
+  e2e-tests:
     runs-on: ubuntu-latest
-    name: 🔗 Integration Tests
+    name: 🎭 E2E Tests (Downstream from Frontend)
     needs: [backend-tests, frontend-tests]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/prod'
     
@@ -265,11 +288,26 @@ jobs:
         cd backend
         pytest tests/test_live_api.py -v
     
-    - name: Run frontend E2E tests (smoke only for speed)
+    - name: Install Playwright browsers
       run: |
         cd frontend
         npx playwright install --with-deps chromium
-        ./run_tests.sh --level smoke
+    
+    - name: Make test runner executable
+      run: chmod +x frontend/run_tests.sh
+    
+    - name: Run full E2E test suite
+      run: |
+        cd frontend
+        ./run_tests.sh --level e2e --browsers chromium
+      env:
+        CI: true
+        BROWSER: none
+        PORT: ${{ env.FRONTEND_PORT }}
+        REACT_APP_FRONTEND_PORT: ${{ env.FRONTEND_PORT }}
+        REACT_APP_BACKEND_PORT: ${{ env.BACKEND_PORT }}
+        REACT_APP_FRONTEND_URL: http://localhost:${{ env.FRONTEND_PORT }}
+        REACT_APP_BACKEND_URL: http://localhost:${{ env.BACKEND_PORT }}
     
     - name: Upload E2E test results
       uses: actions/upload-artifact@v4
@@ -286,6 +324,18 @@ jobs:
         name: playwright-videos
         path: frontend/test-results/
         retention-days: 7
+    
+    - name: E2E Tests Summary
+      if: always()
+      run: |
+        echo "## 🎭 E2E Test Results" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "✅ Full E2E test suite executed" >> $GITHUB_STEP_SUMMARY
+        echo "- Downstream from frontend gate tests" >> $GITHUB_STEP_SUMMARY
+        echo "- Level: Full E2E suite (all feature tests)" >> $GITHUB_STEP_SUMMARY
+        echo "- Browser: Chromium" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "Using hierarchical test runner: \`./run_tests.sh --level e2e\`" >> $GITHUB_STEP_SUMMARY
 
   # Security and Code Quality
   security-and-quality:
@@ -470,7 +520,7 @@ jobs:
   ci-summary:
     runs-on: ubuntu-latest
     name: ✅ CI Summary
-    needs: [gate-check, backend-tests, frontend-tests, security-and-quality, build-check]
+    needs: [gate-check, backend-tests, frontend-tests, security-and-quality, build-check, e2e-tests]
     if: always()
     
     steps:
@@ -487,7 +537,12 @@ jobs:
         echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
         echo "| 🚪 Gate Tests | ${{ needs.gate-check.result }} |" >> $GITHUB_STEP_SUMMARY
         echo "| 🐍 Backend Tests | ${{ needs.backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
-        echo "| ⚛️ Frontend Tests | ${{ needs.frontend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| ⚛️ Frontend Tests (Gates) | ${{ needs.frontend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+        if [ "${{ needs.e2e-tests.result }}" == "skipped" ]; then
+          echo "| 🎭 E2E Tests (Downstream) | ⏭️ skipped (only on main/prod) |" >> $GITHUB_STEP_SUMMARY
+        else
+          echo "| 🎭 E2E Tests (Downstream) | ${{ needs.e2e-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+        fi
         echo "| 🔒 Security & Quality | ${{ needs.security-and-quality.result }} |" >> $GITHUB_STEP_SUMMARY
         echo "| 🏗️ Build Check | ${{ needs.build-check.result }} |" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
@@ -522,6 +577,10 @@ jobs:
           echo "**Hierarchical test validation successful:**" >> $GITHUB_STEP_SUMMARY
           echo "- ⚡ Fast gate checks (Level 0, 1, 2)" >> $GITHUB_STEP_SUMMARY
           echo "- 🧪 Unit & Integration tests" >> $GITHUB_STEP_SUMMARY
+          echo "- ⚛️ Frontend gate tests passed" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ needs.e2e-tests.result }}" != "skipped" ]; then
+            echo "- 🎭 E2E tests (downstream from frontend) passed" >> $GITHUB_STEP_SUMMARY
+          fi
           echo "- 📊 Coverage thresholds met" >> $GITHUB_STEP_SUMMARY
           echo "- 🔒 Security checks passed" >> $GITHUB_STEP_SUMMARY
           echo "- 🏗️ Build verified" >> $GITHUB_STEP_SUMMARY

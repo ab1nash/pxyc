@@ -86,9 +86,11 @@ module.exports = defineConfig({
   ],
 
   webServer: {
-    command: 'npm start',
+    command: `BROWSER=none PORT=${process.env.PORT || process.env.REACT_APP_FRONTEND_PORT || 3001} npm start`,
     url: process.env.REACT_APP_FRONTEND_URL || `http://localhost:${process.env.REACT_APP_FRONTEND_PORT || 3001}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,
+    stdout: 'pipe',
+    stderr: 'pipe',
   },
 });

@@ -139,7 +139,7 @@ def client():
             username="testuser",
             email="test@example.com",
             role="admin",
-            full_name="Test User",
+            token="test-token-123",
         )
 
     # Override the authentication dependency
