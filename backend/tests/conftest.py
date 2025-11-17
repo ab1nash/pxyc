@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from unittest.mock import Mock, patch, MagicMock
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
 # Add the backend directory to Python path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -123,7 +124,91 @@ except ImportError:
 
 
 @pytest.fixture
-def client():
+def setup_test_clinic_db():
+    """
+    Set up in-memory database for test_clinic.
+    This fixture ensures the test_clinic database exists before tests run.
+    """
+    from app.database import Base, _clinic_engines, _clinic_session_makers
+    from app.clinic_config import get_clinic_config
+
+    clinic_id = "test_clinic"
+
+    # Add test_clinic to clinic config if it doesn't exist
+    clinic_config = get_clinic_config()
+    if not clinic_config.clinic_exists(clinic_id):
+        # Add test_clinic configuration for in-memory database
+        clinic_config.add_clinic(
+            clinic_id, {"db_path": ":memory:", "db_type": "sqlite"}
+        )
+
+    # Create in-memory SQLite database for test_clinic
+    if clinic_id not in _clinic_engines:
+        engine = create_engine(
+            "sqlite:///:memory:",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+
+        # Store in global cache
+        _clinic_engines[clinic_id] = engine
+        _clinic_session_makers[clinic_id] = sessionmaker(
+            autocommit=False, autoflush=False, bind=engine
+        )
+
+        # Create all tables
+        Base.metadata.create_all(bind=engine)
+
+    yield
+
+    # Cleanup is handled by pytest, but we can clean up if needed
+    # Note: We don't delete from _clinic_engines here to allow reuse across tests
+
+
+@pytest.fixture
+def populate_test_clinic_db(setup_test_clinic_db):
+    """
+    Populate test_clinic database with sample data from init_db.py.
+    This fixture provides realistic test data for integration and E2E tests.
+    """
+    clinic_id = "test_clinic"
+
+    # Import init_db function
+    import sys
+    import os
+
+    backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if backend_dir not in sys.path:
+        sys.path.insert(0, backend_dir)
+
+    try:
+        from init_db import init_db
+
+        # Check if database is already populated
+        from app.database import get_db_session
+        from app.repositories.user_repository import UserRepository
+
+        db = get_db_session(clinic_id)
+        try:
+            user_repo = UserRepository(db)
+            if user_repo.count(clinic_id=clinic_id) == 0:
+                # Database is empty, populate it
+                init_db(clinic_id)
+            # If database already has data, skip population
+        finally:
+            db.close()
+    except Exception as e:
+        # If init_db fails, log warning but don't fail the test
+        # Tests can still run with empty database
+        import warnings
+
+        warnings.warn(f"Could not populate test database: {e}")
+
+    yield
+
+
+@pytest.fixture
+def client(setup_test_clinic_db):
     """Create a test client with mocked authentication"""
     if app is None:
         pytest.skip("App module not available")
