@@ -2,6 +2,18 @@
 
 > **Behavioral Health EHR with Integrated Revenue Cycle Management**
 
+## Abstract
+
+Turtle RCM is a comprehensive platform designed for behavioral health clinics to address critical operational challenges: reducing claim denial rates, automating clinical documentation, ensuring HIPAA compliance with complete clinic data isolation, and streamlining prior authorization workflows through FHIR R4 and Da Vinci standards. The platform combines AI-assisted tools for session coding and documentation with human oversight requirements, helping clinics recover lost revenue while maintaining compliance and clinical quality.
+
+**Quick navigation:**
+- New to Turtle RCM? Start with [Getting Started →](getting-started.md)
+- Learn how we solve industry challenges: [Problems We Solve →](problems-we-solve.md)
+- Understand our AI features and transparency: [AI Features →](ai-features.md)
+- Security and compliance details: [Security & Compliance →](security.md)
+
+---
+
 Welcome to Turtle RCM - a comprehensive platform designed specifically for behavioral health clinics, combining electronic health records (EHR) with automated revenue cycle management (RCM).
 
 ---
@@ -212,5 +224,5 @@ This documentation is <strong>proprietary and confidential</strong>. It is inten
 
 ---
 
-<small>Last updated: January 2026 | Version 1.0 (Beta)</small>
+<small>Last updated: November 2025 | Version 1.0 (Beta)</small>
 
