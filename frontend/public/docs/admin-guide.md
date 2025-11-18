@@ -667,5 +667,5 @@ A: Contact support immediately. May be recoverable from backup (within 30 days).
 
 ---
 
-<small>Last updated: January 2026</small>
+<small>Last updated: November 2025</small>
 

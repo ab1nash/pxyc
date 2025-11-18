@@ -198,7 +198,7 @@ For updating multiple patients:
 
 ---
 
-## Document Management
+## Document Management [WIP]
 
 ### Uploading Documents
 
@@ -246,7 +246,7 @@ For updating multiple patients:
 
 ## Patient Privacy & Consent
 
-### Consent Forms
+### Consent Forms [WIP]
 
 **Required consents:**
 - Treatment consent
@@ -564,5 +564,5 @@ A: HIPAA doesn't require deletion (archival is acceptable). Discuss with clinic 
 
 ---
 
-<small>Last updated: January 2026</small>
+<small>Last updated: November 2025</small>
 

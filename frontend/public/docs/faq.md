@@ -336,5 +336,5 @@ For questions, support, or feedback, please email: <a href="mailto:amaharana0602
 
 ---
 
-<small>Last updated: January 2026 | FAQ Version 1.0</small>
+<small>Last updated: November 2025 | FAQ Version 1.0</small>
 

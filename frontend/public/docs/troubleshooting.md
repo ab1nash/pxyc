@@ -470,7 +470,6 @@ Turtle RCM requires cookies for:
 - Save work frequently (Ctrl+S)
 - Complete one task before starting another
 - Log out when finished
-- Use keyboard shortcuts
 
 ❌ **DON'T:**
 - Keep multiple Turtle RCM tabs open
@@ -574,5 +573,5 @@ For questions, support, or feedback, please email: <a href="mailto:amaharana0602
 
 ---
 
-<small>Last updated: January 2026</small>
+<small>Last updated: November 2025</small>
 

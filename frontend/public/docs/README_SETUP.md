@@ -252,5 +252,5 @@ For help with documentation:
 
 ---
 
-<small>Last updated: January 2026</small>
+<small>Last updated: November 2025</small>
 

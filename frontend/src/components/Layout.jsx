@@ -37,6 +37,7 @@ import {
   Logout as LogoutIcon,
   Favorite as FeedbackIcon,
   Settings as SettingsIcon,
+  MenuBook as BookIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
@@ -345,10 +346,13 @@ const Layout = ({ children }) => {
                   transition: 'background-color 0.2s',
                   '&:hover': {
                     backgroundColor: colors.hover,
-                    color: colors.primary,
+                    '& .MuiSvgIcon-root': {
+                      color: colors.primary,
+                    },
                   },
                 }}
               >
+                <BookIcon sx={{ fontSize: '1rem', color: 'text.secondary' }} />
                 {!isCollapsed && (
                   <Typography
                     variant="body2"
@@ -357,24 +361,10 @@ const Layout = ({ children }) => {
                       fontWeight: 500,
                       color: 'text.secondary',
                       lineHeight: '1rem',
-                      '&:hover': {
-                        color: colors.primary,
-                      },
+                      mt: 0.25,
                     }}
                   >
                     Documentation
-                  </Typography>
-                )}
-                {isCollapsed && (
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      color: 'text.secondary',
-                    }}
-                  >
-                    DOCS
                   </Typography>
                 )}
               </Box>

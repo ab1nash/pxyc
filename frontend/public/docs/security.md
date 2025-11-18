@@ -493,5 +493,5 @@ HIPAA compliance requires participation from all users. Follow security best pra
 
 ---
 
-<small>Last updated: January 2026 | Security Policy Version 1.0</small>
+<small>Last updated: November 2025 | Security Policy Version 1.0</small>
 

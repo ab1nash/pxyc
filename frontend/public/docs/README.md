@@ -2,19 +2,21 @@
 
 > **Behavioral Health EHR with Integrated Revenue Cycle Management**
 
+---
+
+Welcome to Turtle RCM - a comprehensive platform designed specifically for behavioral health clinics, combining electronic health records (EHR) with automated revenue cycle management (RCM).
+
+---
+
 ## Abstract
 
-Turtle RCM is a comprehensive platform designed for behavioral health clinics to address critical operational challenges: reducing claim denial rates, automating clinical documentation, ensuring HIPAA compliance with complete clinic data isolation, and streamlining prior authorization workflows through FHIR R4 and Da Vinci standards. The platform combines AI-assisted tools for session coding and documentation with human oversight requirements, helping clinics recover lost revenue while maintaining compliance and clinical quality.
+Turtle RCM is a comprehensive platform designed for behavioral health clinics to address critical operational challenges: reducing claim denial rates, automating clinical documentation, ensuring HIPAA compliance with complete clinic data isolation, and streamlining prior authorization workflows. The platform combines AI-assisted tools for session coding and documentation with human oversight requirements, helping clinics recover lost revenue while maintaining compliance and clinical quality.
 
 **Quick navigation:**
 - New to Turtle RCM? Start with [Getting Started →](getting-started.md)
 - Learn how we solve industry challenges: [Problems We Solve →](problems-we-solve.md)
 - Understand our AI features and transparency: [AI Features →](ai-features.md)
 - Security and compliance details: [Security & Compliance →](security.md)
-
----
-
-Welcome to Turtle RCM - a comprehensive platform designed specifically for behavioral health clinics, combining electronic health records (EHR) with automated revenue cycle management (RCM).
 
 ---
 
@@ -33,7 +35,7 @@ Turtle RCM is an all-in-one platform that helps behavioral health clinics:
 
 ---
 
-## Why Turtle RCM Exists
+## Why Turtle RCM Was Created
 
 Behavioral health providers face unique challenges:
 - **80% claim denial rates** in some practices
@@ -220,6 +222,12 @@ For questions, support, or feedback, please email: <a href="mailto:amaharana0602
 This documentation is <strong>proprietary and confidential</strong>. It is intended solely for authorized users of the Turtle RCM platform. Unauthorized access, use, or distribution is strictly prohibited.
 
 <strong>For authorized clinic users only.</strong>
+</div>
+
+<div class="disclaimer">
+<strong>📊 Data Disclaimer</strong><br><br>
+
+All facts, figures, and percentages mentioned in this documentation are based on <strong>internal business research</strong> and industry analysis. These statistics are provided for informational purposes and may vary based on individual clinic circumstances, geographic location, payer mix, and other factors.
 </div>
 
 ---

@@ -70,7 +70,7 @@ Turtle RCM's clinical documentation engine combines:
 
 <strong>How to use:</strong>
 <ol>
-<li>Click microphone icon in any text field</li>
+<li>[WIP] Click microphone icon in any text field</li>
 <li>Allow microphone access if prompted</li>
 <li>Speak naturally - AI understands medical terminology</li>
 <li>Say "new paragraph" or "period" for formatting</li>
@@ -78,13 +78,6 @@ Turtle RCM's clinical documentation engine combines:
 <li><strong>Review and edit transcription</strong></li>
 <li>Save</li>
 </ol>
-
-<strong>Voice commands:</strong>
-<ul>
-<li>"Chief complaint" - Switches to that field</li>
-<li>"New paragraph" - Starts new paragraph</li>
-<li>"Period" or "comma" - Punctuation</li>
-</ul>
 
 <strong>Privacy:</strong> Audio processed in real-time via Google Cloud Healthcare API. Never stored. Encrypted in transit. HIPAA-compliant BAA with Google.
 </div>
@@ -547,20 +540,6 @@ If browser closes or crashes:
 
 ---
 
-## Keyboard Shortcuts
-
-Speed up documentation:
-
-| Shortcut | Action |
-|----------|--------|
-| `Ctrl + S` | Save draft |
-| `Ctrl + Enter` | Sign and close |
-| `Ctrl + M` | Start/stop microphone |
-| `Tab` | Next field |
-| `Shift + Tab` | Previous field |
-
----
-
 ## Integration with Coding & Billing
 
 ### How Documentation Flows to Billing
@@ -749,5 +728,5 @@ Speed up documentation:
 
 ---
 
-<small>Last updated: January 2026</small>
+<small>Last updated: November 2025</small>
 

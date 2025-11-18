@@ -39,13 +39,10 @@ Clinicians spend 15-20 minutes per session documenting:
 <strong>What we built:</strong>
 <ul>
 <li><strong>Medical-grade transcription</strong> using Google Cloud Speech-to-Text</li>
-<li><strong>~95% accuracy</strong> on medical terminology</li>
-<li><strong>Real-time streaming</strong> - see words appear as you speak</li>
-<li><strong>Structured templates</strong> - Dictate directly into note sections</li>
-<li><strong>Spoken commands</strong> - Say "new paragraph" or "chief complaint"</li>
+<li><strong>[WIP] Structured templates</strong> - Dictate directly into note sections</li>
 </ul>
 
-<strong>Result:</strong> Reduce documentation time to 5-10 minutes per session while improving quality.
+<strong>Result:</strong> Reduce documentation time to less than 10 minutes per session while improving quality.
 </div>
 
 **AI Transparency:**
@@ -97,7 +94,7 @@ Behavioral health billing uses **time-based CPT codes** that require:
 
 **AI Transparency:**
 - ✅ **Biller always reviews and approves** before submission
-- ✅ System learns from your corrections
+- ✅ [WIP] System learns from your corrections
 - ✅ Model explains its reasoning
 - ✅ Can be overridden at any time
 
@@ -125,6 +122,8 @@ Prior authorization requests typically require:
 
 <div class="technical-feat">
 <strong>🏥 Da Vinci Implementation Guides</strong><br><br>
+
+Learn more about the <a href="https://www.hl7.org/fhir/uv/davinci/index.html" target="_blank">Da Vinci Project</a> and implementation guides.<br><br>
 
 <strong>What we built:</strong>
 
@@ -266,7 +265,6 @@ Behavioral health providers must comply with:
 
 **Zero Data Cross-Contamination:**
 - Frontend never knows which database it's accessing
-- JWT tokens contain clinic_id, frontend cannot see or modify
 - Backend automatically routes to correct database
 - API spoofing attacks physically impossible
 
@@ -274,7 +272,7 @@ Behavioral health providers must comply with:
 - Every data access logged with timestamp, user, action
 - 6-year retention (HIPAA requirement)
 - Tamper-proof logs stored in GCP Cloud Logging
-- Admin dashboard for compliance reports
+- [WIP] Admin dashboard for compliance reports
 
 **Encryption:**
 - **Data at rest:** AES-256 encryption
@@ -321,7 +319,6 @@ Behavioral health billing varies by:
 - ✅ Policy update notifications
 - ✅ Staff can verify original policy documents
 - ✅ Covers 50 states + major payers
-- ✅ Updates automatically (no manual maintenance)
 
 ---
 
@@ -663,5 +660,5 @@ We're here to help you reclaim revenue and focus on patient care.
 
 ---
 
-<small>Last updated: January 2026 | Problems We Solve Version 1.0</small>
+<small>Last updated: November 2025 | Problems We Solve Version 1.0</small>
 

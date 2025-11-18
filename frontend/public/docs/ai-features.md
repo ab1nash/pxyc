@@ -220,7 +220,7 @@ We commit to:
 
 ---
 
-## Improving AI Performance
+## Improving AI Performance [WIP]
 
 ### Your Feedback Matters
 
@@ -343,5 +343,5 @@ If you notice AI behaving unexpectedly or have suggestions for improvement, plea
 
 ---
 
-<small>Last updated: January 2026 | AI Features Version 1.0</small>
+<small>Last updated: November 2025 | AI Features Version 1.0</small>
 

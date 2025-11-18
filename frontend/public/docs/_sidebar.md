@@ -1,4 +1,4 @@
-* [🏠 Home](/)
+* [Docs](/)
 
 * **📋 About Turtle RCM**
   * [Problems We Solve](problems-we-solve.md)

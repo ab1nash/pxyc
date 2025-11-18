@@ -84,7 +84,7 @@ Turtle RCM has three user roles with different access levels:
 - User management
 - System configuration
 
-### 💰 Biller
+### 💰 Biller (WIP, untested)
 
 **Billing workflow access:**
 - Claims creation and submission
@@ -318,21 +318,7 @@ After logging in, you'll see your personalized dashboard.
 
 ---
 
-## Keyboard Shortcuts
-
-Speed up your workflow with keyboard shortcuts:
-
-| Shortcut | Action |
-|----------|--------|
-| `Ctrl + /` | Open search |
-| `Ctrl + S` | Save current form |
-| `Ctrl + K` | Quick command palette |
-| `Esc` | Close dialog/modal |
-| `Ctrl + B` | Toggle sidebar |
-
----
-
-## Mobile Access
+## Mobile Access [WIP]
 
 Turtle RCM is mobile-responsive but best used on desktop/laptop:
 
@@ -415,17 +401,8 @@ Now that you're familiar with basics:
 3. **Try AI features** - See [AI Features](ai-features.md)
 4. **Ask questions** - Contact your administrator
 
----
-
-<div class="disclaimer">
-<strong>💡 Pro Tip</strong><br><br>
-
-Turtle RCM is designed to learn from your workflow. The more you use it, the better AI suggestions become. Your feedback (overriding AI codes, editing drafts) trains the system to be more accurate.
-
-<strong>Your expertise improves the platform for everyone!</strong>
-</div>
 
 ---
 
-<small>Last updated: January 2026</small>
+<small>Last updated: November 2025</small>
 

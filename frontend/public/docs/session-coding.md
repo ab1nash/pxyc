@@ -683,5 +683,5 @@ A: Models retrained monthly. Performance metrics reviewed. Updates deployed afte
 
 ---
 
-<small>Last updated: January 2026</small>
+<small>Last updated: November 2025</small>
 

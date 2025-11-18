@@ -714,5 +714,5 @@ A: Encounter = clinical session. Claim = bill for that session. One encounter = 
 
 ---
 
-<small>Last updated: January 2026</small>
+<small>Last updated: November 2025</small>
 

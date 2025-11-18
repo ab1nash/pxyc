@@ -375,5 +375,5 @@ A: Override double-booking warning. Mark as "Crisis" or "Emergency" in notes. Bi
 
 ---
 
-<small>Last updated: January 2026</small>
+<small>Last updated: November 2025</small>
 
