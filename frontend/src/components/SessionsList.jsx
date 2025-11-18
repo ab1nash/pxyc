@@ -368,7 +368,9 @@ const SessionsList = ({
                             CPT Code
                           </Typography>
                           <Typography variant="body2" fontWeight="bold">
-                            {session.cpt_code || session.cpt_codes?.join(', ')}
+                            {session.cpt_code || session.cpt_codes?.map(code =>
+                              typeof code === 'object' ? code.code : code
+                            ).join(', ')}
                           </Typography>
                         </Box>
                       )}

@@ -698,19 +698,67 @@ const Claims = () => {
                   <Typography variant="subtitle2" color="textSecondary">
                     CPT Codes
                   </Typography>
-                  <Typography variant="body1">{selectedClaim.cpt_codes || 'N/A'}</Typography>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+                    {selectedClaim.cpt_codes && selectedClaim.cpt_codes.length > 0 ? (
+                      selectedClaim.cpt_codes.map((code, idx) => (
+                        <Chip
+                          key={idx}
+                          label={typeof code === 'object'
+                            ? `${code.code}${code.description ? `: ${code.description}` : ''}`
+                            : code}
+                          size="small"
+                          variant="outlined"
+                          color="primary"
+                        />
+                      ))
+                    ) : (
+                      <Typography variant="body2" color="textSecondary">N/A</Typography>
+                    )}
+                  </Box>
                 </Grid>
                 <Grid item xs={12}>
                   <Typography variant="subtitle2" color="textSecondary">
                     DSM Codes
                   </Typography>
-                  <Typography variant="body1">{selectedClaim.dsm_codes || 'N/A'}</Typography>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+                    {selectedClaim.dsm_codes && selectedClaim.dsm_codes.length > 0 ? (
+                      selectedClaim.dsm_codes.map((code, idx) => (
+                        <Chip
+                          key={idx}
+                          label={typeof code === 'object'
+                            ? `${code.code}${code.description ? `: ${code.description}` : ''}`
+                            : code}
+                          size="small"
+                          variant="outlined"
+                          color="secondary"
+                        />
+                      ))
+                    ) : (
+                      <Typography variant="body2" color="textSecondary">N/A</Typography>
+                    )}
+                  </Box>
                 </Grid>
                 <Grid item xs={12}>
                   <Typography variant="subtitle2" color="textSecondary">
                     ICD Codes
                   </Typography>
-                  <Typography variant="body1">{selectedClaim.icd_codes || 'N/A'}</Typography>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+                    {selectedClaim.icd_codes && selectedClaim.icd_codes.length > 0 ? (
+                      selectedClaim.icd_codes.map((code, idx) => (
+                        <Chip
+                          key={idx}
+                          label={typeof code === 'object'
+                            ? `${code.code}${code.description ? `: ${code.description}` : ''}`
+                            : code}
+                          size="small"
+                          variant="outlined"
+                          color="info"
+                        />
+                      ))
+                    ) : (
+                      <Typography variant="body2" color="textSecondary">N/A</Typography>
+                    )}
+                  </Box>
                 </Grid>
                 {selectedClaim.denial_reason && (
                   <Grid item xs={12}>

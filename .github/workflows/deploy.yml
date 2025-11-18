@@ -34,7 +34,6 @@ env:
   DB_USER: 'pxyc_app_user'
   METADATA_DB_NAME: 'pxyc_metadata'
   METADATA_DB_USER: 'metadata_user'
-  GENERATE_SOURCEMAP: 'false'
   
   # AI Configuration
   VERTEX_AI_LOCATION: 'us-central1'
