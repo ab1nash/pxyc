@@ -26,7 +26,7 @@ class ClinicalDocumentationRequest(BaseModel):
     notes: Optional[str] = None
     dsm_codes: Optional[List[dict]] = None
     icd_codes: Optional[List[dict]] = None
-    cpt_codes: Optional[List[str]] = None
+    cpt_codes: Optional[List] = None  # Can be List[str] or List[dict]
     modifiers: Optional[List[str]] = None
 
     # Enhanced documentation fields (AI Phase 2)
@@ -54,10 +54,10 @@ class ClinicalDocumentationResponse(BaseModel):
     diagnosis: str
     treatment_plan: str
     notes: Optional[str]
-    cpt_codes: Optional[List[str]]
-    dsm_codes: Optional[List[dict]]
-    icd_codes: Optional[List[dict]]
-    modifiers: Optional[List[str]]
+    cpt_codes: Optional[List] = None  # Can be List[str] or List[dict]
+    dsm_codes: Optional[List[dict]] = None
+    icd_codes: Optional[List[dict]] = None
+    modifiers: Optional[List[str]] = None
     is_coded: bool
     is_ready_for_claim: bool
     suggested_cpt_codes: Optional[List[dict]]
@@ -126,6 +126,9 @@ async def add_clinical_documentation(
                     "content_of_therapy": documentation.content_of_therapy,
                     "progress_toward_goals": documentation.progress_toward_goals,
                     "clinical_summary": documentation.clinical_summary,
+                    "cpt_codes": documentation.cpt_codes,  # CPT codes with descriptions
+                    "dsm_codes": documentation.dsm_codes,  # DSM codes with descriptions
+                    "icd_codes": documentation.icd_codes,  # ICD codes with descriptions
                 },
                 "legacy_notes": documentation.notes or "",
             }
@@ -145,10 +148,22 @@ async def add_clinical_documentation(
             ),
         }
 
-        # Add CPT codes if provided
-        if documentation.cpt_codes:
-            update_data["cpt_code"] = documentation.cpt_codes[0] if documentation.cpt_codes else None
-            update_data["is_ready_for_claim"] = True
+        # Helper function to extract first code from code list (handles both string and object format)
+        def extract_first_code(code_list):
+            """Extract first code from list, handling both string and object formats"""
+            if not code_list:
+                return None
+            first_item = code_list[0]
+            if isinstance(first_item, dict):
+                return first_item.get("code")
+            return first_item
+
+        # Handle CPT codes (handles both string and object formats)
+        # Always set cpt_code field - either to first code or None if list is empty
+        if documentation.cpt_codes is not None:
+            extracted_code = extract_first_code(documentation.cpt_codes)
+            update_data["cpt_code"] = extracted_code
+            update_data["is_ready_for_claim"] = True if extracted_code else False
 
         # Update the session
         updated_session = session_service.update_session(session_id, clinic_id, update_data)
@@ -269,12 +284,48 @@ async def get_clinical_documentation(
                         "content_of_therapy": composite.get("content_of_therapy"),
                         "progress_toward_goals": composite.get("progress_toward_goals"),
                         "clinical_summary": composite.get("clinical_summary"),
+                        "cpt_codes_from_composite": composite.get(
+                            "cpt_codes"
+                        ),  # CPT codes with descriptions
+                        "dsm_codes_from_composite": composite.get(
+                            "dsm_codes"
+                        ),  # DSM codes with descriptions
+                        "icd_codes_from_composite": composite.get(
+                            "icd_codes"
+                        ),  # ICD codes with descriptions
                     }
                     # Use legacy notes for display
                     notes_display = parsed_notes.get("legacy_notes", "")
             except (json.JSONDecodeError, AttributeError):
                 # Not JSON or invalid format, use as-is
                 pass
+
+        # Helper function to get codes from composite note or session, preferring composite
+        def get_codes_response(composite_key, session_attr, session_code_field=None):
+            """Get codes from composite note if available, otherwise from session
+
+            Args:
+                composite_key: Key in composite_note_data (e.g., 'cpt_codes_from_composite')
+                session_attr: Session attribute for structured codes (e.g., session.icd_codes)
+                session_code_field: Optional single code field (e.g., session.cpt_code)
+            """
+            codes = composite_note_data.pop(composite_key, None)
+            if codes:
+                return codes
+            if session_code_field:
+                return [session_code_field] if session_code_field else []
+            return session_attr or []
+
+        # Use codes from composite note if available, otherwise fall back to session fields
+        cpt_codes_response = get_codes_response(
+            "cpt_codes_from_composite", None, session.cpt_code
+        )
+        dsm_codes_response = get_codes_response(
+            "dsm_codes_from_composite", session.dsm_codes
+        )
+        icd_codes_response = get_codes_response(
+            "icd_codes_from_composite", session.icd_codes
+        )
 
         return ClinicalDocumentationResponse(
             id=session.id,
@@ -291,9 +342,9 @@ async def get_clinical_documentation(
             diagnosis=session.diagnosis or "",
             treatment_plan=session.treatment_plan or "",
             notes=notes_display or "",
-            cpt_codes=[session.cpt_code] if session.cpt_code else [],
-            dsm_codes=session.dsm_codes or [],
-            icd_codes=session.icd_codes or [],
+            cpt_codes=cpt_codes_response,
+            dsm_codes=dsm_codes_response,
+            icd_codes=icd_codes_response,
             modifiers=session.modifiers or [],
             is_coded=session.is_coded,
             is_ready_for_claim=session.is_ready_for_claim,
@@ -353,6 +404,9 @@ async def update_clinical_documentation(
                     "content_of_therapy": documentation.content_of_therapy,
                     "progress_toward_goals": documentation.progress_toward_goals,
                     "clinical_summary": documentation.clinical_summary,
+                    "cpt_codes": documentation.cpt_codes,  # CPT codes with descriptions
+                    "dsm_codes": documentation.dsm_codes,  # DSM codes with descriptions
+                    "icd_codes": documentation.icd_codes,  # ICD codes with descriptions
                 },
                 "legacy_notes": documentation.notes or "",
             }
@@ -372,10 +426,22 @@ async def update_clinical_documentation(
             ),
         }
 
-        # Add CPT codes if provided
-        if documentation.cpt_codes:
-            update_data["cpt_code"] = documentation.cpt_codes[0] if documentation.cpt_codes else None
-            update_data["is_ready_for_claim"] = True
+        # Helper function to extract first code from code list (handles both string and object format)
+        def extract_first_code(code_list):
+            """Extract first code from list, handling both string and object formats"""
+            if not code_list:
+                return None
+            first_item = code_list[0]
+            if isinstance(first_item, dict):
+                return first_item.get("code")
+            return first_item
+
+        # Handle CPT codes (handles both string and object formats)
+        # Always set cpt_code field - either to first code or None if list is empty
+        if documentation.cpt_codes is not None:
+            extracted_code = extract_first_code(documentation.cpt_codes)
+            update_data["cpt_code"] = extracted_code
+            update_data["is_ready_for_claim"] = True if extracted_code else False
 
         # Update the session
         updated_session = session_service.update_session(session_id, clinic_id, update_data)

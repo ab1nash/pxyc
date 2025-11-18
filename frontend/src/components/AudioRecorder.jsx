@@ -30,6 +30,7 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady, initialNotes = 
   const [recordingDuration, setRecordingDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [saveSnackbar, setSaveSnackbar] = useState({ open: false, message: '' });
+  const [permissionStatus, setPermissionStatus] = useState('prompt'); // 'prompt', 'granted', 'denied'
   
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
@@ -40,6 +41,27 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady, initialNotes = 
   useEffect(() => {
     setNotes(initialNotes);
   }, [initialNotes]);
+
+  // Check microphone permission status on mount
+  useEffect(() => {
+    const checkPermission = async () => {
+      try {
+        if (navigator.permissions && navigator.permissions.query) {
+          const result = await navigator.permissions.query({ name: 'microphone' });
+          setPermissionStatus(result.state);
+          
+          // Listen for permission changes
+          result.onchange = () => {
+            setPermissionStatus(result.state);
+          };
+        }
+      } catch (err) {
+        console.log('Permission API not supported, will request on record');
+      }
+    };
+    
+    checkPermission();
+  }, []);
 
   const startRecording = useCallback(async () => {
     try {
@@ -52,6 +74,9 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady, initialNotes = 
           noiseSuppression: true
         } 
       });
+      
+      // Permission granted
+      setPermissionStatus('granted');
       
       mediaRecorderRef.current = new MediaRecorder(stream, {
         mimeType: 'audio/webm',
@@ -83,7 +108,14 @@ const AudioRecorder = ({ sessionId, clinicId, onTranscriptReady, initialNotes = 
       }, 1000);
       
     } catch (err) {
-      setError('Microphone access denied. Please enable microphone permissions.');
+      setPermissionStatus('denied');
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setError('Microphone access denied. Please click "Start Recording" again and allow microphone access when prompted, or enable it in your browser settings.');
+      } else if (err.name === 'NotFoundError') {
+        setError('No microphone found. Please connect a microphone and try again.');
+      } else {
+        setError('Unable to access microphone. Please check your browser settings.');
+      }
       console.error('Error accessing microphone:', err);
     }
   }, []);

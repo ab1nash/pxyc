@@ -30,17 +30,17 @@ router = APIRouter()
 class ClaimCreateRequest(BaseModel):
     session_id: str
     patient_id: str
-    cpt_codes: List[str]
-    dsm_codes: Optional[List[str]] = None
-    icd_codes: Optional[List[str]] = None
+    cpt_codes: List  # Can be List[str] or List[dict]
+    dsm_codes: Optional[List] = None  # Can be List[str] or List[dict]
+    icd_codes: Optional[List] = None  # Can be List[str] or List[dict]
     modifiers: Optional[List[str]] = None
     claim_amount: Optional[float] = None
     notes: Optional[str] = None
 
 class ClaimUpdateRequest(BaseModel):
-    cpt_codes: Optional[List[str]] = None
-    dsm_codes: Optional[List[str]] = None
-    icd_codes: Optional[List[str]] = None
+    cpt_codes: Optional[List] = None  # Can be List[str] or List[dict]
+    dsm_codes: Optional[List] = None  # Can be List[str] or List[dict]
+    icd_codes: Optional[List] = None  # Can be List[str] or List[dict]
     modifiers: Optional[List[str]] = None
     claim_amount: Optional[float] = None
     notes: Optional[str] = None
@@ -65,10 +65,14 @@ class ClaimResponse(BaseModel):
     session_date: Optional[str] = None
     claim_number: Optional[str]
     status: str
-    cpt_codes: List[str]
-    dsm_codes: Optional[List[str]]
-    icd_codes: Optional[List[str]]
-    modifiers: Optional[List[str]]
+    cpt_codes: List  # Can be List[str] or List[dict] for backward compatibility
+    dsm_codes: Optional[List] = (
+        None  # Can be List[str] or List[dict] for backward compatibility
+    )
+    icd_codes: Optional[List] = (
+        None  # Can be List[str] or List[dict] for backward compatibility
+    )
+    modifiers: Optional[List[str]] = None
     claim_amount: Optional[float]
     approved_amount: Optional[float]
     patient_responsibility: Optional[float]

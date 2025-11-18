@@ -44,8 +44,8 @@ class SessionUpdateRequest(BaseModel):
 
 class SessionCodingRequest(BaseModel):
     cpt_code: str
-    dsm_codes: Optional[List[str]] = None
-    icd_codes: Optional[List[str]] = None
+    dsm_codes: Optional[List] = None  # Can be List[str] or List[dict]
+    icd_codes: Optional[List] = None  # Can be List[str] or List[dict]
     modifiers: Optional[List[str]] = None
     cpt_code_manual: bool = True
 
@@ -63,9 +63,13 @@ class SessionResponse(BaseModel):
     notes: Optional[str]
     cpt_code: Optional[str]
     cpt_code_manual: bool
-    dsm_codes: Optional[List[str]]
-    icd_codes: Optional[List[str]]
-    modifiers: Optional[List[str]]
+    dsm_codes: Optional[List] = (
+        None  # Can be List[str] or List[dict] for backward compatibility
+    )
+    icd_codes: Optional[List] = (
+        None  # Can be List[str] or List[dict] for backward compatibility
+    )
+    modifiers: Optional[List[str]] = None
     is_coded: bool
     is_ready_for_claim: bool
     created_at: str

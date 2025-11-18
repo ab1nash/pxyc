@@ -123,7 +123,15 @@ const AppointmentListView = ({ appointments, selectedDate, onDateChange, dateRan
     onDateChange(moment(selectedDate).add(1, dateRange).toDate());
   };
 
-  const sortedAppointments = [...appointments].sort((a, b) => {
+  // Filter appointments by the selected date range
+  const filteredByRange = appointments.filter(apt => {
+    const aptDate = moment(apt.session_date);
+    const rangeStart = moment(selectedDate).startOf(dateRange);
+    const rangeEnd = moment(selectedDate).endOf(dateRange);
+    return aptDate.isSameOrAfter(rangeStart, 'day') && aptDate.isSameOrBefore(rangeEnd, 'day');
+  });
+
+  const sortedAppointments = [...filteredByRange].sort((a, b) => {
     const dateA = moment(`${a.session_date}T${a.session_time}`);
     const dateB = moment(`${b.session_date}T${b.session_time}`);
     return dateA.valueOf() - dateB.valueOf();
@@ -201,17 +209,30 @@ const Schedule = () => {
   const { patients } = useSelector((state) => state.patients);
   const { users } = useSelector((state) => state.users);
 
+  // Load cached configuration from localStorage
+  const getCachedConfig = () => {
+    try {
+      const cached = localStorage.getItem('scheduleConfig');
+      return cached ? JSON.parse(cached) : {};
+    } catch (err) {
+      console.error('Error loading cached config:', err);
+      return {};
+    }
+  };
+
+  const cachedConfig = getCachedConfig();
+
   const [appointments, setAppointments] = useState([]);
   const [serviceTypes, setServiceTypes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [view, setView] = useState('week');
-  const [viewMode, setViewMode] = useState('calendar');
+  const [view, setView] = useState(cachedConfig.view || 'week');
+  const [viewMode, setViewMode] = useState(cachedConfig.viewMode || 'calendar');
 
   // Search and filter states
-  const [searchQuery, setSearchQuery] = useState('');
-  const [preAuthFilter, setPreAuthFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState(cachedConfig.searchQuery || '');
+  const [preAuthFilter, setPreAuthFilter] = useState(cachedConfig.preAuthFilter || 'all');
 
 
   // Dialog states
@@ -310,6 +331,21 @@ const Schedule = () => {
   useEffect(() => {
     loadAppointments();
   }, [selectedDate, viewMode, view, loadAppointments]);
+
+  // Cache configuration to localStorage whenever it changes
+  useEffect(() => {
+    try {
+      const config = {
+        view,
+        viewMode,
+        searchQuery,
+        preAuthFilter,
+      };
+      localStorage.setItem('scheduleConfig', JSON.stringify(config));
+    } catch (err) {
+      console.error('Error saving config to cache:', err);
+    }
+  }, [view, viewMode, searchQuery, preAuthFilter]);
 
   const handleDateChange = (date) => {
     setSelectedDate(date);
@@ -785,13 +821,17 @@ const Schedule = () => {
           <Box sx={{ height: '600px' }}>
             <BigCalendar
               localizer={localizer}
-                events={filteredAppointments.map(apt => ({
-                id: apt.id,
-                title: apt.patient_name,
-                start: new Date(`${apt.session_date}T${apt.session_time}`),
-                end: new Date(new Date(`${apt.session_date}T${apt.session_time}`).getTime() + (apt.duration * 60000)),
-                ...apt,
-              }))}
+                events={filteredAppointments.map(apt => {
+                  const startMoment = moment(`${apt.session_date} ${apt.session_time}`, 'YYYY-MM-DD HH:mm');
+                  const endMoment = startMoment.clone().add(apt.duration, 'minutes');
+                  return {
+                    id: apt.id,
+                    title: apt.patient_name,
+                    start: startMoment.toDate(),
+                    end: endMoment.toDate(),
+                    ...apt,
+                  };
+                })}
               startAccessor="start"
               endAccessor="end"
               view={view}
@@ -1033,15 +1073,7 @@ const Schedule = () => {
                 data-testid="medical-coding-same-tab-btn"
                 sx={{ mr: 1 }}
               >
-                Session Coding (Same Tab)
-              </Button>
-              <Button
-                onClick={() => handleOpenMedicalCoding(appointmentDetails, false)}
-                variant="text"
-                startIcon={<Code />}
-                data-testid="medical-coding-new-tab-btn"
-              >
-                Session Coding (New Tab)
+                Go to Session
               </Button>
             </Box>
           </DialogActions>
