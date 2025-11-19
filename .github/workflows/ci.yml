@@ -85,7 +85,7 @@ jobs:
     - name: Run ${{ matrix.test-level }} tests
       run: |
         cd backend
-        pytest -m "${{ matrix.test-level }} and not gate" -v --tb=short
+        pytest -m "${{ matrix.test-level }}" -v --tb=short
     
     - name: Test Summary
       if: always()
