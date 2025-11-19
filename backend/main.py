@@ -69,7 +69,7 @@ app = FastAPI(
 # Get allowed origins from environment variables. Default to a reasonable set for development.
 allowed_origins_str = os.getenv(
     "ALLOWED_ORIGINS",
-    "http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001,http://34.107.248.248",
+    "http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001,http://34.107.248.248,https://34.107.248.248,https://turtlercm.org,https://www.turtlercm.org",
 )
 allowed_origins = [origin.strip() for origin in allowed_origins_str.split(",")]
 
