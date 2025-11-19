@@ -365,4 +365,4 @@ npx playwright codegen localhost:3001
 - [Playwright Documentation](https://playwright.dev/)
 - [Test Helpers](./tests/e2e/helpers/test-helpers.js)
 - [Test Configuration](./playwright.config.js)
-- [GitHub Actions Workflow](../.github/workflows/e2e-tests.yml)
+- [GitHub Actions Workflow](../.github/workflows/ci.yml)

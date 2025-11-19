@@ -1,8 +1,8 @@
 # Turtle RCM - Behavioral Health RCM Platform
 
-[![Deploy Pxyc to GCP](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml/badge.svg?branch=prod)](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml)
-[![CI Pipeline](https://github.com/ab1nash/pxyc/workflows/CI%20Pipeline/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/ab1nash/pxyc/branch/main/graph/badge.svg)](https://codecov.io/gh/ab1nash/pxyc)
+[![Deploy to GCP](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml/badge.svg?branch=prod)](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml)
+[![turtlercm.org](https://www.turtlercm.org)]
+[![CI](https://github.com/ab1nash/pxyc/workflows/CI/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/ci.yml)
 [![Security Scan](https://github.com/ab1nash/pxyc/workflows/Security%20Scan/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/security.yml)
 [![Code Quality](https://github.com/ab1nash/pxyc/workflows/Code%20Quality/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/code-quality.yml)
 [![FHIR R4](https://img.shields.io/badge/FHIR-R4-blue.svg)](http://hl7.org/fhir/R4/)
@@ -237,14 +237,11 @@ cd backend && pytest
 
 ### 📈 Coverage Thresholds Explained
 
-- **80% (Development)**: Minimum for active development
-- **85% (Beta Release)**: Required before beta deployment
-- **100% (Production)**: Required for production releases
-
-Run tests with specific thresholds:
+Run tests:
 ```bash
-./backend/run_tests.sh --coverage 85   # Beta-ready check
-./backend/run_tests.sh --coverage 100  # Production-ready check
+./backend/run_tests.sh --level unit         # Unit tests only
+./backend/run_tests.sh --level integration  # Integration tests only
+./backend/run_tests.sh                      # All tests
 ```
 
 ## CI/CD Pipeline
@@ -252,13 +249,11 @@ Run tests with specific thresholds:
 This project includes a comprehensive CI/CD pipeline with the following workflows:
 
 ### 🚀 **CI Pipeline** (`ci.yml`)
-- **Backend Tests**: Unit, integration, API, and database tests with coverage tracking
-- **Frontend Tests**: React component and utility tests  
-- **Integration Tests**: Full-stack testing with running services
-- **Security & Quality**: Code quality checks and security scanning
-- **Build Check**: Ensures both backend and frontend build successfully
-- **Performance Tests**: Load testing and performance validation
-- **Coverage Reporting**: Automated code coverage reports uploaded to Codecov
+- **Gate Tests**: Fast health checks before running full test suite
+- **Backend Tests**: Unit and integration tests with hierarchical structure
+- **Frontend Tests**: React component tests and Playwright E2E tests
+- **E2E Tests**: Full end-to-end testing (runs on main/prod branches only)
+- **Test Summary**: Aggregated results across all test levels
 
 ### 🔒 **Security Scan** (`security.yml`)
 - Automated security vulnerability scanning
@@ -275,11 +270,6 @@ This project includes a comprehensive CI/CD pipeline with the following workflow
 - API response time validation
 - Load testing with concurrent requests
 - Performance regression detection
-
-### 🔄 **Dependency Update** (`dependency-update.yml`)
-- Weekly automated dependency checking
-- Security vulnerability monitoring
-- Update recommendations
 
 ### Running Tests Locally
 

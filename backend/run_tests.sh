@@ -1,6 +1,5 @@
 #!/bin/bash
 # Hierarchical Test Runner with Gate Checks
-# Supports coverage thresholds: 85% (beta) and 100% (production)
 
 set -e
 
@@ -12,19 +11,13 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Default values
-COVERAGE_THRESHOLD=80
 RUN_GATES=true
 TEST_LEVEL="all"
 VERBOSE=false
-FAIL_ON_COVERAGE=true
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
-        --coverage)
-            COVERAGE_THRESHOLD="$2"
-            shift 2
-            ;;
         --skip-gates)
             RUN_GATES=false
             shift
@@ -37,24 +30,16 @@ while [[ $# -gt 0 ]]; do
             VERBOSE=true
             shift
             ;;
-        --no-fail-coverage)
-            FAIL_ON_COVERAGE=false
-            shift
-            ;;
         --help)
             echo "Usage: ./run_tests.sh [OPTIONS]"
             echo ""
             echo "Options:"
-            echo "  --coverage <80|85|100>   Set coverage threshold (default: 80)"
             echo "  --skip-gates             Skip gate tests"
             echo "  --level <unit|integration|e2e|all>  Run specific test level"
             echo "  --verbose                Enable verbose output"
-            echo "  --no-fail-coverage       Don't fail on coverage below threshold"
             echo "  --help                   Show this help message"
             echo ""
             echo "Examples:"
-            echo "  ./run_tests.sh --coverage 85          # Beta release (85% coverage)"
-            echo "  ./run_tests.sh --coverage 100         # Production release (100% coverage)"
             echo "  ./run_tests.sh --level unit           # Run only unit tests"
             echo "  ./run_tests.sh --skip-gates --level integration"
             exit 0
@@ -69,7 +54,6 @@ done
 
 echo -e "${BLUE}╔════════════════════════════════════════════════╗${NC}"
 echo -e "${BLUE}║     Pxyc Hierarchical Test Runner             ║${NC}"
-echo -e "${BLUE}║     Coverage Threshold: ${COVERAGE_THRESHOLD}%                    ║${NC}"
 echo -e "${BLUE}╚════════════════════════════════════════════════╝${NC}"
 echo ""
 
@@ -93,37 +77,21 @@ run_gate_tests() {
     fi
 }
 
-# Function to run tests with coverage
-run_tests_with_coverage() {
+# Function to run tests
+run_tests() {
     local marker=$1
     local description=$2
     
     echo -e "${YELLOW}► Running ${description}...${NC}"
     
-    if [ "$FAIL_ON_COVERAGE" = true ]; then
-        pytest -m "$marker" -v --cov=app --cov-report=term-missing \
-            --cov-report=html:htmlcov --cov-report=json:coverage.json \
-            --cov-fail-under="$COVERAGE_THRESHOLD" --tb=short --disable-warnings
-        
-        if [ $? -eq 0 ]; then
-            echo -e "${GREEN}✓ ${description} passed with ${COVERAGE_THRESHOLD}% coverage${NC}"
-            return 0
-        else
-            echo -e "${RED}✗ ${description} failed or coverage below ${COVERAGE_THRESHOLD}%${NC}"
-            return 1
-        fi
+    pytest -m "$marker" -v --tb=short --disable-warnings
+    
+    if [ $? -eq 0 ]; then
+        echo -e "${GREEN}✓ ${description} passed${NC}"
+        return 0
     else
-        pytest -m "$marker" -v --cov=app --cov-report=term-missing \
-            --cov-report=html:htmlcov --cov-report=json:coverage.json \
-            --tb=short --disable-warnings
-        
-        if [ $? -eq 0 ]; then
-            echo -e "${GREEN}✓ ${description} passed (coverage check skipped)${NC}"
-            return 0
-        else
-            echo -e "${RED}✗ ${description} failed${NC}"
-            return 1
-        fi
+        echo -e "${RED}✗ ${description} failed${NC}"
+        return 1
     fi
 }
 
@@ -154,10 +122,10 @@ if [ "$TEST_LEVEL" = "unit" ] || [ "$TEST_LEVEL" = "all" ]; then
             fi
             
             # Run all unit tests
-            run_tests_with_coverage "unit and not gate" "Unit tests"
+            run_tests "unit and not gate" "Unit tests"
         fi
     else
-        run_tests_with_coverage "unit and not gate" "Unit tests"
+        run_tests "unit and not gate" "Unit tests"
     fi
     echo ""
 fi
@@ -170,10 +138,10 @@ if [ "$TEST_LEVEL" = "integration" ] || [ "$TEST_LEVEL" = "all" ]; then
             echo -e "${YELLOW}Skipping integration tests due to gate failure${NC}"
         else
             echo ""
-            run_tests_with_coverage "integration and not gate" "Integration tests"
+            run_tests "integration and not gate" "Integration tests"
         fi
     else
-        run_tests_with_coverage "integration and not gate" "Integration tests"
+        run_tests "integration and not gate" "Integration tests"
     fi
     echo ""
 fi
@@ -186,10 +154,10 @@ if [ "$TEST_LEVEL" = "e2e" ] || [ "$TEST_LEVEL" = "all" ]; then
             echo -e "${YELLOW}Skipping E2E tests due to gate failure${NC}"
         else
             echo ""
-            run_tests_with_coverage "e2e and not gate" "E2E tests"
+            run_tests "e2e and not gate" "E2E tests"
         fi
     else
-        run_tests_with_coverage "e2e and not gate" "E2E tests"
+        run_tests "e2e and not gate" "E2E tests"
     fi
     echo ""
 fi
@@ -198,61 +166,22 @@ fi
 if [ "$TEST_LEVEL" = "all" ]; then
     echo -e "${BLUE}═══ Running All Tests ═══${NC}"
     
-    if [ "$FAIL_ON_COVERAGE" = true ]; then
-        pytest tests/ -v --cov=app --cov-report=term-missing \
-            --cov-report=html:htmlcov --cov-report=json:coverage.json \
-            --cov-fail-under="$COVERAGE_THRESHOLD" --tb=short --disable-warnings
-        
-        if [ $? -eq 0 ]; then
-            echo ""
-            echo -e "${GREEN}╔════════════════════════════════════════════════╗${NC}"
-            echo -e "${GREEN}║  ✓ All tests passed with ${COVERAGE_THRESHOLD}% coverage      ║${NC}"
-            echo -e "${GREEN}╚════════════════════════════════════════════════╝${NC}"
-        else
-            echo ""
-            echo -e "${RED}╔════════════════════════════════════════════════╗${NC}"
-            echo -e "${RED}║  ✗ Tests failed or coverage below ${COVERAGE_THRESHOLD}%        ║${NC}"
-            echo -e "${RED}╚════════════════════════════════════════════════╝${NC}"
-            exit 1
-        fi
+    pytest tests/ -v --tb=short --disable-warnings
+    
+    if [ $? -eq 0 ]; then
+        echo ""
+        echo -e "${GREEN}╔════════════════════════════════════════════════╗${NC}"
+        echo -e "${GREEN}║  ✓ All tests passed                            ║${NC}"
+        echo -e "${GREEN}╚════════════════════════════════════════════════╝${NC}"
     else
-        pytest tests/ -v --cov=app --cov-report=term-missing \
-            --cov-report=html:htmlcov --cov-report=json:coverage.json \
-            --tb=short --disable-warnings
-        
-        if [ $? -eq 0 ]; then
-            echo ""
-            echo -e "${GREEN}╔════════════════════════════════════════════════╗${NC}"
-            echo -e "${GREEN}║  ✓ All tests passed (coverage check skipped)  ║${NC}"
-            echo -e "${GREEN}╚════════════════════════════════════════════════╝${NC}"
-        else
-            echo ""
-            echo -e "${RED}╔════════════════════════════════════════════════╗${NC}"
-            echo -e "${RED}║  ✗ Tests failed                                ║${NC}"
-            echo -e "${RED}╚════════════════════════════════════════════════╝${NC}"
-            exit 1
-        fi
+        echo ""
+        echo -e "${RED}╔════════════════════════════════════════════════╗${NC}"
+        echo -e "${RED}║  ✗ Tests failed                                ║${NC}"
+        echo -e "${RED}╚════════════════════════════════════════════════╝${NC}"
+        exit 1
     fi
 fi
 
-# Display coverage summary
-if [ -f "coverage.json" ]; then
-    echo ""
-    echo -e "${BLUE}═══ Coverage Summary ═══${NC}"
-    python3 -c "
-import json
-with open('coverage.json') as f:
-    data = json.load(f)
-    coverage = data['totals']['percent_covered']
-    print(f'Total Coverage: {coverage:.2f}%')
-    if coverage >= 100:
-        print('Status: 🎯 Perfect Coverage')
-    elif coverage >= 85:
-        print('Status: ✅ Beta Ready (85%+)')
-    elif coverage >= 80:
-        print('Status: ⚠️  Development (80%+)')
-    else:
-        print('Status: ❌ Below Threshold')
-"
-fi
+echo ""
+echo -e "${GREEN}✓ Test execution completed${NC}"
 

@@ -122,5 +122,9 @@ module.exports = defineConfig({
     timeout: 120 * 1000,
     stdout: 'pipe',
     stderr: 'pipe',
+    env: {
+      REACT_APP_BACKEND_URL: process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001',
+      REACT_APP_BACKEND_PORT: process.env.REACT_APP_BACKEND_PORT || '8001',
+    },
   },
 });
