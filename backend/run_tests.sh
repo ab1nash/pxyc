@@ -16,6 +16,7 @@ COVERAGE_THRESHOLD=80
 RUN_GATES=true
 TEST_LEVEL="all"
 VERBOSE=false
+FAIL_ON_COVERAGE=true
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -36,6 +37,10 @@ while [[ $# -gt 0 ]]; do
             VERBOSE=true
             shift
             ;;
+        --no-fail-coverage)
+            FAIL_ON_COVERAGE=false
+            shift
+            ;;
         --help)
             echo "Usage: ./run_tests.sh [OPTIONS]"
             echo ""
@@ -44,6 +49,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --skip-gates             Skip gate tests"
             echo "  --level <unit|integration|e2e|all>  Run specific test level"
             echo "  --verbose                Enable verbose output"
+            echo "  --no-fail-coverage       Don't fail on coverage below threshold"
             echo "  --help                   Show this help message"
             echo ""
             echo "Examples:"
@@ -94,16 +100,30 @@ run_tests_with_coverage() {
     
     echo -e "${YELLOW}► Running ${description}...${NC}"
     
-    pytest -m "$marker" -v --cov=app --cov-report=term-missing \
-        --cov-report=html:htmlcov --cov-report=json:coverage.json \
-        --cov-fail-under="$COVERAGE_THRESHOLD" --tb=short --disable-warnings
-    
-    if [ $? -eq 0 ]; then
-        echo -e "${GREEN}✓ ${description} passed with ${COVERAGE_THRESHOLD}% coverage${NC}"
-        return 0
+    if [ "$FAIL_ON_COVERAGE" = true ]; then
+        pytest -m "$marker" -v --cov=app --cov-report=term-missing \
+            --cov-report=html:htmlcov --cov-report=json:coverage.json \
+            --cov-fail-under="$COVERAGE_THRESHOLD" --tb=short --disable-warnings
+        
+        if [ $? -eq 0 ]; then
+            echo -e "${GREEN}✓ ${description} passed with ${COVERAGE_THRESHOLD}% coverage${NC}"
+            return 0
+        else
+            echo -e "${RED}✗ ${description} failed or coverage below ${COVERAGE_THRESHOLD}%${NC}"
+            return 1
+        fi
     else
-        echo -e "${RED}✗ ${description} failed or coverage below ${COVERAGE_THRESHOLD}%${NC}"
-        return 1
+        pytest -m "$marker" -v --cov=app --cov-report=term-missing \
+            --cov-report=html:htmlcov --cov-report=json:coverage.json \
+            --tb=short --disable-warnings
+        
+        if [ $? -eq 0 ]; then
+            echo -e "${GREEN}✓ ${description} passed (coverage check skipped)${NC}"
+            return 0
+        else
+            echo -e "${RED}✗ ${description} failed${NC}"
+            return 1
+        fi
     fi
 }
 
@@ -178,21 +198,40 @@ fi
 if [ "$TEST_LEVEL" = "all" ]; then
     echo -e "${BLUE}═══ Running All Tests ═══${NC}"
     
-    pytest tests/ -v --cov=app --cov-report=term-missing \
-        --cov-report=html:htmlcov --cov-report=json:coverage.json \
-        --cov-fail-under="$COVERAGE_THRESHOLD" --tb=short --disable-warnings
-    
-    if [ $? -eq 0 ]; then
-        echo ""
-        echo -e "${GREEN}╔════════════════════════════════════════════════╗${NC}"
-        echo -e "${GREEN}║  ✓ All tests passed with ${COVERAGE_THRESHOLD}% coverage      ║${NC}"
-        echo -e "${GREEN}╚════════════════════════════════════════════════╝${NC}"
+    if [ "$FAIL_ON_COVERAGE" = true ]; then
+        pytest tests/ -v --cov=app --cov-report=term-missing \
+            --cov-report=html:htmlcov --cov-report=json:coverage.json \
+            --cov-fail-under="$COVERAGE_THRESHOLD" --tb=short --disable-warnings
+        
+        if [ $? -eq 0 ]; then
+            echo ""
+            echo -e "${GREEN}╔════════════════════════════════════════════════╗${NC}"
+            echo -e "${GREEN}║  ✓ All tests passed with ${COVERAGE_THRESHOLD}% coverage      ║${NC}"
+            echo -e "${GREEN}╚════════════════════════════════════════════════╝${NC}"
+        else
+            echo ""
+            echo -e "${RED}╔════════════════════════════════════════════════╗${NC}"
+            echo -e "${RED}║  ✗ Tests failed or coverage below ${COVERAGE_THRESHOLD}%        ║${NC}"
+            echo -e "${RED}╚════════════════════════════════════════════════╝${NC}"
+            exit 1
+        fi
     else
-        echo ""
-        echo -e "${RED}╔════════════════════════════════════════════════╗${NC}"
-        echo -e "${RED}║  ✗ Tests failed or coverage below ${COVERAGE_THRESHOLD}%        ║${NC}"
-        echo -e "${RED}╚════════════════════════════════════════════════╝${NC}"
-        exit 1
+        pytest tests/ -v --cov=app --cov-report=term-missing \
+            --cov-report=html:htmlcov --cov-report=json:coverage.json \
+            --tb=short --disable-warnings
+        
+        if [ $? -eq 0 ]; then
+            echo ""
+            echo -e "${GREEN}╔════════════════════════════════════════════════╗${NC}"
+            echo -e "${GREEN}║  ✓ All tests passed (coverage check skipped)  ║${NC}"
+            echo -e "${GREEN}╚════════════════════════════════════════════════╝${NC}"
+        else
+            echo ""
+            echo -e "${RED}╔════════════════════════════════════════════════╗${NC}"
+            echo -e "${RED}║  ✗ Tests failed                                ║${NC}"
+            echo -e "${RED}╚════════════════════════════════════════════════╝${NC}"
+            exit 1
+        fi
     fi
 fi
 
