@@ -1,24 +1,46 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
+/**
+ * CENTRALIZED THEME CONFIGURATION
+ * 
+ * TurtleRCM Brand Colors (Sea Turtle Green):
+ * - Primary: #2d7a5e
+ * - Dark: #1a4d3a
+ * - Light: #3d9a7e
+ * 
+ * This theme is used:
+ * 1. As the default for all new users
+ * 2. Always on the documentation site
+ * 3. Throughout the application unless user changes it
+ * 
+ * To change the brand colors globally, update the 'turtle' scheme below.
+ */
+
 const ThemeContext = createContext();
 
-// Default color palette - beautiful fade from blue to purple
+// Default color palette - sea turtle green (TurtleRCM brand colors)
 const defaultColors = {
-  primary: '#667eea',
-  secondary: '#764ba2',
-  gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-  lightGradient: 'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%)',
+  primary: '#2d7a5e',
+  secondary: '#1a4d3a',
+  gradient: 'linear-gradient(135deg, #2d7a5e 0%, #1a4d3a 100%)',
+  lightGradient: 'linear-gradient(135deg, rgba(45, 122, 94, 0.1) 0%, rgba(26, 77, 58, 0.1) 100%)',
   background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
   cardBackground: '#ffffff',
   text: '#374151',
   textSecondary: '#6b7280',
   border: '#e5e7eb',
-  hover: 'rgba(102, 126, 234, 0.1)',
-  selected: 'rgba(102, 126, 234, 0.2)',
+  hover: 'rgba(45, 122, 94, 0.1)',
+  selected: 'rgba(45, 122, 94, 0.2)',
 };
 
 // Predefined color schemes with beautiful fade gradients
 const colorSchemes = {
+  turtle: {
+    primary: '#2d7a5e',
+    secondary: '#1a4d3a',
+    gradient: 'linear-gradient(135deg, #2d7a5e 0%, #1a4d3a 100%)',
+    lightGradient: 'linear-gradient(135deg, rgba(45, 122, 94, 0.1) 0%, rgba(26, 77, 58, 0.1) 100%)',
+  },
   blue: {
     primary: '#667eea',
     secondary: '#764ba2',
@@ -58,8 +80,8 @@ const colorSchemes = {
 };
 
 export const ThemeProvider = ({ children }) => {
-  const [currentScheme, setCurrentScheme] = useState('blue');
-  const [customColor, setCustomColor] = useState('#667eea');
+  const [currentScheme, setCurrentScheme] = useState('turtle');
+  const [customColor, setCustomColor] = useState('#2d7a5e');
 
   // Load saved theme from localStorage
   useEffect(() => {

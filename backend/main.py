@@ -168,6 +168,7 @@ from app.api import (
     dtr,
     ai_services,
     feedback,
+    docs_analytics,
 )
 
 # Authentication routes (must come first for proper token handling)
@@ -205,6 +206,9 @@ app.include_router(
 )
 app.include_router(ai_services.router)  # Prefix already defined in router
 app.include_router(feedback.router, tags=["feedback"])
+app.include_router(
+    docs_analytics.router, tags=["docs-analytics"]
+)  # Public endpoints, no auth required
 
 
 def signal_handler(signum, frame):

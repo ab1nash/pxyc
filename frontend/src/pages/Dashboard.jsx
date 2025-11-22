@@ -58,6 +58,7 @@ import { fetchPatients } from '../store/slices/patientSlice';
 import { useNavigate } from 'react-router-dom';
 import { schedulerApi, sessionApi, claimApi } from '../services/api';
 import claimOrchestratorApi from '../services/claimOrchestratorApi';
+import { openDocs } from '../utils/docsHelper';
 import moment from 'moment';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -90,6 +91,9 @@ const Dashboard = () => {
   const [settingsAnchor, setSettingsAnchor] = useState(null);
   const [wipAnchor, setWipAnchor] = useState(null);
   const [wipMessage, setWipMessage] = useState('');
+  const [welcomeBannerDismissed, setWelcomeBannerDismissed] = useState(() => {
+    return localStorage.getItem('dashboard_welcome_dismissed') === 'true';
+  });
   const [visibleSections, setVisibleSections] = useState(() => {
     const saved = localStorage.getItem('dashboardSections');
     return saved ? JSON.parse(saved) : {
@@ -374,6 +378,79 @@ const Dashboard = () => {
           </IconButton>
         </Tooltip>
       </Box>
+
+      {/* Welcome Banner */}
+      {!welcomeBannerDismissed && (
+        <Alert
+          severity="info"
+          icon={<Info />}
+          sx={{
+            mb: 3,
+            background: 'linear-gradient(135deg, #4CAF50 0%, #66BB6A 30%, #FF9800 70%, #FFB74D 100%)',
+            color: 'white',
+            border: 'none',
+            '& .MuiAlert-icon': {
+              color: 'white'
+            },
+            '& .MuiAlert-message': {
+              width: '100%'
+            }
+          }}
+          onClose={() => {
+            setWelcomeBannerDismissed(true);
+            localStorage.setItem('dashboard_welcome_dismissed', 'true');
+          }}
+        >
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, color: 'white' }}>
+              👋 Welcome to TurtleRCM! We're Seeking Your Feedback
+            </Typography>
+            <Typography variant="body2" sx={{ mb: 2, color: 'rgba(255, 255, 255, 0.95)' }}>
+              We're actively developing TurtleRCM with input from behavioral health professionals like you.
+              Test features, explore the platform, and share your thoughts!
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Button
+                variant="contained"
+                size="small"
+                href="https://discord.gg/SwE7zq8fbF"
+                target="_blank"
+                startIcon={<span>💬</span>}
+                sx={{
+                  bgcolor: 'rgba(255, 255, 255, 0.25)',
+                  color: 'white',
+                  fontWeight: 600,
+                  '&:hover': {
+                    bgcolor: 'rgba(255, 255, 255, 0.35)'
+                  }
+                }}
+              >
+                Join Discord (Primary Forum)
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                href="https://github.com/ab1nash"
+                target="_blank"
+                startIcon={<span>🐙</span>}
+                sx={{
+                  color: 'white',
+                  borderColor: 'rgba(255, 255, 255, 0.5)',
+                  '&:hover': {
+                    borderColor: 'white',
+                    bgcolor: 'rgba(255, 255, 255, 0.1)'
+                  }
+                }}
+              >
+                GitHub @ab1nash
+              </Button>
+              <Typography variant="caption" sx={{ ml: 1, color: 'rgba(255, 255, 255, 0.9)' }}>
+                💡 Or use the feedback button in the sidebar
+              </Typography>
+            </Box>
+          </Box>
+        </Alert>
+      )}
 
       {/* Dashboard Settings Menu */}
       <Menu
@@ -1340,6 +1417,67 @@ const Dashboard = () => {
           </Box>
         </Box>
       </Popover>
+
+      {/* About TurtleRCM Section */}
+      <Paper
+        sx={{
+          mt: 4,
+          p: 3,
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper'
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+          <Info sx={{ color: 'primary.main', fontSize: 32, mt: 0.5 }} />
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: 'primary.main' }}>
+              About TurtleRCM 🐢
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, lineHeight: 1.7 }}>
+              TurtleRCM is an AI-powered Revenue Cycle Management platform built specifically for
+              behavioral health providers. We automate CPT coding, track pre-authorizations, manage
+              state-specific billing rules, and predict claim success—all while maintaining
+              HIPAA-compliant data isolation.
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.7 }}>
+              <strong>Currently in active development</strong> and seeking feedback from behavioral
+              health professionals. Test the platform, explore features, and help shape the future
+              of behavioral health RCM.
+            </Typography>
+            <Divider sx={{ my: 2 }} />
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Button
+                variant="contained"
+                size="medium"
+                href="https://discord.gg/SwE7zq8fbF"
+                target="_blank"
+                startIcon={<span>💬</span>}
+                sx={{ fontWeight: 600 }}
+              >
+                Join Discord Community
+              </Button>
+              <Button
+                variant="outlined"
+                size="medium"
+                onClick={() => openDocs()}
+                startIcon={<span>📚</span>}
+              >
+                View Documentation
+              </Button>
+              <Button
+                variant="outlined"
+                size="medium"
+                href="https://github.com/ab1nash"
+                target="_blank"
+                startIcon={<span>🐙</span>}
+              >
+                GitHub @ab1nash
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      </Paper>
     </Container>
   );
 };

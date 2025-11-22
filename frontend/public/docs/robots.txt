@@ -1,10 +1,10 @@
-# Pxyc Documentation - No scraping allowed
-# Proprietary and confidential - authorized users only
+# Turtle RCM Documentation - Anti-scraper protection
 
+# Block all search engines and AI crawlers
 User-agent: *
 Disallow: /
 
-# Explicitly block common scrapers
+# Block specific AI crawlers
 User-agent: GPTBot
 Disallow: /
 
@@ -23,9 +23,7 @@ Disallow: /
 User-agent: Google-Extended
 Disallow: /
 
-User-agent: PerplexityBot
-Disallow: /
-
-User-agent: Applebot-Extended
+# Block archive.org
+User-agent: ia_archiver
 Disallow: /
 

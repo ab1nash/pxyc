@@ -18,6 +18,12 @@ name: Deploy Pxyc to GCP
 # - Model endpoints (SESSION_CODING_ENDPOINT, etc.) can be added when models are deployed
 # - See docs/consume-guides/VERTEX_AI_SETUP_GUIDE.md for details
 
+# Documentation Notes:
+# - Docusaurus documentation is built during deployment
+# - Built docs are copied to frontend/public/docs before frontend build
+# - View counter API (docs_analytics) is public, no auth required
+# - DocsPageView table is auto-created in metadata database by SQLAlchemy
+
 on:
   push:
     branches:
@@ -78,8 +84,21 @@ jobs:
           --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }},FIREBASE_PROJECT_ID=${{ env.GCP_PROJECT_ID }},DB_SOCKET_DIR=/cloudsql,METADATA_DB_USER=${{ env.METADATA_DB_USER }},METADATA_DB_NAME=${{ env.METADATA_DB_NAME }},GCP_PROJECT_ID=${{ env.GCP_PROJECT_ID }},GCP_REGION=${{ env.GCP_REGION }},VERTEX_AI_LOCATION=${{ env.VERTEX_AI_LOCATION }},VERTEX_AI_MODEL_NAME=${{ env.VERTEX_AI_MODEL_NAME }},TRAINING_DATA_BUCKET=${{ env.TRAINING_DATA_BUCKET }},SMTP_HOST=smtp.gmail.com,SMTP_PORT=587,SMTP_USER=amaharana0602@gmail.com,FEEDBACK_EMAIL=amaharana0602@gmail.com" \
           --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest,FIREBASE_CREDENTIALS_JSON=firebase-credentials:latest,METADATA_DB_PASSWORD=space-ghost:latest,CLINIC_DB_MAPPING=clinic-config:latest,SMTP_PASSWORD=smtp-password:latest"
 
+    # --- Documentation Build (Docusaurus) ---
+    - name: Build Docusaurus Documentation
+      run: |
+        echo "🐢 Building Turtle RCM Documentation with Docusaurus..."
+        cd turtle-docs
+        npm ci
+        npm run build
+        
+        # Copy built docs to frontend/public/docs
+        echo "📦 Copying documentation to frontend..."
+        rm -rf ../frontend/public/docs
+        cp -r build ../frontend/public/docs
+        echo "✅ Documentation built and deployed to frontend/public/docs"
+
     # --- Frontend Deployment ---
-    # --- TODO: Fix CI and remove bypass
     - name: Setup Node.js
       uses: actions/setup-node@v3
       with:
@@ -197,4 +216,7 @@ jobs:
         echo "🔧 Initializing metadata database and syncing users..."
         python init_auth_system.py --all
         
-        echo "✅ All databases initialized (clinic databases + metadata + user sync)"
+        # Note: The docs_analytics table (DocsPageView) will be automatically created
+        # by SQLAlchemy when the backend starts, as it's defined in app.models.docs_analytics
+        
+        echo "✅ All databases initialized (clinic databases + metadata + user sync + docs analytics)"

@@ -1,0 +1,104 @@
+/**
+ * CSS files with the .module.css suffix will be treated as CSS modules
+ * and scoped locally.
+ */
+
+.heroBanner {
+  padding: 4rem 0;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  
+  /* Light mode: Multi-color ocean gradient */
+  background: linear-gradient(135deg, 
+    #4aa989 0%,
+    #3d9a7e 25%, 
+    #2d7a5e 50%, 
+    #26674f 75%,
+    #1a4d3a 100%);
+}
+
+/* Subtle shimmer effect for light mode */
+.heroBanner::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    45deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.1) 50%,
+    transparent 70%
+  );
+  animation: shimmer 8s infinite;
+  pointer-events: none;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%) translateY(-100%) rotate(45deg);
+  }
+  100% {
+    transform: translateX(100%) translateY(100%) rotate(45deg);
+  }
+}
+
+/* Dark mode: Moonlit night gradient with ocean glow */
+[data-theme='dark'] .heroBanner {
+  background: linear-gradient(135deg, 
+    #1b3d5c 0%,
+    #12263a 25%, 
+    #0d1b2a 50%, 
+    #0a1628 75%,
+    #081220 100%);
+  color: #ffffff !important;
+}
+
+/* Ensure all text in hero banner is white in dark mode */
+[data-theme='dark'] .heroBanner h1,
+[data-theme='dark'] .heroBanner p,
+[data-theme='dark'] .heroBanner .hero__title,
+[data-theme='dark'] .heroBanner .hero__subtitle {
+  color: #ffffff !important;
+}
+
+/* Starry night effect for dark mode */
+[data-theme='dark'] .heroBanner::before {
+  background: radial-gradient(circle at 20% 30%, rgba(100, 216, 203, 0.15) 0%, transparent 50%),
+              radial-gradient(circle at 80% 70%, rgba(100, 216, 203, 0.1) 0%, transparent 50%),
+              radial-gradient(2px 2px at 20% 80%, rgba(255, 255, 255, 0.3), transparent),
+              radial-gradient(2px 2px at 60% 20%, rgba(255, 255, 255, 0.3), transparent),
+              radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.4), transparent),
+              radial-gradient(1px 1px at 80% 10%, rgba(255, 255, 255, 0.4), transparent),
+              radial-gradient(2px 2px at 90% 60%, rgba(255, 255, 255, 0.3), transparent),
+              radial-gradient(1px 1px at 30% 40%, rgba(255, 255, 255, 0.4), transparent);
+  background-size: 100% 100%;
+  animation: twinkle 10s infinite alternate;
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media screen and (max-width: 996px) {
+  .heroBanner {
+    padding: 2rem;
+  }
+  
+  .heroBanner::before {
+    animation-duration: 12s; /* Slower on mobile for performance */
+  }
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

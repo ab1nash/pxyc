@@ -1,0 +1,19 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Medical form/document with manual processing -->
+  <rect x="10" y="8" width="28" height="32" rx="2" stroke="#2d7a5e" stroke-width="2" fill="none"/>
+  
+  <!-- Form lines -->
+  <line x1="14" y1="14" x2="34" y2="14" stroke="#2d7a5e" stroke-width="1.5"/>
+  <line x1="14" y1="19" x2="34" y2="19" stroke="#2d7a5e" stroke-width="1.5"/>
+  <line x1="14" y1="24" x2="28" y2="24" stroke="#2d7a5e" stroke-width="1.5"/>
+  
+  <!-- Checkboxes -->
+  <rect x="14" y="28" width="4" height="4" stroke="#2d7a5e" stroke-width="1.5" fill="none"/>
+  <rect x="14" y="34" width="4" height="4" stroke="#2d7a5e" stroke-width="1.5" fill="none"/>
+  
+  <!-- Pencil overlaying document (manual work) -->
+  <path d="M 28 30 L 32 26 L 34 28 L 30 32 Z" fill="#2d7a5e" stroke="#2d7a5e" stroke-width="1"/>
+  <rect x="32" y="24" width="2" height="4" transform="rotate(45 33 26)" fill="#2d7a5e"/>
+  <circle cx="35" cy="23" r="1.5" fill="#2d7a5e"/>
+</svg>
+

@@ -1,0 +1,439 @@
+/**
+ * Turtle RCM Documentation - Sea Turtle Green Theme
+ * 
+ * 🌊 Beach Theme 🌊
+ * - Light Mode: Sunny beach day (sea turtle green)
+ * - Dark Mode: Moonlit beach night (deep ocean blues with moonlight glow)
+ * 
+ * Centralized brand colors from frontend/src/contexts/ThemeContext.jsx
+ * - Primary: #2d7a5e (sea turtle green)
+ * - Dark: #1a4d3a
+ * - Light: #3d9a7e
+ */
+
+/* ===== LIGHT MODE: Sunny Beach Day ===== */
+:root {
+  /* Sea Turtle Green - TurtleRCM Brand Colors */
+  --ifm-color-primary: #2d7a5e;
+  --ifm-color-primary-dark: #296e54;
+  --ifm-color-primary-darker: #26674f;
+  --ifm-color-primary-darkest: #1a4d3a;
+  --ifm-color-primary-light: #328668;
+  --ifm-color-primary-lighter: #3d9a7e;
+  --ifm-color-primary-lightest: #4aa989;
+  
+  /* Beach day vibes */
+  --ifm-background-color: #f8fbfc;
+  --ifm-navbar-background-color: linear-gradient(135deg, #2d7a5e 0%, #1a4d3a 100%);
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(45, 122, 94, 0.1);
+  --ifm-global-radius: 4px;
+}
+
+/* ===== DARK MODE: Moonlit Beach Night 🌙 ===== */
+[data-theme='dark'] {
+  /* Deep ocean blues with moonlight glow */
+  --ifm-color-primary: #64d8cb;
+  --ifm-color-primary-dark: #4dd4c5;
+  --ifm-color-primary-darker: #42d1c1;
+  --ifm-color-primary-darkest: #2bc4b3;
+  --ifm-color-primary-light: #7bdcd1;
+  --ifm-color-primary-lighter: #86dfd5;
+  --ifm-color-primary-lightest: #a8e6dd;
+  
+  /* Moonlit beach colors */
+  --ifm-background-color: #0a1628; /* Deep night sky */
+  --ifm-background-surface-color: #12263a; /* Ocean depth */
+  --ifm-navbar-background-color: #0d1b2a; /* Dark horizon */
+  --ifm-footer-background-color: #0a1628;
+  
+  /* Moonlight glow */
+  --ifm-font-color-base: #e8f4f8; /* Soft moonlight on sand */
+  --ifm-font-color-secondary: #b8d4e0; /* Dim beach ambiance */
+  
+  /* Code blocks in dark mode */
+  --ifm-code-background: #1b2d44;
+  --docusaurus-highlighted-code-line-bg: rgba(100, 216, 203, 0.15);
+  
+  /* Links with ocean glow */
+  --ifm-link-color: #64d8cb;
+  --ifm-link-hover-color: #7bdcd1;
+  
+  /* Cards and surfaces */
+  --ifm-card-background-color: #12263a;
+  --ifm-toc-border-color: #1b3d5c;
+  --ifm-color-emphasis-300: #2d4a66;
+}
+
+/* ===== Beach Banner with Sun/Moon ===== */
+.navbar {
+  background: var(--ifm-navbar-background-color) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Fix navbar text visibility in light mode */
+.navbar__title,
+.navbar__link,
+.navbar__item,
+.navbar a,
+.navbar__brand,
+nav a {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+.navbar__link:hover,
+.navbar a:hover {
+  color: #b2dfdb !important;
+  text-decoration: none !important;
+}
+
+/* Logo styling - turtle with white outlines on green background */
+.navbar__logo {
+  padding: 4px;
+  border-radius: 6px;
+}
+
+/* Sun for light mode, Moon for dark mode */
+/* Performance: Low priority decorative element */
+.navbar::before {
+  content: '☀️';
+  position: absolute;
+  right: 200px;
+  top: -20px;
+  font-size: 80px;
+  opacity: 0.15;
+  pointer-events: none;
+  will-change: opacity;
+  contain: layout style paint;
+}
+
+[data-theme='dark'] .navbar::before {
+  content: '🌙';
+  opacity: 0.2;
+  filter: drop-shadow(0 0 20px rgba(100, 216, 203, 0.4));
+}
+
+/* Beach wave decoration for navbar */
+.navbar::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  opacity: 0.3;
+}
+
+[data-theme='dark'] .navbar::after {
+  background: linear-gradient(90deg, transparent, rgba(100, 216, 203, 0.1), transparent);
+}
+
+/* ===== SIDEBAR STYLING ===== */
+
+/* Light mode sidebar background */
+.theme-doc-sidebar-container {
+  background: linear-gradient(180deg, #e8f5f1 0%, #f8fbfc 100%);
+  border-right: 2px solid rgba(45, 122, 94, 0.15);
+}
+
+/* Sidebar menu styling - Light Mode */
+.menu__link,
+.menu__list-item-collapsible,
+.table-of-contents__link {
+  color: #1a1a1a !important;
+}
+
+.menu__link:hover {
+  color: #2d7a5e !important;
+  background-color: rgba(45, 122, 94, 0.12);
+}
+
+.menu__link--active {
+  color: #2d7a5e !important;
+  background-color: rgba(45, 122, 94, 0.15);
+  border-left: 3px solid #2d7a5e;
+  font-weight: 600;
+}
+
+/* ===== Moonlight glow effects for dark mode ===== */
+[data-theme='dark'] .navbar__title {
+  text-shadow: 0 0 20px rgba(100, 216, 203, 0.3);
+}
+
+/* Dark mode sidebar background */
+[data-theme='dark'] .theme-doc-sidebar-container {
+  background: linear-gradient(180deg, #0a1628 0%, #12263a 100%);
+  border-right: 2px solid rgba(100, 216, 203, 0.1);
+}
+
+[data-theme='dark'] .menu__link,
+[data-theme='dark'] .menu__list-item-collapsible,
+[data-theme='dark'] .table-of-contents__link {
+  color: #e8f4f8 !important;
+}
+
+[data-theme='dark'] .menu__link:hover {
+  color: #64d8cb !important;
+  background-color: rgba(100, 216, 203, 0.12);
+}
+
+[data-theme='dark'] .menu__link--active {
+  background: linear-gradient(135deg, rgba(100, 216, 203, 0.15), rgba(100, 216, 203, 0.05));
+  border-left: 3px solid #64d8cb;
+  box-shadow: 0 0 15px rgba(100, 216, 203, 0.2);
+  color: #64d8cb !important;
+}
+
+[data-theme='dark'] .markdown h1,
+[data-theme='dark'] .markdown h2 {
+  color: #a8e6dd;
+  text-shadow: 0 0 10px rgba(100, 216, 203, 0.2);
+}
+
+/* ===== REUSABLE WAVE EFFECTS ===== */
+
+/* Starry wave effect - universal for both light and dark mode */
+.wave-effect {
+  position: relative;
+  overflow: hidden;
+}
+
+.wave-effect::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 20% 30%, rgba(45, 122, 94, 0.08) 0%, transparent 40%),
+              radial-gradient(circle at 80% 70%, rgba(45, 122, 94, 0.06) 0%, transparent 40%),
+              radial-gradient(1px 1px at 25% 80%, rgba(45, 122, 94, 0.3), transparent),
+              radial-gradient(1px 1px at 70% 20%, rgba(45, 122, 94, 0.3), transparent),
+              radial-gradient(1px 1px at 50% 50%, rgba(45, 122, 94, 0.4), transparent),
+              radial-gradient(1px 1px at 85% 15%, rgba(45, 122, 94, 0.4), transparent),
+              radial-gradient(1px 1px at 40% 60%, rgba(45, 122, 94, 0.3), transparent),
+              radial-gradient(1px 1px at 15% 40%, rgba(45, 122, 94, 0.3), transparent);
+  background-size: 100% 100%;
+  animation: twinkleWave 10s infinite alternate;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Starry wave effect - dark mode with moonlight colors */
+[data-theme='dark'] .wave-effect::before {
+  background: radial-gradient(circle at 20% 30%, rgba(100, 216, 203, 0.1) 0%, transparent 40%),
+              radial-gradient(circle at 80% 70%, rgba(100, 216, 203, 0.08) 0%, transparent 40%),
+              radial-gradient(1px 1px at 25% 80%, rgba(255, 255, 255, 0.2), transparent),
+              radial-gradient(1px 1px at 70% 20%, rgba(255, 255, 255, 0.2), transparent),
+              radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.3), transparent),
+              radial-gradient(1px 1px at 85% 15%, rgba(255, 255, 255, 0.3), transparent),
+              radial-gradient(1px 1px at 40% 60%, rgba(255, 255, 255, 0.2), transparent),
+              radial-gradient(1px 1px at 15% 40%, rgba(255, 255, 255, 0.2), transparent);
+  background-size: 100% 100%;
+  animation: twinkleWave 10s infinite alternate;
+}
+
+@keyframes twinkleWave {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Beach sand texture for light mode cards */
+.card {
+  background: linear-gradient(135deg, #f8fbfc 0%, #e8f5f1 100%);
+  border-radius: 12px;
+  transition: transform 0.2s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(45, 122, 94, 0.15);
+  box-shadow: 0 4px 20px rgba(45, 122, 94, 0.08), 0 0 40px rgba(45, 122, 94, 0.03);
+}
+
+[data-theme='dark'] .card {
+  background: linear-gradient(135deg, #12263a 0%, #1b2d44 100%);
+  border: 1px solid rgba(100, 216, 203, 0.1);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3), 0 0 40px rgba(100, 216, 203, 0.05);
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(45, 122, 94, 0.15), 0 0 50px rgba(45, 122, 94, 0.08);
+  border-color: rgba(45, 122, 94, 0.3);
+}
+
+[data-theme='dark'] .card:hover {
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4), 0 0 60px rgba(100, 216, 203, 0.1);
+  border-color: rgba(100, 216, 203, 0.3);
+}
+
+/* Add wave effect to cards on hover */
+.card:hover::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    45deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.05) 50%,
+    transparent 70%
+  );
+  animation: shimmerWave 2s forwards;
+  pointer-events: none;
+  z-index: 1;
+}
+
+[data-theme='dark'] .card:hover::after {
+  background: linear-gradient(
+    45deg,
+    transparent 30%,
+    rgba(100, 216, 203, 0.1) 50%,
+    transparent 70%
+  );
+}
+
+/* ===== Status Box Styling ===== */
+.status-box {
+  background: linear-gradient(135deg, rgba(45, 122, 94, 0.08), rgba(45, 122, 94, 0.12));
+  border: 2px solid rgba(45, 122, 94, 0.25);
+  color: var(--ifm-color-emphasis-800);
+}
+
+[data-theme='dark'] .status-box {
+  background: linear-gradient(135deg, rgba(18, 38, 58, 0.8), rgba(27, 45, 68, 0.8));
+  border: 2px solid rgba(100, 216, 203, 0.2);
+  color: #e8f4f8;
+}
+
+/* ===== Ocean wave animation for footer ===== */
+.footer {
+  position: relative;
+  background: linear-gradient(135deg, #e8f5f1 0%, #d4ebe4 100%) !important;
+  border-top: 2px solid rgba(45, 122, 94, 0.2);
+  color: #1a1a1a !important;
+}
+
+.footer a,
+.footer__link-item,
+.footer__title,
+.footer__copyright {
+  color: #1a1a1a !important;
+}
+
+.footer a:hover,
+.footer__link-item:hover {
+  color: #2d7a5e !important;
+}
+
+[data-theme='dark'] .footer {
+  background: linear-gradient(135deg, #0a1628 0%, #12263a 100%) !important;
+  border-top: 2px solid rgba(100, 216, 203, 0.15);
+  color: #e8f4f8 !important;
+}
+
+[data-theme='dark'] .footer a,
+[data-theme='dark'] .footer__link-item,
+[data-theme='dark'] .footer__title,
+[data-theme='dark'] .footer__copyright {
+  color: #e8f4f8 !important;
+}
+
+[data-theme='dark'] .footer a:hover,
+[data-theme='dark'] .footer__link-item:hover {
+  color: #64d8cb !important;
+}
+
+.footer::before {
+  content: '';
+  position: absolute;
+  top: -30px;
+  left: 0;
+  right: 0;
+  height: 30px;
+  background: linear-gradient(135deg, transparent 25%, rgba(45, 122, 94, 0.05) 25%),
+              linear-gradient(225deg, transparent 25%, rgba(45, 122, 94, 0.05) 25%);
+  background-size: 40px 40px;
+  opacity: 0.5;
+}
+
+[data-theme='dark'] .footer::before {
+  background: linear-gradient(135deg, transparent 25%, rgba(100, 216, 203, 0.08) 25%),
+              linear-gradient(225deg, transparent 25%, rgba(100, 216, 203, 0.08) 25%);
+  background-size: 40px 40px;
+  opacity: 0.3;
+}
+
+/* ===== Scrollbar theming ===== */
+[data-theme='dark'] ::-webkit-scrollbar {
+  width: 12px;
+  background: #0a1628;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #2d4a66, #1b3d5c);
+  border-radius: 6px;
+  border: 2px solid #0a1628;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #3d5a76, #2b4d6c);
+  box-shadow: 0 0 10px rgba(100, 216, 203, 0.3);
+}
+
+/* ===== Anti-scraper protection ===== */
+body {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* Allow selection in code blocks for usability */
+pre, code, .prism-code {
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+  user-select: text !important;
+}
+
+/* ===== Stars in dark mode background ===== */
+/* Performance: Stars load with GPU acceleration, low priority */
+[data-theme='dark'] body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: 
+    radial-gradient(2px 2px at 20% 30%, rgba(255, 255, 255, 0.2), transparent),
+    radial-gradient(2px 2px at 60% 70%, rgba(255, 255, 255, 0.15), transparent),
+    radial-gradient(1px 1px at 50% 50%, rgba(255, 255, 255, 0.1), transparent),
+    radial-gradient(1px 1px at 80% 10%, rgba(255, 255, 255, 0.15), transparent),
+    radial-gradient(2px 2px at 90% 60%, rgba(255, 255, 255, 0.1), transparent),
+    radial-gradient(1px 1px at 33% 80%, rgba(255, 255, 255, 0.1), transparent);
+  background-size: 200% 200%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+  will-change: opacity;
+  contain: layout style paint;
+  transform: translateZ(0); /* GPU acceleration */
+}
+
+[data-theme='dark'] .main-wrapper {
+  position: relative;
+  z-index: 1;
+}
+
+/* Beach decorations removed for cleaner look */

@@ -18,6 +18,7 @@ const Login = () => {
   const [formErrors, setFormErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [wipAnchor, setWipAnchor] = useState(null);
+  const [wipMessage, setWipMessage] = useState('');
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -131,12 +132,14 @@ const Login = () => {
     alert('Password reset will be implemented in Phase 2 with Firebase');
   };
 
-  const handleWipClick = (event) => {
+  const handleWipClick = (event, message) => {
     setWipAnchor(event.currentTarget);
+    setWipMessage(message);
   };
 
   const handleWipClose = () => {
     setWipAnchor(null);
+    setWipMessage('');
   };
 
   return (
@@ -260,34 +263,49 @@ const Login = () => {
 
         <div className="login-footer">
           {/* 
-            IMPORTANT: Only display HIPAA badge after completing compliance requirements:
-            - Business Associate Agreements (BAAs) with all vendors
-            - HIPAA Security Rule implementation (access controls, encryption, audit logs)
-            - HIPAA Privacy Rule implementation (data handling procedures)
-            - Risk assessment and mitigation plan
-            - Staff training on HIPAA requirements
-            - Incident response plan
-            See: docs/HIPAA_COMPLIANCE_CHECKLIST.md
-            
-            Badge inspired by HIPAA Journal compliance badges
-            Usage requires linking to patient rights information
+            HIPAA-Aligned Badge with WIP indicator
+            We implement HIPAA technical safeguards but have not completed a formal audit
           */}
-          <a 
-            href="https://www.hipaajournal.com/hipaa-right-of-access/" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="hipaa-badge-link"
-            title="Learn about your HIPAA privacy rights"
-          >
-            <div className="hipaa-badge">
-              <img 
-                src="/hipaa-badge.svg" 
-                alt="HIPAA Compliant - Click to learn about your privacy rights"
-                width="140"
-                height="50"
-              />
-            </div>
-          </a>
+          <div style={{ position: 'relative', display: 'inline-block', marginBottom: '12px' }}>
+            <a
+              href="https://www.hipaajournal.com/hipaa-right-of-access/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hipaa-badge-link"
+              title="Learn about your HIPAA privacy rights"
+            >
+              <div className="hipaa-badge">
+                <img
+                  src="/hipaa-badge.svg" 
+                  alt="HIPAA-Aligned - Work in Progress"
+                  width="140"
+                  height="50"
+                />
+              </div>
+            </a>
+            {/* WIP Icon - click for compliance status */}
+            <Tooltip title="HIPAA Compliance Status">
+              <IconButton
+                size="small"
+                onClick={(e) => handleWipClick(e, 'hipaa')}
+                sx={{
+                  position: 'absolute',
+                  top: -8,
+                  right: -8,
+                  bgcolor: '#FFF9C4',
+                  border: '1px solid #F9A825',
+                  width: 24,
+                  height: 24,
+                  '&:hover': {
+                    bgcolor: '#FFF59D',
+                    borderColor: '#F57F17'
+                  }
+                }}
+              >
+                <Construction sx={{ fontSize: 14, color: '#F57F17' }} />
+              </IconButton>
+            </Tooltip>
+          </div>
           <p className="hipaa-attribution">
             Your health information is protected under HIPAA regulations.
             <br />
@@ -307,7 +325,7 @@ const Login = () => {
             <Tooltip title="Work in Progress">
               <IconButton
                 size="small"
-                onClick={handleWipClick}
+                onClick={(e) => handleWipClick(e, 'google-auth')}
                 sx={{
                   color: '#424242',
                   bgcolor: '#FFF9C4',
@@ -325,7 +343,7 @@ const Login = () => {
         </div>
       </div>
 
-      {/* WIP Popover */}
+      {/* WIP Popover - reusable for both Google Auth and HIPAA */}
       <Popover
         open={Boolean(wipAnchor)}
         anchorEl={wipAnchor}
@@ -340,25 +358,76 @@ const Login = () => {
         }}
         PaperProps={{
           sx: {
-            maxWidth: 320,
-            p: 2,
-            bgcolor: '#FFF9C4',
-            border: '2px solid #F9A825',
-            boxShadow: '0 4px 12px rgba(249, 168, 37, 0.3)'
+            maxWidth: wipMessage === 'hipaa' ? 400 : 320,
+            p: wipMessage === 'hipaa' ? 3 : 2,
+            bgcolor: wipMessage === 'hipaa' ? '#e3f2fd' : '#FFF9C4',
+            border: wipMessage === 'hipaa' ? '2px solid #1976d2' : '2px solid #F9A825',
+            boxShadow: wipMessage === 'hipaa' ? '0 4px 12px rgba(25, 118, 210, 0.3)' : '0 4px 12px rgba(249, 168, 37, 0.3)'
           }
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
-          <Construction sx={{ color: '#F57F17', fontSize: 20, mt: 0.5 }} />
+        {wipMessage === 'hipaa' ? (
           <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: '#424242' }}>
-              Work in Progress
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+              <Construction sx={{ color: '#F57F17', fontSize: 24 }} />
+              <Typography variant="h6" sx={{ fontWeight: 600, color: '#1565c0' }}>
+                ⚕️ HIPAA Compliance Status 🚧
+              </Typography>
+            </Box>
+
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: '#1565c0' }}>
+              Technical Safeguards Implemented:
             </Typography>
-            <Typography variant="body2" sx={{ color: '#616161' }}>
-              Connect Firebase here
+            <Box component="ul" sx={{ pl: 2, mb: 2, '& li': { color: '#424242', fontSize: '0.875rem', mb: 0.5 } }}>
+              <li>✓ Encryption in transit & at rest</li>
+              <li>✓ Access controls & authentication</li>
+              <li>✓ Audit logging</li>
+              <li>✓ Multi-clinic data isolation</li>
+            </Box>
+
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: '#f57c00' }}>
+              ⚠️ Work in Progress:
             </Typography>
+            <Box component="ul" sx={{ pl: 2, mb: 2, '& li': { color: '#424242', fontSize: '0.875rem', mb: 0.5 } }}>
+              <li>• Formal HIPAA audit (not yet completed)</li>
+              <li>• Full compliance documentation</li>
+              <li>• BAA templates</li>
+            </Box>
+
+            <Typography variant="body2" sx={{ color: '#424242', mb: 2, fontSize: '0.875rem' }}>
+              We implement HIPAA technical requirements but have not completed a formal compliance audit.
+              Consult your compliance officer before handling PHI.
+            </Typography>
+
+            <Box sx={{ display: 'flex', gap: 1, pt: 1, borderTop: '1px solid #90caf9' }}>
+              <a
+                href="https://discord.gg/SwE7zq8fbF"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  fontSize: '0.75rem',
+                  color: '#1976d2',
+                  textDecoration: 'none',
+                  fontWeight: 600
+                }}
+              >
+                💬 Questions? Join our Discord
+              </a>
+            </Box>
           </Box>
-        </Box>
+        ) : (
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+              <Construction sx={{ color: '#F57F17', fontSize: 20, mt: 0.5 }} />
+              <Box>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: '#424242' }}>
+                  Work in Progress
+                </Typography>
+                <Typography variant="body2" sx={{ color: '#616161' }}>
+                  Connect Firebase here
+                </Typography>
+              </Box>
+            </Box>
+        )}
       </Popover>
     </div>
   );

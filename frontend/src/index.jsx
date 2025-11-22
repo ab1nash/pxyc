@@ -3,11 +3,15 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 
-const root = ReactDOM.createRoot(
-  document.getElementById('root')
-);
-root.render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+// Don't mount the React app if we're on the /docs path
+// The docs are a separate Docusaurus app served as static files
+if (!window.location.pathname.startsWith('/docs')) {
+  const root = ReactDOM.createRoot(
+    document.getElementById('root')
+  );
+  root.render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  );
+}

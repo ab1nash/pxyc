@@ -1,6 +1,17 @@
-# Email Setup for Feedback System
+# Email Setup for Feedback System (Optional)
 
-The feedback system requires SMTP configuration to send emails. Here are your options:
+## 💬 Primary Feedback Channels
+
+- **Discord** (primary community forum): https://discord.gg/SwE7zq8fbF
+- **GitHub**: @ab1nash
+
+---
+
+## ⚠️ Note: SMTP Setup is Optional
+
+The email feedback system is **optional**. Discord is the primary feedback channel. Only set up SMTP if you want in-app feedback to be forwarded via email.
+
+If you choose to set up email forwarding, here are your options:
 
 ## Option 1: Gmail SMTP (Recommended for Quick Setup)
 
@@ -22,14 +33,14 @@ SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your-gmail@gmail.com
 SMTP_PASSWORD=xxxx xxxx xxxx xxxx  # The app password from step 2
-FEEDBACK_EMAIL=amaharana0602@gmail.com
+FEEDBACK_EMAIL=your-email@gmail.com
 ```
 
 4. **For GCP Cloud Run deployment**, add these as environment variables:
 ```bash
 gcloud run services update pxyc-backend-prod \
   --region=us-central1 \
-  --set-env-vars="SMTP_HOST=smtp.gmail.com,SMTP_PORT=587,SMTP_USER=your-gmail@gmail.com,SMTP_PASSWORD=your-app-password,FEEDBACK_EMAIL=amaharana0602@gmail.com"
+  --set-env-vars="SMTP_HOST=smtp.gmail.com,SMTP_PORT=587,SMTP_USER=your-gmail@gmail.com,SMTP_PASSWORD=your-app-password,FEEDBACK_EMAIL=your-email@gmail.com"
 ```
 
 ## Option 2: SendGrid (Recommended for Production)
@@ -49,14 +60,14 @@ SMTP_HOST=smtp.sendgrid.net
 SMTP_PORT=587
 SMTP_USER=apikey
 SMTP_PASSWORD=YOUR_SENDGRID_API_KEY
-FEEDBACK_EMAIL=amaharana0602@gmail.com
+FEEDBACK_EMAIL=your-email@gmail.com
 ```
 
 4. **For GCP Cloud Run deployment**:
 ```bash
 gcloud run services update pxyc-backend-prod \
   --region=us-central1 \
-  --set-env-vars="SMTP_HOST=smtp.sendgrid.net,SMTP_PORT=587,SMTP_USER=apikey,SMTP_PASSWORD=your-sendgrid-key,FEEDBACK_EMAIL=amaharana0602@gmail.com"
+  --set-env-vars="SMTP_HOST=smtp.sendgrid.net,SMTP_PORT=587,SMTP_USER=apikey,SMTP_PASSWORD=your-sendgrid-key,FEEDBACK_EMAIL=your-email@gmail.com"
 ```
 
 ## Option 3: Google Workspace SMTP Relay (If you have Google Workspace)
@@ -70,7 +81,7 @@ SMTP_HOST=smtp-relay.gmail.com
 SMTP_PORT=587
 SMTP_USER=your-workspace-email@yourdomain.com
 SMTP_PASSWORD=your-workspace-password
-FEEDBACK_EMAIL=amaharana0602@gmail.com
+FEEDBACK_EMAIL=your-email@gmail.com
 ```
 
 ## Rate Limiting
@@ -97,5 +108,5 @@ To test the feedback system locally:
 4. Log in to the application
 5. Click the "Feedback" button at the bottom of the sidebar
 6. Submit a test message
-7. Check `amaharana0602@gmail.com` for the feedback email
+7. Check your configured FEEDBACK_EMAIL for the feedback email
 

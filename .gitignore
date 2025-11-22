@@ -81,6 +81,16 @@ frontend/build/
 frontend/.env
 frontend/.env.*
 
+# Docusaurus (documentation site)
+turtle-docs/node_modules/
+turtle-docs/build/
+turtle-docs/.docusaurus/
+turtle-docs/.cache-loader/
+
+# Generated docs (built from Docusaurus)
+frontend/public/docs/
+frontend/public/docs-docsify-backup/
+
 # Log files
 *.log
 

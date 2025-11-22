@@ -44,6 +44,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../store/slices/authSlice';
 import { getClinicDisplayName } from '../utils/clinicUtils';
 import { useTheme } from '../contexts/ThemeContext';
+import { openDocs } from '../utils/docsHelper';
 
 const drawerWidth = 240;
 const collapsedDrawerWidth = 64;
@@ -330,7 +331,7 @@ const Layout = ({ children }) => {
               arrow
             >
               <Box
-                onClick={() => window.open('/docs/index.html', '_blank')}
+                onClick={() => openDocs()}
                 sx={{
                   display: 'flex',
                   alignItems: 'center',

@@ -93,7 +93,8 @@ def create_metadata_tables():
     """
     from app.database import Base
     from app.models.user_registry import UserRegistry  # Import to register with Base
-    
+    from app.models.docs_analytics import DocsPageView  # Import docs analytics model
+
     Base.metadata.create_all(bind=metadata_engine)
     print("✅ Metadata database tables created successfully")
 
@@ -105,7 +106,8 @@ def drop_metadata_tables():
     """
     from app.database import Base
     from app.models.user_registry import UserRegistry  # Import to register with Base
-    
+    from app.models.docs_analytics import DocsPageView  # Import docs analytics model
+
     Base.metadata.drop_all(bind=metadata_engine)
     print("✅ Metadata database tables dropped successfully")
 
