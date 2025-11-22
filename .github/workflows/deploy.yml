@@ -67,9 +67,12 @@ jobs:
     - name: Set up Cloud SDK
       uses: 'google-github-actions/setup-gcloud@v2'
 
-    # --- Backend Deployment ---
+    # =================================================================
+    # STEP 1: Backend Deployment
+    # =================================================================
     - name: Build and Push Backend Docker Image
       run: |-
+        echo "🔧 Step 1: Building and deploying backend..."
         gcloud builds submit ./backend \
           --tag "gcr.io/${{ env.GCP_PROJECT_ID }}/${{ env.BACKEND_SERVICE_NAME }}:latest"
 
@@ -83,22 +86,11 @@ jobs:
           --add-cloudsql-instances "${{ env.INSTANCE_CONNECTION_NAME }}" \
           --set-env-vars="INSTANCE_CONNECTION_NAME=${{ env.INSTANCE_CONNECTION_NAME }},DB_USER=${{ env.DB_USER }},DB_NAME=${{ env.DB_NAME }},FIREBASE_PROJECT_ID=${{ env.GCP_PROJECT_ID }},DB_SOCKET_DIR=/cloudsql,METADATA_DB_USER=${{ env.METADATA_DB_USER }},METADATA_DB_NAME=${{ env.METADATA_DB_NAME }},GCP_PROJECT_ID=${{ env.GCP_PROJECT_ID }},GCP_REGION=${{ env.GCP_REGION }},VERTEX_AI_LOCATION=${{ env.VERTEX_AI_LOCATION }},VERTEX_AI_MODEL_NAME=${{ env.VERTEX_AI_MODEL_NAME }},TRAINING_DATA_BUCKET=${{ env.TRAINING_DATA_BUCKET }},SMTP_HOST=smtp.gmail.com,SMTP_PORT=587,SMTP_USER=amaharana0602@gmail.com,FEEDBACK_EMAIL=amaharana0602@gmail.com" \
           --set-secrets="DB_PASSWORD=another-quiet-sunday:latest,SECRET_KEY=moths-in-the-darkness:latest,DEFAULT_ADMIN_PASSWORD=heat-waves:latest,FIREBASE_CREDENTIALS_JSON=firebase-credentials:latest,METADATA_DB_PASSWORD=space-ghost:latest,CLINIC_DB_MAPPING=clinic-config:latest,SMTP_PASSWORD=smtp-password:latest"
+        echo "✅ Backend deployed successfully"
 
-    # --- Documentation Build (Docusaurus) ---
-    - name: Build Docusaurus Documentation
-      run: |
-        echo "🐢 Building Turtle RCM Documentation with Docusaurus..."
-        cd turtle-docs
-        npm ci
-        npm run build
-        
-        # Copy built docs to frontend/public/docs
-        echo "📦 Copying documentation to frontend..."
-        rm -rf ../frontend/public/docs
-        cp -r build ../frontend/public/docs
-        echo "✅ Documentation built and deployed to frontend/public/docs"
-
-    # --- Frontend Deployment ---
+    # =================================================================
+    # STEP 2: Frontend Deployment
+    # =================================================================
     - name: Setup Node.js
       uses: actions/setup-node@v3
       with:
@@ -111,7 +103,7 @@ jobs:
       uses: actions/cache@v3
       with:
         path: frontend/build
-        key: ${{ runner.os }}-frontend-build-${{ hashFiles('frontend/package-lock.json', 'frontend/src/**/*.js', 'frontend/src/**/*.jsx', 'frontend/src/**/*.ts', 'frontend/src/**/*.tsx', 'frontend/src/**/*.css', 'frontend/public/**/*') }}
+        key: ${{ runner.os }}-frontend-build-${{ hashFiles('frontend/package-lock.json', 'frontend/src/**/*', 'frontend/public/*', '!frontend/public/docs/**') }}
         restore-keys: |
           ${{ runner.os }}-frontend-build-
 
@@ -119,14 +111,52 @@ jobs:
       if: steps.cache-frontend-build.outputs.cache-hit != 'true'
       run: |
         cd frontend
-        echo "Cache miss detected - building frontend..."
+        echo "🎨 Step 2: Cache miss detected - building frontend..."
         npm ci
         CI=false npm run build
-        echo "Frontend build completed!" 
+        echo "✅ Frontend build completed!" 
 
     - name: Deploy Frontend to Google Cloud Storage
       run: |-
+        echo "📦 Deploying frontend to GCS..."
         gsutil -m rsync -d -r ./frontend/build ${{ env.FRONTEND_BUCKET }}
+        echo "✅ Frontend deployed successfully"
+
+    # =================================================================
+    # STEP 3: Documentation Deployment (Independent)
+    # =================================================================
+    - name: Cache turtle-docs node_modules
+      uses: actions/cache@v3
+      with:
+        path: turtle-docs/node_modules
+        key: ${{ runner.os }}-turtle-docs-modules-${{ hashFiles('turtle-docs/package-lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-turtle-docs-modules-
+
+    - name: Cache turtle-docs build
+      id: cache-docs-build
+      uses: actions/cache@v3
+      with:
+        path: turtle-docs/build  # Cache the build output
+        # Key based on source files only (excludes build directory to prevent circular dependencies)
+        key: ${{ runner.os }}-turtle-docs-build-${{ hashFiles('turtle-docs/package-lock.json', 'turtle-docs/src/**/*', 'turtle-docs/docs/**/*', 'turtle-docs/static/**/*', 'turtle-docs/docusaurus.config.js', 'turtle-docs/sidebars.js') }}
+        restore-keys: |
+          ${{ runner.os }}-turtle-docs-build-
+
+    - name: Build Docusaurus Documentation (if cache miss)
+      if: steps.cache-docs-build.outputs.cache-hit != 'true'
+      run: |
+        echo "🐢 Step 3: Cache miss - Building Turtle RCM Documentation with Docusaurus..."
+        cd turtle-docs
+        npm ci
+        npm run build
+        echo "✅ Documentation built successfully"
+
+    - name: Deploy Documentation to GCS
+      run: |
+        echo "📚 Deploying documentation to GCS at /docs path..."
+        gsutil -m rsync -d -r ./turtle-docs/build ${{ env.FRONTEND_BUCKET }}/docs
+        echo "✅ Documentation deployed successfully to ${{ env.FRONTEND_BUCKET }}/docs"
 
     - name: Invalidate CDN Cache (Optional but Recommended)
       continue-on-error: true
