@@ -110,7 +110,7 @@ const config = {
             title: '🐙 Community',
             items: [
               {
-                label: 'Discord (Primary Forum)',
+                label: 'Discord',
                 href: 'https://discord.gg/SwE7zq8fbF',
               },
               {

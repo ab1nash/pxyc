@@ -425,7 +425,7 @@ const Dashboard = () => {
                   }
                 }}
               >
-                Join Discord (Primary Forum)
+                Join our Discord
               </Button>
               <Button
                 variant="outlined"
