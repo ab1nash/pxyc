@@ -1,7 +1,10 @@
-# Turtle RCM - Behavioral Health RCM Platform
+<div align="center">
+  <img src="turtle-docs/static/img/logo.svg" alt="Turtle RCM Logo" width="120"/>
+  <h1>Turtle RCM - Behavioral Health RCM Platform</h1>
+</div>
 
 [![Deploy to GCP](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml/badge.svg?branch=prod)](https://github.com/ab1nash/pxyc/actions/workflows/deploy.yml)
-[![turtlercm.org](https://www.turtlercm.org)]
+[![Website](https://img.shields.io/badge/turtlercm.org-UP-green)](https://www.turtlercm.org)
 [![CI](https://github.com/ab1nash/pxyc/workflows/CI/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/ci.yml)
 [![Security Scan](https://github.com/ab1nash/pxyc/workflows/Security%20Scan/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/security.yml)
 [![Code Quality](https://github.com/ab1nash/pxyc/workflows/Code%20Quality/badge.svg)](https://github.com/ab1nash/pxyc/actions/workflows/code-quality.yml)
