@@ -50,13 +50,13 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #4a8a77 0%, #3d7365 100%);
   color: white;
 }
 
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 12px rgba(74, 138, 119, 0.4);
 }
 
 .btn-secondary {
@@ -123,7 +123,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #4a8a77 0%, #3d7365 100%);
   color: white;
   display: flex;
   align-items: center;
@@ -365,8 +365,8 @@
 
 .form-group input:focus,
 .form-group select:focus {
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  border-color: #4a8a77;
+    box-shadow: 0 0 0 3px rgba(74, 138, 119, 0.1);
 }
 
 .form-group input.error {

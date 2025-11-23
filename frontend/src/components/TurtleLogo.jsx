@@ -5,7 +5,7 @@ import React from 'react';
  * @param {string} color - The primary color for the logo
  * @param {number} size - Size of the logo in pixels (default: 48)
  */
-const TurtleLogo = ({ color = '#667eea', size = 48 }) => {
+const TurtleLogo = ({ color = '#4a8a77', size = 48 }) => {
   // Calculate if we need a darker or lighter shade for better contrast
   // Convert hex to RGB
   const hexToRgb = (hex) => {

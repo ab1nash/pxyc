@@ -92,7 +92,7 @@ const ColorSelector = () => {
             size="small"
             value={customColorInput}
             onChange={handleCustomColorChange}
-            placeholder="#667eea"
+            placeholder="#4a8a77"
             sx={{
               flexGrow: 1,
               '& .MuiOutlinedInput-root': {

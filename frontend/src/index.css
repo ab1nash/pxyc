@@ -1,16 +1,16 @@
 :root {
   /* Default theme colors - will be overridden by theme context */
-  --primary-color: #667eea;
-  --secondary-color: #764ba2;
-  --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --light-gradient: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  --primary-color: #4a8a77;
+    --secondary-color: #3d7365;
+    --gradient: linear-gradient(135deg, #4a8a77 0%, #3d7365 100%);
+    --light-gradient: linear-gradient(135deg, rgba(74, 138, 119, 0.1) 0%, rgba(61, 115, 101, 0.1) 100%);
   --background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
   --card-background: #ffffff;
   --text: #374151;
   --text-secondary: #6b7280;
   --border: #e5e7eb;
-  --hover: rgba(102, 126, 234, 0.1);
-  --selected: rgba(102, 126, 234, 0.2);
+  --hover: rgba(74, 138, 119, 0.1);
+    --selected: rgba(74, 138, 119, 0.2);
 }
 body {
   margin: 0;
@@ -41,7 +41,7 @@ code {
 }
 
 .theme-button {
-  background: var(--gradient);
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
   color: white;
   border: none;
   border-radius: 8px;
@@ -76,5 +76,5 @@ code {
 
 .theme-input:focus {
   border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  box-shadow: 0 0 0 3px rgba(74, 138, 119, 0.1);
 }
