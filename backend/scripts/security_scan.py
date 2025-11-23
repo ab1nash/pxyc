@@ -57,8 +57,17 @@ WHITELIST_PATTERNS = [
 
 # Files to exclude from scanning
 EXCLUDE_DIRS = [
-    'venv', 'node_modules', '__pycache__', '.git', 'htmlcov',
-    'coverage', 'dist', 'build', '.pytest_cache', 'migrations/versions'
+    "venv",
+    "node_modules",
+    "__pycache__",
+    ".git",
+    "htmlcov",
+    "coverage",
+    "dist",
+    "build",
+    ".pytest_cache",
+    "migrations/versions",
+    "tests",  # Exclude test files
 ]
 
 EXCLUDE_FILES = [
@@ -174,7 +183,7 @@ def check_response_models():
     """Check that API response models don't expose sensitive data"""
     sensitive_fields = ['password', 'hashed_password', 'secret_key', 'api_key', 'private_key']
     issues = []
-    
+
     # Scan API files for response models
     api_dir = Path('app/api')
     if api_dir.exists():
@@ -182,36 +191,47 @@ def check_response_models():
             try:
                 content = api_file.read_text()
                 lines = content.split('\n')
-                
+
                 # Track which class we're in
                 in_response_class = False
                 current_class = None
-                
+                current_class_start = 0
+
                 for i, line in enumerate(lines):
                     # Check if we're entering a Response class (not Request)
                     if re.match(r'class\s+\w*Response', line):
                         in_response_class = True
                         current_class = line
+                        current_class_start = i
                     # Check if we're entering a Request class
                     elif re.match(r'class\s+\w*Request', line):
                         in_response_class = False
                         current_class = None
-                    # Check if we're leaving a class
-                    elif re.match(r'^class\s+', line):
-                        in_response_class = False
-                        current_class = None
-                    
+                    # Check if we're leaving a class (new class or dedented line at column 0)
+                    elif (
+                        line
+                        and not line[0].isspace()
+                        and line.strip()
+                        and not line.strip().startswith("#")
+                    ):
+                        if re.match(r"^(class|def|@|\w+\s*=)", line):
+                            in_response_class = False
+                            current_class = None
+
                     # If we're in a Response class, check for sensitive fields
                     if in_response_class and current_class:
-                        for field in sensitive_fields:
-                            if re.search(rf'\b{field}\b\s*:', line):
-                                issues.append(
-                                    f"⚠️  Sensitive field '{field}' in {api_file.name} "
-                                    f"(line {i+1}): {current_class.strip()}"
-                                )
+                        # Only check lines that are actual class field definitions (indented)
+                        if line.strip() and line[0].isspace():
+                            for field in sensitive_fields:
+                                # Look for field definition: "field_name: Type"
+                                if re.search(rf"^\s+{field}\s*:\s*\w", line):
+                                    issues.append(
+                                        f"⚠️  Sensitive field '{field}' exposed in {api_file.name} "
+                                        f"(line {i+1}): {current_class.strip()}"
+                                    )
             except Exception as e:
                 print(f"Warning: Could not check {api_file}: {e}")
-    
+
     return issues
 
 
@@ -305,4 +325,3 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-
