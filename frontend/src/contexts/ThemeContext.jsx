@@ -3,11 +3,11 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 /**
  * CENTRALIZED THEME CONFIGURATION
  * 
- * TurtleRCM Brand Colors (Sea Turtle Green - Soft):
- * - Primary: #4a8a77
- * - Secondary: #3d7365
+ * TurtleRCM Brand Colors (Sea Turtle Green):
+ * - Primary: #2d7a5e
+ * - Secondary: #1a4d3a
  * 
- * Colors are desaturated for reduced eye strain while maintaining brand identity.
+ * Colors match the documentation site theme.
  * 
  * This theme is used:
  * 1. As the default for all new users
@@ -17,73 +17,104 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
  * To change the brand colors globally, update the 'turtle' scheme below.
  */
 
+// Saturation control: 0 = desaturated/soft colors, 100 = fully saturated
+// Adjust this value between 0-100 to find your preferred saturation level
+const SATURATION_PERCENT = 58;
+
 const ThemeContext = createContext();
+
+// Helper function to interpolate between desaturated and saturated colors
+const interpolateColor = (desaturated, saturated, percent) => {
+  const d = parseInt(desaturated.slice(1), 16);
+  const s = parseInt(saturated.slice(1), 16);
+  const t = percent / 100;
+
+  const dr = (d >> 16) & 0xff;
+  const dg = (d >> 8) & 0xff;
+  const db = d & 0xff;
+
+  const sr = (s >> 16) & 0xff;
+  const sg = (s >> 8) & 0xff;
+  const sb = s & 0xff;
+
+  const r = Math.round(dr + (sr - dr) * t);
+  const g = Math.round(dg + (sg - dg) * t);
+  const b = Math.round(db + (sb - db) * t);
+
+  return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+};
+
+// Color definitions: [desaturated, saturated]
+const turtleColors = {
+  primary: interpolateColor('#5a9384', '#2d7a5e', SATURATION_PERCENT),
+  secondary: interpolateColor('#4a7a6d', '#1a4d3a', SATURATION_PERCENT),
+};
 
 // Default color palette - sea turtle green (TurtleRCM brand colors)
 const defaultColors = {
-  primary: '#4a8a77',
-  secondary: '#3d7365',
-  gradient: 'linear-gradient(135deg, #4a8a77 0%, #3d7365 100%)',
-  lightGradient: 'linear-gradient(135deg, rgba(74, 138, 119, 0.1) 0%, rgba(61, 115, 101, 0.1) 100%)',
+  primary: turtleColors.primary,
+  secondary: turtleColors.secondary,
+  gradient: `linear-gradient(135deg, ${turtleColors.primary} 0%, ${turtleColors.secondary} 100%)`,
+  lightGradient: `linear-gradient(135deg, ${turtleColors.primary}20 0%, ${turtleColors.secondary}20 100%)`,
   background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
   cardBackground: '#ffffff',
   text: '#374151',
   textSecondary: '#6b7280',
   border: '#e5e7eb',
-  hover: 'rgba(74, 138, 119, 0.1)',
-  selected: 'rgba(74, 138, 119, 0.2)',
+  hover: `${turtleColors.primary}20`,
+  selected: `${turtleColors.primary}33`,
 };
 
 // Predefined color schemes with balanced, eye-friendly gradients
-// Colors are desaturated for reduced eye strain while maintaining character
+// Colors interpolate between desaturated and saturated based on SATURATION_PERCENT
 const colorSchemes = {
   turtle: {
-    primary: '#4a8a77',
-    secondary: '#3d7365',
-    gradient: 'linear-gradient(135deg, #4a8a77 0%, #3d7365 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(74, 138, 119, 0.1) 0%, rgba(61, 115, 101, 0.1) 100%)',
+    primary: interpolateColor('#5a9384', '#2d7a5e', SATURATION_PERCENT),
+    secondary: interpolateColor('#4a7a6d', '#1a4d3a', SATURATION_PERCENT),
+    get gradient() { return `linear-gradient(135deg, ${this.primary} 0%, ${this.secondary} 100%)`; },
+    get lightGradient() { return `linear-gradient(135deg, ${this.primary}20 0%, ${this.secondary}20 100%)`; },
   },
   blue: {
-    primary: '#7a8ed6',
-    secondary: '#6b7ec2',
-    gradient: 'linear-gradient(135deg, #7a8ed6 0%, #6b7ec2 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(122, 142, 214, 0.1) 0%, rgba(107, 126, 194, 0.1) 100%)',
+    primary: interpolateColor('#8a9dcc', '#7a8ed6', SATURATION_PERCENT),
+    secondary: interpolateColor('#7a8db8', '#6b7ec2', SATURATION_PERCENT),
+    get gradient() { return `linear-gradient(135deg, ${this.primary} 0%, ${this.secondary} 100%)`; },
+    get lightGradient() { return `linear-gradient(135deg, ${this.primary}20 0%, ${this.secondary}20 100%)`; },
   },
   green: {
-    primary: '#4ca584',
-    secondary: '#3f8f71',
-    gradient: 'linear-gradient(135deg, #4ca584 0%, #3f8f71 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(76, 165, 132, 0.1) 0%, rgba(63, 143, 113, 0.1) 100%)',
+    primary: interpolateColor('#6db08f', '#4ca584', SATURATION_PERCENT),
+    secondary: interpolateColor('#5d9d7e', '#3f8f71', SATURATION_PERCENT),
+    get gradient() { return `linear-gradient(135deg, ${this.primary} 0%, ${this.secondary} 100%)`; },
+    get lightGradient() { return `linear-gradient(135deg, ${this.primary}20 0%, ${this.secondary}20 100%)`; },
   },
   purple: {
-    primary: '#9b7dd6',
-    secondary: '#8769c2',
-    gradient: 'linear-gradient(135deg, #9b7dd6 0%, #8769c2 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(155, 125, 214, 0.1) 0%, rgba(135, 105, 194, 0.1) 100%)',
+    primary: interpolateColor('#a992cc', '#9b7dd6', SATURATION_PERCENT),
+    secondary: interpolateColor('#9882b8', '#8769c2', SATURATION_PERCENT),
+    get gradient() { return `linear-gradient(135deg, ${this.primary} 0%, ${this.secondary} 100%)`; },
+    get lightGradient() { return `linear-gradient(135deg, ${this.primary}20 0%, ${this.secondary}20 100%)`; },
   },
   pink: {
-    primary: '#d96ba1',
-    secondary: '#c5598e',
-    gradient: 'linear-gradient(135deg, #d96ba1 0%, #c5598e 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(217, 107, 161, 0.1) 0%, rgba(197, 89, 142, 0.1) 100%)',
+    primary: interpolateColor('#cc8aad', '#d96ba1', SATURATION_PERCENT),
+    secondary: interpolateColor('#b87a9a', '#c5598e', SATURATION_PERCENT),
+    get gradient() { return `linear-gradient(135deg, ${this.primary} 0%, ${this.secondary} 100%)`; },
+    get lightGradient() { return `linear-gradient(135deg, ${this.primary}20 0%, ${this.secondary}20 100%)`; },
   },
   orange: {
-    primary: '#d6a557',
-    secondary: '#c29548',
-    gradient: 'linear-gradient(135deg, #d6a557 0%, #c29548 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(214, 165, 87, 0.1) 0%, rgba(194, 149, 72, 0.1) 100%)',
+    primary: interpolateColor('#c9b085', '#d6a557', SATURATION_PERCENT),
+    secondary: interpolateColor('#b39d75', '#c29548', SATURATION_PERCENT),
+    get gradient() { return `linear-gradient(135deg, ${this.primary} 0%, ${this.secondary} 100%)`; },
+    get lightGradient() { return `linear-gradient(135deg, ${this.primary}20 0%, ${this.secondary}20 100%)`; },
   },
   teal: {
-    primary: '#4ca69b',
-    secondary: '#3f9187',
-    gradient: 'linear-gradient(135deg, #4ca69b 0%, #3f9187 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(76, 166, 155, 0.1) 0%, rgba(63, 145, 135, 0.1) 100%)',
+    primary: interpolateColor('#6db0a6', '#4ca69b', SATURATION_PERCENT),
+    secondary: interpolateColor('#5d9d93', '#3f9187', SATURATION_PERCENT),
+    get gradient() { return `linear-gradient(135deg, ${this.primary} 0%, ${this.secondary} 100%)`; },
+    get lightGradient() { return `linear-gradient(135deg, ${this.primary}20 0%, ${this.secondary}20 100%)`; },
   },
 };
 
 export const ThemeProvider = ({ children }) => {
   const [currentScheme, setCurrentScheme] = useState('turtle');
-  const [customColor, setCustomColor] = useState('#4a8a77');
+  const [customColor, setCustomColor] = useState(turtleColors.primary);
 
   // Load saved theme from localStorage
   useEffect(() => {

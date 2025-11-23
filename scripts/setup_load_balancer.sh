@@ -52,31 +52,38 @@ API_NEG_NAME="pxyc-backend-neg"
 echo "Setting active project to $PROJECT_ID..."
 gcloud config set project $PROJECT_ID
 
-echo "--- Step 1: Creating Backend Bucket for Frontend ---"
+echo "--- Step 1: Configuring GCS Bucket for SPA Routing ---"
+# Configure the GCS bucket to serve index.html for all paths (required for React Router)
+gcloud storage buckets update gs://$GCS_BUCKET_NAME \
+    --web-main-page-suffix=index.html \
+    --web-error-page=index.html
+
+echo "--- Step 2: Creating Backend Bucket for Frontend ---"
 gcloud compute backend-buckets create $BACKEND_BUCKET_NAME \
     --gcs-bucket-name=$GCS_BUCKET_NAME \
     --enable-cdn \
     --cache-mode=CACHE_ALL_STATIC
 
-echo "--- Step 2: Creating Backend Service for API ---"
+echo "--- Step 3: Creating Backend Service for API ---"
+# Use HTTPS for end-to-end encryption (important for HIPAA compliance)
 gcloud compute backend-services create $API_BACKEND_SERVICE_NAME \
     --global \
     --load-balancing-scheme=EXTERNAL_MANAGED \
-    --protocol=HTTP
+    --protocol=HTTPS
 
-echo "--- Step 3: Creating Serverless NEG for Cloud Run ---"
+echo "--- Step 4: Creating Serverless NEG for Cloud Run ---"
 gcloud compute network-endpoint-groups create $API_NEG_NAME \
     --region=$CLOUD_RUN_REGION \
     --network-endpoint-type=serverless \
     --cloud-run-service=$CLOUD_RUN_SERVICE
 
-echo "--- Step 4: Connecting NEG to API Backend Service ---"
+echo "--- Step 5: Connecting NEG to API Backend Service ---"
 gcloud compute backend-services add-backend $API_BACKEND_SERVICE_NAME \
     --global \
     --network-endpoint-group=$API_NEG_NAME \
     --network-endpoint-group-region=$CLOUD_RUN_REGION
 
-echo "--- Step 5: Creating the URL Map with Routing Rules ---"
+echo "--- Step 6: Creating the URL Map with Routing Rules ---"
 # First, create a basic URL map pointing to the frontend bucket as the default
 gcloud compute url-maps create $URL_MAP_NAME \
     --default-backend-bucket=$BACKEND_BUCKET_NAME
@@ -87,11 +94,11 @@ gcloud compute url-maps add-path-matcher $URL_MAP_NAME \
     --path-matcher-name=api-path-matcher \
     --path-rules='/api/*='$API_BACKEND_SERVICE_NAME
 
-echo "--- Step 6: Creating the HTTP Target Proxy ---"
+echo "--- Step 7: Creating the HTTP Target Proxy ---"
 gcloud compute target-http-proxies create $HTTP_PROXY_NAME \
     --url-map=$URL_MAP_NAME
 
-echo "--- Step 7: Creating the Global Forwarding Rule (Public IP) ---"
+echo "--- Step 8: Creating the Global Forwarding Rule (Public IP) ---"
 # This step creates the public IP and connects it to the proxy.
 # If you created a static IP, reference it here.
 gcloud compute forwarding-rules create $FORWARDING_RULE_NAME \
@@ -102,5 +109,9 @@ gcloud compute forwarding-rules create $FORWARDING_RULE_NAME \
 
 echo "✅ Load balancer setup complete!"
 echo "It may take 5-10 minutes for the configuration to fully propagate."
+echo ""
 echo "You can find the IP address by running:"
 echo "gcloud compute forwarding-rules describe $FORWARDING_RULE_NAME --global"
+echo ""
+echo "📝 Note: The GCS bucket is configured for SPA routing (React Router support)"
+echo "   All non-existent paths will return index.html, allowing client-side routing."
