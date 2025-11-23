@@ -15,7 +15,7 @@ const config = {
   // Set the /<baseUrl>/ pathname under which your site is served
   // For production: /docs/ (deployed to GCS bucket under /docs path)
   // For local dev: Access at http://localhost:3000/docs/
-  baseUrl: process.env.NODE_ENV === 'development' ? '/docs/' : '/docs/',
+  baseUrl: process.env.NODE_ENV === 'development' ? '/docs/index.html/' : '/docs/',
   trailingSlash: true,
 
   // GitHub pages deployment config.
