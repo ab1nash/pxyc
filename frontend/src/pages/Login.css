@@ -307,6 +307,15 @@
   font-style: italic;
 }
 
+.docs-link {
+  color: var(--primary-color);
+  text-decoration: none;
+  transition: text-decoration 0.2s;
+}
+
+.docs-link:hover {
+  text-decoration: underline;
+}
 /* Responsive design */
 @media (max-width: 480px) {
   .login-card {

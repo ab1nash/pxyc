@@ -21,9 +21,9 @@ const ThemeContext = createContext();
 // Default color palette - sea turtle green (TurtleRCM brand colors)
 const defaultColors = {
   primary: '#2d7a5e',
-  secondary: '#1a4d3a',
-  gradient: 'linear-gradient(135deg, #2d7a5e 0%, #1a4d3a 100%)',
-  lightGradient: 'linear-gradient(135deg, rgba(45, 122, 94, 0.1) 0%, rgba(26, 77, 58, 0.1) 100%)',
+  secondary: '#1f6349',
+  gradient: 'linear-gradient(135deg, #2d7a5e 0%, #1f6349 100%)',
+  lightGradient: 'linear-gradient(135deg, rgba(45, 122, 94, 0.1) 0%, rgba(31, 99, 73, 0.1) 100%)',
   background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
   cardBackground: '#ffffff',
   text: '#374151',
@@ -33,49 +33,49 @@ const defaultColors = {
   selected: 'rgba(45, 122, 94, 0.2)',
 };
 
-// Predefined color schemes with beautiful fade gradients
+// Predefined color schemes with balanced, eye-friendly gradients
 const colorSchemes = {
   turtle: {
     primary: '#2d7a5e',
-    secondary: '#1a4d3a',
-    gradient: 'linear-gradient(135deg, #2d7a5e 0%, #1a4d3a 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(45, 122, 94, 0.1) 0%, rgba(26, 77, 58, 0.1) 100%)',
+    secondary: '#1f6349',
+    gradient: 'linear-gradient(135deg, #2d7a5e 0%, #1f6349 100%)',
+    lightGradient: 'linear-gradient(135deg, rgba(45, 122, 94, 0.1) 0%, rgba(31, 99, 73, 0.1) 100%)',
   },
   blue: {
     primary: '#667eea',
-    secondary: '#764ba2',
-    gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%)',
+    secondary: '#5563ce',
+    gradient: 'linear-gradient(135deg, #667eea 0%, #5563ce 100%)',
+    lightGradient: 'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(85, 99, 206, 0.1) 100%)',
   },
   green: {
     primary: '#10b981',
-    secondary: '#047857',
-    gradient: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(4, 120, 87, 0.1) 100%)',
+    secondary: '#0a9866',
+    gradient: 'linear-gradient(135deg, #10b981 0%, #0a9866 100%)',
+    lightGradient: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(10, 152, 102, 0.1) 100%)',
   },
   purple: {
     primary: '#8b5cf6',
-    secondary: '#6d28d9',
-    gradient: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(109, 40, 217, 0.1) 100%)',
+    secondary: '#7748d8',
+    gradient: 'linear-gradient(135deg, #8b5cf6 0%, #7748d8 100%)',
+    lightGradient: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(119, 72, 216, 0.1) 100%)',
   },
   pink: {
     primary: '#ec4899',
-    secondary: '#be185d',
-    gradient: 'linear-gradient(135deg, #ec4899 0%, #be185d 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(236, 72, 153, 0.1) 0%, rgba(190, 24, 93, 0.1) 100%)',
+    secondary: '#d43780',
+    gradient: 'linear-gradient(135deg, #ec4899 0%, #d43780 100%)',
+    lightGradient: 'linear-gradient(135deg, rgba(236, 72, 153, 0.1) 0%, rgba(212, 55, 128, 0.1) 100%)',
   },
   orange: {
     primary: '#f59e0b',
-    secondary: '#b45309',
-    gradient: 'linear-gradient(135deg, #f59e0b 0%, #b45309 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(180, 83, 9, 0.1) 100%)',
+    secondary: '#db8907',
+    gradient: 'linear-gradient(135deg, #f59e0b 0%, #db8907 100%)',
+    lightGradient: 'linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(219, 137, 7, 0.1) 100%)',
   },
   teal: {
     primary: '#14b8a6',
-    secondary: '#0f766e',
-    gradient: 'linear-gradient(135deg, #14b8a6 0%, #0f766e 100%)',
-    lightGradient: 'linear-gradient(135deg, rgba(20, 184, 166, 0.1) 0%, rgba(15, 118, 110, 0.1) 100%)',
+    secondary: '#0f9888',
+    gradient: 'linear-gradient(135deg, #14b8a6 0%, #0f9888 100%)',
+    lightGradient: 'linear-gradient(135deg, rgba(20, 184, 166, 0.1) 0%, rgba(15, 152, 136, 0.1) 100%)',
   },
 };
 
@@ -138,21 +138,22 @@ export const ThemeProvider = ({ children }) => {
 
     const [h, s, l] = hexToHsl(color);
     
-    // Create a beautiful fade by finding a complementary color
-    // We want colors that create a smooth, appealing gradient
+    // Create a balanced gradient - noticeable but still eye-friendly
+    // The goal is a harmonious gradient that's visible but not jarring
     let secondaryH, secondaryS, secondaryL;
     
     if (s < 20) {
-      // For low saturation colors (grays), create a subtle warm/cool shift
-      secondaryH = (h + 60) % 360;
-      secondaryS = Math.min(100, s + 30);
-      secondaryL = Math.max(15, Math.min(85, l + (l > 50 ? -15 : 15)));
+      // For low saturation colors (grays), create a gentle shift
+      secondaryH = (h + 20) % 360;
+      secondaryS = Math.min(100, s + 15);
+      secondaryL = Math.max(15, Math.min(85, l + (l > 50 ? -12 : 12)));
     } else {
-      // For saturated colors, create a complementary or triadic relationship
-      const hueShift = l > 70 ? 120 : l < 30 ? 60 : 45; // Adjust based on lightness
+      // For saturated colors, create a harmonious monochromatic shift
+      // Moderate hue shift (10-15 degrees) for visible but pleasant gradient
+      const hueShift = 12; // Balanced shift for noticeable effect
       secondaryH = (h + hueShift) % 360;
-      secondaryS = Math.min(100, s + (s < 50 ? 20 : 0)); // Boost saturation if needed
-      secondaryL = Math.max(20, Math.min(80, l + (l > 50 ? -20 : 20))); // Create contrast
+      secondaryS = Math.max(0, Math.min(100, s + (s < 50 ? 3 : -3))); // Slight saturation adjustment
+      secondaryL = Math.max(20, Math.min(80, l + (l > 50 ? -15 : 15))); // Moderate lightness change
     }
     
     const secondaryColor = hslToHex(secondaryH, secondaryS, secondaryL);

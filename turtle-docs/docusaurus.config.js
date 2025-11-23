@@ -13,7 +13,10 @@ const config = {
   // Set the production url of your site here
   url: 'https://turtlercm.org',
   // Set the /<baseUrl>/ pathname under which your site is served
-  baseUrl: '/docs/',
+  // For production: /docs/ (deployed to GCS bucket under /docs path)
+  // For local dev: Access at http://localhost:3000/docs/
+  baseUrl: process.env.NODE_ENV === 'development' ? '/docs/' : '/docs/',
+  trailingSlash: true,
 
   // GitHub pages deployment config.
   organizationName: 'ab1nash',

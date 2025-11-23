@@ -137,7 +137,14 @@ def create_default_admin_users():
             
             # Create default admin with clinic-specific username
             # Username must be globally unique across all clinics
-            admin_username = "admin" if clinic_id == "default_clinic" else f"admin_{clinic_id}"
+            if clinic_id == "default_clinic":
+                admin_username = "admin"
+            elif clinic_id in ["pine_valley_clinic", "oakwood_behavioral", "riverside_wellness"]:
+                # Legacy format for existing clinics
+                admin_username = f"admin_{clinic_id}"
+            else:
+                # New format: admin_clinicName (prefix-based)
+                admin_username = f"admin_{clinic_id}"
             admin_email = f"admin@{clinic_id}.pxyc.local"
             
             default_admins = [
@@ -146,7 +153,7 @@ def create_default_admin_users():
                     'email': admin_email,
                     'full_name': f'System Administrator ({clinic_id})',
                     'role': 'admin',
-                    'password': 'admin123',  # CHANGE IN PRODUCTION!
+                    'password': 'turtlepwd12341',
                 }
             ]
             
@@ -177,8 +184,7 @@ def create_default_admin_users():
                     user = user_service.create_user(clinic_id, user_data)
                     print(f"       ✅ Created admin user: {user.username}")
                     print(f"          Email: {user.email}")
-                    print(f"          Default password: admin123")
-                    print(f"          ⚠️  CHANGE PASSWORD IN PRODUCTION!")
+                    print(f"          Default password: turtlepwd12341")
                 
                 except Exception as e:
                     print(f"       ❌ Error creating admin: {e}")
@@ -346,9 +352,8 @@ def main():
         print("   1. Start the backend server: python main.py")
         print("   2. Open http://localhost:3000/login in your browser")
         print("   3. Login with default admin credentials:")
-        print("      - default_clinic: username='admin', password='admin123'")
-        print("      - Other clinics: username='admin_<clinic_id>', password='admin123'")
-        print("   4. ⚠️  IMPORTANT: Change the default password immediately!")
+        print("      - default_clinic: username='admin', password='turtlepwd12341'")
+        print("      - Other clinics: username='admin_<clinic_id>', password='turtlepwd12341'")
         print("\n📌 Note: Usernames must be globally unique across all clinics")
         print("\n")
         

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { login, clearError } from '../store/slices/authSlice';
 import { useTheme } from '../contexts/ThemeContext';
@@ -257,7 +257,12 @@ const Login = () => {
               fontWeight: '400',
             }}
           >
-            Log in to access user guide and documentation
+            <Link
+              to="/docs"
+              className="docs-link"
+            >
+              Access user guide and documentation →
+            </Link>
           </p>
         </div>
 

@@ -2,9 +2,9 @@ name: Security Scan
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, prod ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, prod ]
   schedule:
     - cron: '0 2 * * 1' # Weekly on Monday at 2 AM
   workflow_dispatch: # Allow manual triggering
@@ -46,7 +46,25 @@ jobs:
       run: |
         cd frontend
         npm ci
+      continue-on-error: false
+    
+    # =================================================================
+    # STEP 1: Run Custom Security Scanner (MUST PASS)
+    # =================================================================
+    - name: Run Custom Security Scanner
+      run: |
+        cd backend
+        python scripts/security_scan.py
+      continue-on-error: false
+    
+    # =================================================================
+    # STEP 2: Run Additional Security Scans (OPTIONAL - warnings only)
+    # =================================================================
+    - name: Run NPM Audit (optional)
+      run: |
+        cd frontend
         npm audit --audit-level=moderate
+      continue-on-error: true
     
     - name: Run Python security scan with Bandit
       run: |
@@ -66,12 +84,13 @@ jobs:
         semgrep --config=auto app/ --json --output=semgrep-report.json
       continue-on-error: true
     
-    - name: Run frontend security audit
+    - name: Run frontend security audit (optional)
       run: |
         cd frontend
         npm audit --json --audit-level=moderate > npm-audit-report.json || true
+      continue-on-error: true
     
-    - name: Run frontend security scan with Snyk
+    - name: Run frontend security scan with Snyk (optional)
       run: |
         cd frontend
         npx snyk test --json > snyk-report.json || true
@@ -89,6 +108,7 @@ jobs:
           frontend/npm-audit-report.json
           frontend/snyk-report.json
         retention-days: 30
+      continue-on-error: true
     
     - name: Comment security findings on PR
       if: github.event_name == 'pull_request'

@@ -61,11 +61,13 @@ import claimOrchestratorApi from '../services/claimOrchestratorApi';
 import { openDocs } from '../utils/docsHelper';
 import moment from 'moment';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { useTheme } from '../contexts/ThemeContext';
 
 const Dashboard = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { patients, loading } = useSelector((state) => state.patients);
+  const { colors } = useTheme();
 
   // State for search and pagination
   const [searchTerm, setSearchTerm] = useState('');
@@ -386,7 +388,7 @@ const Dashboard = () => {
           icon={<Info />}
           sx={{
             mb: 3,
-            background: 'linear-gradient(135deg, #4CAF50 0%, #66BB6A 30%, #FF9800 70%, #FFB74D 100%)',
+            background: colors.gradient,
             color: 'white',
             border: 'none',
             '& .MuiAlert-icon': {
@@ -403,7 +405,7 @@ const Dashboard = () => {
         >
           <Box>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, color: 'white' }}>
-              👋 Welcome to TurtleRCM! We're Seeking Your Feedback
+              👋 Welcome to TurtleRCM!
             </Typography>
             <Typography variant="body2" sx={{ mb: 2, color: 'rgba(255, 255, 255, 0.95)' }}>
               We're actively developing TurtleRCM with input from behavioral health professionals like you.
@@ -420,29 +422,15 @@ const Dashboard = () => {
                   bgcolor: 'rgba(255, 255, 255, 0.25)',
                   color: 'white',
                   fontWeight: 600,
+                  border: '1px solid rgba(255, 255, 255, 0.3)',
+                  backdropFilter: 'blur(10px)',
                   '&:hover': {
-                    bgcolor: 'rgba(255, 255, 255, 0.35)'
+                    bgcolor: 'rgba(255, 255, 255, 0.35)',
+                    border: '1px solid rgba(255, 255, 255, 0.5)',
                   }
                 }}
               >
-                Join our Discord
-              </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                href="https://github.com/ab1nash"
-                target="_blank"
-                startIcon={<span>🐙</span>}
-                sx={{
-                  color: 'white',
-                  borderColor: 'rgba(255, 255, 255, 0.5)',
-                  '&:hover': {
-                    borderColor: 'white',
-                    bgcolor: 'rgba(255, 255, 255, 0.1)'
-                  }
-                }}
-              >
-                GitHub @ab1nash
+                Join our discussion forum @Discord
               </Button>
               <Typography variant="caption" sx={{ ml: 1, color: 'rgba(255, 255, 255, 0.9)' }}>
                 💡 Or use the feedback button in the sidebar
@@ -637,7 +625,15 @@ const Dashboard = () => {
       <Grid container spacing={3}>
         {stats.map((stat, index) => (
           <Grid item xs={12} sm={6} md={3} key={index}>
-            <Card>
+            <Card
+              sx={{
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  transform: 'translateY(-4px)',
+                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
+                }
+              }}
+            >
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                   <Box sx={{ color: stat.color, mr: 2 }}>
@@ -690,7 +686,19 @@ const Dashboard = () => {
       ) : claimsAnalytics?.kpis && (
         <Grid container spacing={3} sx={{ mt: 1 }}>
           <Grid item xs={12} md={4}>
-            <Card sx={{ background: 'linear-gradient(135deg, #6bb990 0%, #4a9474 100%)', color: 'white', position: 'relative' }}>
+              <Card
+                sx={{
+                  background: colors.gradient,
+                  color: 'white',
+                  position: 'relative',
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    transform: 'translateY(-4px)',
+                    boxShadow: '0 12px 28px rgba(0, 0, 0, 0.25)',
+                    filter: 'brightness(1.05)',
+                  }
+                }}
+              >
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -724,7 +732,19 @@ const Dashboard = () => {
             </Card>
           </Grid>
           <Grid item xs={12} md={4}>
-            <Card sx={{ background: 'linear-gradient(135deg, #64a89d 0%, #4f8b82 100%)', color: 'white', position: 'relative' }}>
+              <Card
+                sx={{
+                  background: colors.gradient,
+                  color: 'white',
+                  position: 'relative',
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    transform: 'translateY(-4px)',
+                    boxShadow: '0 12px 28px rgba(0, 0, 0, 0.25)',
+                    filter: 'brightness(1.05)',
+                  }
+                }}
+              >
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -758,7 +778,19 @@ const Dashboard = () => {
             </Card>
           </Grid>
           <Grid item xs={12} md={4}>
-            <Card sx={{ background: 'linear-gradient(135deg, #6db387 0%, #579970 100%)', color: 'white', position: 'relative' }}>
+              <Card
+                sx={{
+                  background: colors.gradient,
+                  color: 'white',
+                  position: 'relative',
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    transform: 'translateY(-4px)',
+                    boxShadow: '0 12px 28px rgba(0, 0, 0, 0.25)',
+                    filter: 'brightness(1.05)',
+                  }
+                }}
+              >
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -840,12 +872,12 @@ const Dashboard = () => {
                           <ListItemButton
                             onClick={() => handlePatientClick(patient.id)}
                             sx={{
-                              border: '1px solid #e0e0e0',
+                              border: `1px solid ${colors.border}`,
                               borderRadius: 1,
                               mb: 1,
                               '&:hover': {
-                                backgroundColor: '#f5f5f5',
-                                borderColor: '#1976d2'
+                                backgroundColor: colors.hover,
+                                borderColor: colors.primary
                               }
                             }}
                           >
@@ -974,12 +1006,12 @@ const Dashboard = () => {
                       <ListItem key={apt.id} disablePadding>
                         <ListItemButton
                           sx={{
-                            border: '1px solid #e0e0e0',
+                            border: `1px solid ${colors.border}`,
                             borderRadius: 1,
                             mb: 1,
                             '&:hover': {
-                              backgroundColor: '#f5f5f5',
-                              borderColor: '#1976d2'
+                              backgroundColor: colors.hover,
+                              borderColor: colors.primary
                             }
                           }}
                         >
@@ -1042,12 +1074,12 @@ const Dashboard = () => {
                       <ListItem key={session.id} disablePadding>
                         <ListItemButton
                           sx={{
-                            border: '1px solid #e0e0e0',
+                            border: `1px solid ${colors.border}`,
                             borderRadius: 1,
                             mb: 1,
                             '&:hover': {
-                              backgroundColor: '#f5f5f5',
-                              borderColor: '#1976d2'
+                              backgroundColor: colors.hover,
+                              borderColor: colors.primary
                             }
                           }}
                           onClick={() => navigate(`/medical-coding?sessionId=${session.id}`)}
@@ -1448,31 +1480,12 @@ const Dashboard = () => {
             <Divider sx={{ my: 2 }} />
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
               <Button
-                variant="contained"
-                size="medium"
-                href="https://discord.gg/SwE7zq8fbF"
-                target="_blank"
-                startIcon={<span>💬</span>}
-                sx={{ fontWeight: 600 }}
-              >
-                Join Discord Community
-              </Button>
-              <Button
                 variant="outlined"
                 size="medium"
                 onClick={() => openDocs()}
                 startIcon={<span>📚</span>}
               >
                 View Documentation
-              </Button>
-              <Button
-                variant="outlined"
-                size="medium"
-                href="https://github.com/ab1nash"
-                target="_blank"
-                startIcon={<span>🐙</span>}
-              >
-                GitHub @ab1nash
               </Button>
             </Box>
           </Box>

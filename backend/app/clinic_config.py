@@ -67,21 +67,42 @@ class ClinicConfig:
                     "instance_connection_name": instance_connection_name,
                     "db_user": db_user,
                     "db_socket_dir": db_socket_dir,
-                    "db_type": "postgresql"
+                    "db_type": "postgresql",
                 },
                 "oakwood_behavioral": {
                     "db_name": "oakwood_db",
                     "instance_connection_name": instance_connection_name,
                     "db_user": db_user,
                     "db_socket_dir": db_socket_dir,
-                    "db_type": "postgresql"
+                    "db_type": "postgresql",
                 },
                 "riverside_wellness": {
                     "db_name": "riverside_db",
                     "instance_connection_name": instance_connection_name,
                     "db_user": db_user,
                     "db_socket_dir": db_socket_dir,
-                    "db_type": "postgresql"
+                    "db_type": "postgresql",
+                },
+                "summitBH": {
+                    "db_name": "summit_db",
+                    "instance_connection_name": instance_connection_name,
+                    "db_user": db_user,
+                    "db_socket_dir": db_socket_dir,
+                    "db_type": "postgresql",
+                },
+                "cornerstoneBH": {
+                    "db_name": "cornerstone_db",
+                    "instance_connection_name": instance_connection_name,
+                    "db_user": db_user,
+                    "db_socket_dir": db_socket_dir,
+                    "db_type": "postgresql",
+                },
+                "harmonyBH": {
+                    "db_name": "harmony_db",
+                    "instance_connection_name": instance_connection_name,
+                    "db_user": db_user,
+                    "db_socket_dir": db_socket_dir,
+                    "db_type": "postgresql",
                 },
                 # Keep default_clinic for backward compatibility during migration
                 "default_clinic": {
@@ -89,29 +110,43 @@ class ClinicConfig:
                     "instance_connection_name": instance_connection_name,
                     "db_user": db_user,
                     "db_socket_dir": db_socket_dir,
-                    "db_type": "postgresql"
-                }
+                    "db_type": "postgresql",
+                },
             }
         else:
             # Local development with SQLite
             self._clinic_db_map = {
                 "pine_valley_clinic": {
                     "db_path": "./pine_valley_clinic.db",
-                    "db_type": "sqlite"
+                    "db_type": "sqlite",
                 },
                 "oakwood_behavioral": {
                     "db_path": "./oakwood_behavioral.db",
-                    "db_type": "sqlite"
+                    "db_type": "sqlite",
                 },
                 "riverside_wellness": {
                     "db_path": "./riverside_wellness.db",
-                    "db_type": "sqlite"
+                    "db_type": "sqlite",
+                },
+                "summitBH": {
+                    "db_path": "./summitBH.db",
+                    "db_type": "sqlite",
+                },
+                "cornerstoneBH": {
+                    "db_path": "./cornerstoneBH.db",
+                    "db_type": "sqlite",
+                },
+                "harmonyBH": {
+                    "db_path": "./harmonyBH.db",
+                    "db_type": "sqlite",
                 },
                 # Keep default_clinic for backward compatibility
                 "default_clinic": {
-                    "db_path": os.getenv("DATABASE_URL", "sqlite:///./pxyc.db").replace("sqlite:///", ""),
-                    "db_type": "sqlite"
-                }
+                    "db_path": os.getenv("DATABASE_URL", "sqlite:///./pxyc.db").replace(
+                        "sqlite:///", ""
+                    ),
+                    "db_type": "sqlite",
+                },
             }
 
     def get_database_url(self, clinic_id: str) -> Optional[str]:

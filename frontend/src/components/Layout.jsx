@@ -261,7 +261,14 @@ const Layout = ({ children }) => {
             overflowX: 'hidden',
             width: '100%'
           }}>
-            {visibleMenuItems.map((item) => (
+            {visibleMenuItems.map((item) => {
+              // Check if this item is selected
+              // For Dashboard, match both '/' and '/dashboard' paths
+              const isSelected = item.path === '/'
+                ? (location.pathname === '/' || location.pathname === '/dashboard')
+                : location.pathname === item.path;
+
+              return (
               <Tooltip
                 key={item.text}
                 title={isCollapsed ? item.text : ''}
@@ -271,7 +278,7 @@ const Layout = ({ children }) => {
                 <ListItem
                   button
                   onClick={() => navigate(item.path)}
-                  selected={location.pathname === item.path}
+                    selected={isSelected}
                   sx={{
                     minHeight: 48,
                     justifyContent: isCollapsed ? 'center' : 'flex-start',
@@ -312,7 +319,9 @@ const Layout = ({ children }) => {
                   {!isCollapsed && <ListItemText primary={item.text} />}
                 </ListItem>
               </Tooltip>
-            ))}
+              )
+            }
+            )}
           </List>
 
           {/* Bottom section with feedback and clinic info */}

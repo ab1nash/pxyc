@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { aiApi } from '../services/api';
+import { Button } from '@mui/material';
+import { Refresh as RefreshIcon } from '@mui/icons-material';
+import { useTheme } from '../contexts/ThemeContext';
 import './UserManagement.css';
 import './AIManagement.css';
 
@@ -17,6 +20,7 @@ const AIManagement = () => {
 
   const currentUser = useSelector((state) => state.auth.user);
   const isAdmin = currentUser?.role === 'admin';
+  const { colors } = useTheme();
 
   const fetchData = useCallback(async () => {
     try {
@@ -114,9 +118,28 @@ const AIManagement = () => {
       <div className="user-management-header">
         <h1>🤖 AI Service Management</h1>
         <p className="subtitle">Configure AI features and monitor usage</p>
-        <button className="btn-primary" onClick={fetchData} disabled={loading}>
-          {loading ? 'Refreshing...' : '🔄 Refresh Data'}
-        </button>
+        <Button
+          variant="contained"
+          onClick={fetchData}
+          disabled={loading}
+          startIcon={<RefreshIcon />}
+          sx={{
+            background: colors.gradient,
+            color: 'white',
+            fontWeight: 600,
+            '&:hover': {
+              background: colors.gradient,
+              filter: 'brightness(1.1)',
+            },
+            '&.Mui-disabled': {
+              background: colors.gradient,
+              color: 'white',
+              filter: 'grayscale(1) opacity(0.6)',
+            }
+          }}
+        >
+          {loading ? 'Refreshing...' : 'Refresh Data'}
+        </Button>
       </div>
 
       {error && (

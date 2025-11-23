@@ -406,6 +406,45 @@ def populate_organizations(clinic_id: str):
             "email": "contact@riverside.com",
             "organization_type": "clinic",
         },
+        "summitBH": {
+            "id": "org_summit",
+            "name": "Summit Mental Health Services",
+            "npi": "1234567894",
+            "tax_id": "12-3456793",
+            "address_street": "321 Summit Boulevard",
+            "address_city": "Summit City",
+            "address_state": "CO",
+            "address_zip": "80202",
+            "phone": "(555) 456-7890",
+            "email": "contact@summitBH.com",
+            "organization_type": "clinic",
+        },
+        "cornerstoneBH": {
+            "id": "org_cornerstone",
+            "name": "Cornerstone Behavioral Health",
+            "npi": "1234567895",
+            "tax_id": "12-3456794",
+            "address_street": "654 Foundation Drive",
+            "address_city": "Cornerstone",
+            "address_state": "IL",
+            "address_zip": "60601",
+            "phone": "(555) 567-8901",
+            "email": "contact@cornerstoneBH.com",
+            "organization_type": "clinic",
+        },
+        "harmonyBH": {
+            "id": "org_harmony",
+            "name": "Harmony Counseling Center",
+            "npi": "1234567896",
+            "tax_id": "12-3456795",
+            "address_street": "987 Peaceful Lane",
+            "address_city": "Harmony",
+            "address_state": "WA",
+            "address_zip": "98101",
+            "phone": "(555) 678-9012",
+            "email": "contact@harmonyBH.com",
+            "organization_type": "clinic",
+        },
         "default_clinic": {
             "id": "org_default",
             "name": "Default Mental Health Clinic",
@@ -563,15 +602,17 @@ def init_db(clinic_id: str = "default_clinic"):
         # 1. Create a default admin user
         user_service = UserService(db)
 
-        # Use hardcoded default password for development
-        admin_password = "admin123"
-        logger.info("Using development default password: admin123")
+        # Use hardcoded default password
+        admin_password = "turtlepwd12341"
+        logger.info("Using default password: turtlepwd12341")
 
         # Within each clinic DB, we still store the clinic_id for data integrity
-        # Use simple 'admin' for default_clinic, prefixed for others
-        admin_username = (
-            "admin" if clinic_id == "default_clinic" else f"admin_{clinic_id}"
-        )
+        # Use simple 'admin' for default_clinic, prefix format for all others
+        if clinic_id == "default_clinic":
+            admin_username = "admin"
+        else:
+            # Format: admin_clinicName (prefix-based)
+            admin_username = f"admin_{clinic_id}"
         admin_email = f"admin@{clinic_id}.com"
 
         try:
